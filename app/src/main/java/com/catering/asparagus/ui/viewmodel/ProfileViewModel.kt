@@ -1,0 +1,112 @@
+package com.catering.asparagus.ui.viewmodel
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.catering.asparagus.domain.models.Eater
+import com.catering.asparagus.domain.models.EaterGroup
+import com.catering.asparagus.domain.models.UserProfile
+import com.catering.asparagus.domain.repository.AuthRepository
+import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
+import com.catering.asparagus.domain.usecases.GetEatersListUseCase
+import com.catering.asparagus.domain.usecases.GetProfileUseCase
+import com.catering.asparagus.domain.usecases.LogoutUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
+import java.time.LocalDateTime
+import javax.inject.Inject
+
+@HiltViewModel
+class ProfileViewModel @Inject constructor(
+    private val authRepository: AuthRepository,
+    private val getProfileUseCase: GetProfileUseCase,
+    private val getEatersListUseCase: GetEatersListUseCase,
+    private val getEaterGroupsUseCase: GetEaterGroupsUseCase,
+    private val logoutUseCase: LogoutUseCase
+) : ViewModel() {
+
+    var userProfile by mutableStateOf<UserProfile?>(null)
+    var eaters by mutableStateOf<List<Eater>>(emptyList())
+    var groups by mutableStateOf<List<EaterGroup>>(emptyList())
+    var isLoading by mutableStateOf(false)
+    var isLogoutLoading by mutableStateOf(false)
+    var errorMessage by mutableStateOf<String?>(null)
+    var unreadMessagesCount by mutableStateOf(2)
+
+    val isAdmin: Boolean
+        get() = authRepository.sessionFlow.value.orderPolicy == "admin"
+
+    val transactions: List<Transaction>
+        get() = listOf(
+            Transaction(
+                title = "Поповнення балансу",
+                date = LocalDateTime.of(2026, 1, 21, 14, 46),
+                amount = 500.0
+            ),
+            Transaction(
+                title = "Оплата замовлення",
+                date = LocalDateTime.of(2026, 1, 24, 14, 46),
+                amount = -120.0
+            )
+        )
+
+    fun loadProfile() {
+        viewModelScope.launch {
+            if (isLoading) return@launch
+            isLoading = true
+            errorMessage = null
+            
+            getProfileUseCase()
+                .onSuccess { response ->
+                    userProfile = response.data
+                    
+                    // Parallel loading of eaters and groups
+                    launch {
+                        getEatersListUseCase()
+                            .onSuccess { eatersResponse -> eaters = eatersResponse.data }
+                            .onFailure { error -> errorMessage = error.message }
+                    }
+                    launch {
+                        getEaterGroupsUseCase()
+                            .onSuccess { groupsResponse -> groups = groupsResponse.data }
+                            .onFailure { error -> errorMessage = error.message }
+                    }
+                }
+                .onFailure { error ->
+                    errorMessage = error.message
+                }
+            
+            isLoading = false
+        }
+    }
+
+    fun logout() {
+        viewModelScope.launch {
+            if (isLogoutLoading) return@launch
+            isLogoutLoading = true
+            errorMessage = null
+            logoutUseCase()
+                .onFailure { error -> errorMessage = error.message }
+            isLogoutLoading = false
+        }
+    }
+
+    fun groupName(groupId: Int): String {
+        return groups.firstOrNull { it.id == groupId }?.name.orEmpty()
+    }
+}
+
+data class Transaction(
+    val title: String,
+    val date: LocalDateTime,
+    val amount: Double
+) {
+    val amountText: String
+        get() {
+            val value = String.format("%.2f", kotlin.math.abs(amount))
+            val sign = if (amount >= 0) "+" else "-"
+            return "$sign$value грн"
+        }
+}

@@ -1,0 +1,28 @@
+package com.catering.asparagus.domain.repository
+
+import com.catering.asparagus.domain.models.*
+import kotlinx.coroutines.flow.StateFlow
+
+data class SessionState(
+    val token: String? = null,
+    val orderPolicy: String? = null,
+    val schoolName: String? = null,
+    val needsChildOnboarding: Boolean? = null
+) {
+    val isAuthenticated: Boolean = token != null
+    val isAdmin: Boolean = orderPolicy == UserRole.admin.raw
+}
+
+interface AuthRepository {
+    val sessionFlow: StateFlow<SessionState>
+
+    suspend fun register(request: RegisterRequest): Result<AuthResponse>
+    suspend fun login(request: LoginRequest): Result<AuthResponse>
+    suspend fun verifyEmail(request: VerifyRequest): Result<AuthResponse>
+    suspend fun logout(): Result<Unit>
+    suspend fun getProfile(): Result<UserProfileResponse>
+    suspend fun getSchoolInfo(): Result<SchoolInfoResponse>
+    suspend fun getEatersList(): Result<EatersListResponse>
+    suspend fun getEaterGroups(): Result<EaterGroupsResponse>
+    suspend fun createEater(request: CreateEaterRequest): Result<EatersListResponse>
+}

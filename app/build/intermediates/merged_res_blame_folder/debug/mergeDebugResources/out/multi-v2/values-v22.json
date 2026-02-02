@@ -1,0 +1,20 @@
+{
+    "logs": [
+        {
+            "outputFile": "com.catering.asparagus.app-mergeDebugResources-71:/values-v22/values-v22.xml",
+            "map": [
+                {
+                    "source": "/Users/oksanazakharchenko/.gradle/caches/8.11.1/transforms/677b0bc9d6247bf10d37c0eb7c77ff11/transformed/appcompat-1.6.1/res/values-v22/values-v22.xml",
+                    "from": {
+                        "startLines": "2,3,4,9",
+                        "startColumns": "4,4,4,4",
+                        "startOffsets": "55,130,217,487",
+                        "endLines": "2,3,8,13",
+                        "endColumns": "74,86,12,12",
+                        "endOffsets": "125,212,482,764"
+                    }
+                }
+            ]
+        }
+    ]
+}

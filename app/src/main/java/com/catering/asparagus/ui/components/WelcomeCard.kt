@@ -1,0 +1,49 @@
+package com.catering.asparagus.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.catering.asparagus.ui.theme.GreenDark
+import com.catering.asparagus.ui.theme.GreenMid
+
+@Composable
+fun WelcomeCard(
+    userName: String,
+    balance: Double,
+    onTopUp: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(GreenMid, MaterialTheme.shapes.medium)
+            .padding(16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column {
+            Text(
+                text = "Вітаю, $userName",
+                color = Color.White,
+                style = MaterialTheme.typography.titleMedium
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = "Баланс: ${String.format("%.2f", balance)} грн",
+                color = Color.White,
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+        Button(
+            onClick = onTopUp,
+            colors = ButtonDefaults.buttonColors(containerColor = GreenDark)
+        ) {
+            Text("Поповнити", color = Color.White)
+        }
+    }
+}
