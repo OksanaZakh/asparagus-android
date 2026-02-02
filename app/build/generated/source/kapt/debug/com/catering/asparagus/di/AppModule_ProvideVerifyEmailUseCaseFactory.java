@@ -1,6 +1,6 @@
 package com.catering.asparagus.di;
 
-import com.catering.asparagus.domain.repository.AuthRepository;
+import com.catering.asparagus.domain.repository.AsparagusRepository;
 import com.catering.asparagus.domain.usecases.VerifyEmailUseCase;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
@@ -26,9 +26,9 @@ import javax.inject.Provider;
     "deprecation"
 })
 public final class AppModule_ProvideVerifyEmailUseCaseFactory implements Factory<VerifyEmailUseCase> {
-  private final Provider<AuthRepository> repoProvider;
+  private final Provider<AsparagusRepository> repoProvider;
 
-  public AppModule_ProvideVerifyEmailUseCaseFactory(Provider<AuthRepository> repoProvider) {
+  public AppModule_ProvideVerifyEmailUseCaseFactory(Provider<AsparagusRepository> repoProvider) {
     this.repoProvider = repoProvider;
   }
 
@@ -38,11 +38,11 @@ public final class AppModule_ProvideVerifyEmailUseCaseFactory implements Factory
   }
 
   public static AppModule_ProvideVerifyEmailUseCaseFactory create(
-      Provider<AuthRepository> repoProvider) {
+      Provider<AsparagusRepository> repoProvider) {
     return new AppModule_ProvideVerifyEmailUseCaseFactory(repoProvider);
   }
 
-  public static VerifyEmailUseCase provideVerifyEmailUseCase(AuthRepository repo) {
+  public static VerifyEmailUseCase provideVerifyEmailUseCase(AsparagusRepository repo) {
     return Preconditions.checkNotNullFromProvides(AppModule.INSTANCE.provideVerifyEmailUseCase(repo));
   }
 }

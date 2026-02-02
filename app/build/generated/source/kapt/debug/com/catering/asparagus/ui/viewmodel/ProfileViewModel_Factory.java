@@ -1,6 +1,6 @@
 package com.catering.asparagus.ui.viewmodel;
 
-import com.catering.asparagus.domain.repository.AuthRepository;
+import com.catering.asparagus.domain.repository.AsparagusRepository;
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase;
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase;
 import com.catering.asparagus.domain.usecases.GetProfileUseCase;
@@ -28,7 +28,7 @@ import javax.inject.Provider;
     "deprecation"
 })
 public final class ProfileViewModel_Factory implements Factory<ProfileViewModel> {
-  private final Provider<AuthRepository> authRepositoryProvider;
+  private final Provider<AsparagusRepository> asparagusRepositoryProvider;
 
   private final Provider<GetProfileUseCase> getProfileUseCaseProvider;
 
@@ -38,12 +38,12 @@ public final class ProfileViewModel_Factory implements Factory<ProfileViewModel>
 
   private final Provider<LogoutUseCase> logoutUseCaseProvider;
 
-  public ProfileViewModel_Factory(Provider<AuthRepository> authRepositoryProvider,
+  public ProfileViewModel_Factory(Provider<AsparagusRepository> asparagusRepositoryProvider,
       Provider<GetProfileUseCase> getProfileUseCaseProvider,
       Provider<GetEatersListUseCase> getEatersListUseCaseProvider,
       Provider<GetEaterGroupsUseCase> getEaterGroupsUseCaseProvider,
       Provider<LogoutUseCase> logoutUseCaseProvider) {
-    this.authRepositoryProvider = authRepositoryProvider;
+    this.asparagusRepositoryProvider = asparagusRepositoryProvider;
     this.getProfileUseCaseProvider = getProfileUseCaseProvider;
     this.getEatersListUseCaseProvider = getEatersListUseCaseProvider;
     this.getEaterGroupsUseCaseProvider = getEaterGroupsUseCaseProvider;
@@ -52,20 +52,21 @@ public final class ProfileViewModel_Factory implements Factory<ProfileViewModel>
 
   @Override
   public ProfileViewModel get() {
-    return newInstance(authRepositoryProvider.get(), getProfileUseCaseProvider.get(), getEatersListUseCaseProvider.get(), getEaterGroupsUseCaseProvider.get(), logoutUseCaseProvider.get());
+    return newInstance(asparagusRepositoryProvider.get(), getProfileUseCaseProvider.get(), getEatersListUseCaseProvider.get(), getEaterGroupsUseCaseProvider.get(), logoutUseCaseProvider.get());
   }
 
-  public static ProfileViewModel_Factory create(Provider<AuthRepository> authRepositoryProvider,
+  public static ProfileViewModel_Factory create(
+      Provider<AsparagusRepository> asparagusRepositoryProvider,
       Provider<GetProfileUseCase> getProfileUseCaseProvider,
       Provider<GetEatersListUseCase> getEatersListUseCaseProvider,
       Provider<GetEaterGroupsUseCase> getEaterGroupsUseCaseProvider,
       Provider<LogoutUseCase> logoutUseCaseProvider) {
-    return new ProfileViewModel_Factory(authRepositoryProvider, getProfileUseCaseProvider, getEatersListUseCaseProvider, getEaterGroupsUseCaseProvider, logoutUseCaseProvider);
+    return new ProfileViewModel_Factory(asparagusRepositoryProvider, getProfileUseCaseProvider, getEatersListUseCaseProvider, getEaterGroupsUseCaseProvider, logoutUseCaseProvider);
   }
 
-  public static ProfileViewModel newInstance(AuthRepository authRepository,
+  public static ProfileViewModel newInstance(AsparagusRepository asparagusRepository,
       GetProfileUseCase getProfileUseCase, GetEatersListUseCase getEatersListUseCase,
       GetEaterGroupsUseCase getEaterGroupsUseCase, LogoutUseCase logoutUseCase) {
-    return new ProfileViewModel(authRepository, getProfileUseCase, getEatersListUseCase, getEaterGroupsUseCase, logoutUseCase);
+    return new ProfileViewModel(asparagusRepository, getProfileUseCase, getEatersListUseCase, getEaterGroupsUseCase, logoutUseCase);
   }
 }

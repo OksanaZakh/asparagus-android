@@ -10,7 +10,7 @@ import com.catering.asparagus.domain.models.UserProfile
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
 import com.catering.asparagus.domain.usecases.GetSchoolInfoUseCase
-import com.catering.asparagus.domain.repository.AuthRepository
+import com.catering.asparagus.domain.repository.AsparagusRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
@@ -20,7 +20,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class MenuViewModel @Inject constructor(
-    private val authRepository: AuthRepository,
+    private val asparagusRepository: AsparagusRepository,
     private val getProfileUseCase: GetProfileUseCase,
     private val getEatersListUseCase: GetEatersListUseCase,
     private val getSchoolInfoUseCase: GetSchoolInfoUseCase
@@ -46,10 +46,10 @@ class MenuViewModel @Inject constructor(
     val mealTypes = listOf("Сніданок", "Обід", "Вечеря")
 
     val isAdmin: Boolean
-        get() = authRepository.sessionFlow.value.orderPolicy == "admin"
+        get() = asparagusRepository.sessionFlow.value.orderPolicy == "admin"
 
     val isParent: Boolean
-        get() = authRepository.sessionFlow.value.orderPolicy == "parent"
+        get() = asparagusRepository.sessionFlow.value.orderPolicy == "parent"
 
     fun loadAll() {
         viewModelScope.launch {
@@ -58,12 +58,12 @@ class MenuViewModel @Inject constructor(
             errorMessage = null
             
             // Fetch school info if not already present
-            if (authRepository.sessionFlow.value.orderPolicy == null) {
+            if (asparagusRepository.sessionFlow.value.orderPolicy == null) {
                 getSchoolInfoUseCase()
             }
             
-            orderPolicy = authRepository.sessionFlow.value.orderPolicy
-            schoolName = authRepository.sessionFlow.value.schoolName.orEmpty()
+            orderPolicy = asparagusRepository.sessionFlow.value.orderPolicy
+            schoolName = asparagusRepository.sessionFlow.value.schoolName.orEmpty()
 
             getProfileUseCase()
                 .onSuccess { response ->

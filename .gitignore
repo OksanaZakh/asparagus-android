@@ -1,0 +1,51 @@
+# Android
+*.iml
+.gradle
+/local.properties
+/.idea/caches
+/.idea/libraries
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Kotlin
+/build
+*.iml
+*.ipr
+*.iws
+
+# Built variants
+*.apk
+*.aar
+*.bundle
+
+# Log files
+*.log
+
+# Android Studio
+*.keystore
+!debug.keystore
+
+# Crashlytics
+com_crashlytics_export_strings.xml
+crashlytics.properties
+crashlytics-build.properties
+fabric.properties
+
+# Google Services
+google-services.json
+
+# Tink / Secure files (optional, but good to keep keys out of git if they are local)
+# tink_keyset
+# tink_prefs
+
+# Gradle
+.gradle/
+build/

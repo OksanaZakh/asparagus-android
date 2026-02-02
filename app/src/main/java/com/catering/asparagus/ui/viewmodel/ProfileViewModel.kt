@@ -8,7 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.catering.asparagus.domain.models.Eater
 import com.catering.asparagus.domain.models.EaterGroup
 import com.catering.asparagus.domain.models.UserProfile
-import com.catering.asparagus.domain.repository.AuthRepository
+import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
@@ -20,7 +20,7 @@ import javax.inject.Inject
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
-    private val authRepository: AuthRepository,
+    private val asparagusRepository: AsparagusRepository,
     private val getProfileUseCase: GetProfileUseCase,
     private val getEatersListUseCase: GetEatersListUseCase,
     private val getEaterGroupsUseCase: GetEaterGroupsUseCase,
@@ -36,7 +36,7 @@ class ProfileViewModel @Inject constructor(
     var unreadMessagesCount by mutableStateOf(2)
 
     val isAdmin: Boolean
-        get() = authRepository.sessionFlow.value.orderPolicy == "admin"
+        get() = asparagusRepository.sessionFlow.value.orderPolicy == "admin"
 
     val transactions: List<Transaction>
         get() = listOf(

@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel;
 import com.catering.asparagus.domain.models.Eater;
 import com.catering.asparagus.domain.models.EaterGroup;
 import com.catering.asparagus.domain.models.UserProfile;
-import com.catering.asparagus.domain.repository.AuthRepository;
+import com.catering.asparagus.domain.repository.AsparagusRepository;
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase;
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase;
 import com.catering.asparagus.domain.usecases.GetProfileUseCase;

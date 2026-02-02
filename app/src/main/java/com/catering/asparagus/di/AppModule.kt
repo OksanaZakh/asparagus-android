@@ -2,10 +2,10 @@ package com.catering.asparagus.di
 
 import android.content.Context
 import com.catering.asparagus.BuildConfig
-import com.catering.asparagus.data.local.TokenStorage
+import com.catering.asparagus.data.local.SessionManager
 import com.catering.asparagus.data.remote.ApiService
-import com.catering.asparagus.data.repository.AuthRepositoryImpl
-import com.catering.asparagus.domain.repository.AuthRepository
+import com.catering.asparagus.data.repository.AsparagusRepositoryImpl
+import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.usecases.*
 import dagger.Module
 import dagger.Provides
@@ -14,17 +14,18 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
+import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.auth.Auth
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
+import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import javax.inject.Singleton
 
@@ -45,7 +46,18 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideHttpClient(json: Json, tokenStorage: TokenStorage): HttpClient {
+    fun provideSessionManager(
+        @ApplicationContext context: Context,
+        scope: CoroutineScope
+    ): SessionManager = SessionManager(context, scope)
+
+    @Provides
+    @Singleton
+    fun provideHttpClient(
+        json: Json,
+        sessionManager: SessionManager,
+        scope: CoroutineScope
+    ): HttpClient {
         return HttpClient(Android) {
             install(ContentNegotiation) {
                 json(json)
@@ -53,11 +65,23 @@ object AppModule {
             install(Auth) {
                 bearer {
                     loadTokens {
-                        // Use runBlocking here because loadTokens is suspend but we are in a non-suspend context of HttpClient config
-                        // Actually Ktor's loadTokens IS suspend, so we can just call it.
-                        // However, tokenFlow is a Flow, so we get the first value.
-                        tokenStorage.tokenFlow.first()?.let {
+                        sessionManager.sessionState.value.token?.let {
                             BearerTokens(it, "")
+                        }
+                    }
+                    sendWithoutRequest { request ->
+                        val path = request.url.pathSegments.joinToString("/")
+                        !path.contains("login") && 
+                        !path.contains("register") && 
+                        !path.contains("verify")
+                    }
+                }
+            }
+            HttpResponseValidator {
+                validateResponse { response ->
+                    if (response.status == HttpStatusCode.Unauthorized) {
+                        scope.launch {
+                            sessionManager.clear()
                         }
                     }
                 }
@@ -70,46 +94,40 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideTokenStorage(@ApplicationContext context: Context): TokenStorage =
-        TokenStorage(context)
-
-    @Provides
-    @Singleton
     fun provideApiService(client: HttpClient): ApiService =
         ApiService(client, BuildConfig.BASE_URL)
 
     @Provides
     @Singleton
-    fun provideAuthRepository(
+    fun provideAsparagusRepository(
         apiService: ApiService,
-        tokenStorage: TokenStorage,
-        appScope: CoroutineScope
-    ): AuthRepository = AuthRepositoryImpl(apiService, tokenStorage, appScope)
+        sessionManager: SessionManager
+    ): AsparagusRepository = AsparagusRepositoryImpl(apiService, sessionManager)
 
     @Provides
-    fun provideLoginUseCase(repo: AuthRepository) = LoginUseCase(repo)
+    fun provideLoginUseCase(repo: AsparagusRepository) = LoginUseCase(repo)
 
     @Provides
-    fun provideRegisterUseCase(repo: AuthRepository) = RegisterUseCase(repo)
+    fun provideRegisterUseCase(repo: AsparagusRepository) = RegisterUseCase(repo)
 
     @Provides
-    fun provideVerifyEmailUseCase(repo: AuthRepository) = VerifyEmailUseCase(repo)
+    fun provideVerifyEmailUseCase(repo: AsparagusRepository) = VerifyEmailUseCase(repo)
 
     @Provides
-    fun provideLogoutUseCase(repo: AuthRepository) = LogoutUseCase(repo)
+    fun provideLogoutUseCase(repo: AsparagusRepository) = LogoutUseCase(repo)
 
     @Provides
-    fun provideGetProfileUseCase(repo: AuthRepository) = GetProfileUseCase(repo)
+    fun provideGetProfileUseCase(repo: AsparagusRepository) = GetProfileUseCase(repo)
 
     @Provides
-    fun provideGetSchoolInfoUseCase(repo: AuthRepository) = GetSchoolInfoUseCase(repo)
+    fun provideGetSchoolInfoUseCase(repo: AsparagusRepository) = GetSchoolInfoUseCase(repo)
 
     @Provides
-    fun provideGetEatersListUseCase(repo: AuthRepository) = GetEatersListUseCase(repo)
+    fun provideGetEatersListUseCase(repo: AsparagusRepository) = GetEatersListUseCase(repo)
 
     @Provides
-    fun provideGetEaterGroupsUseCase(repo: AuthRepository) = GetEaterGroupsUseCase(repo)
+    fun provideGetEaterGroupsUseCase(repo: AsparagusRepository) = GetEaterGroupsUseCase(repo)
 
     @Provides
-    fun provideCreateEaterUseCase(repo: AuthRepository) = CreateEaterUseCase(repo)
+    fun provideCreateEaterUseCase(repo: AsparagusRepository) = CreateEaterUseCase(repo)
 }

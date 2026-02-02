@@ -6,11 +6,11 @@ import android.view.View;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.ViewModel;
-import com.catering.asparagus.data.local.TokenStorage;
+import com.catering.asparagus.data.local.SessionManager;
 import com.catering.asparagus.data.remote.ApiService;
 import com.catering.asparagus.di.AppModule_ProvideApiServiceFactory;
 import com.catering.asparagus.di.AppModule_ProvideAppScopeFactory;
-import com.catering.asparagus.di.AppModule_ProvideAuthRepositoryFactory;
+import com.catering.asparagus.di.AppModule_ProvideAsparagusRepositoryFactory;
 import com.catering.asparagus.di.AppModule_ProvideCreateEaterUseCaseFactory;
 import com.catering.asparagus.di.AppModule_ProvideGetEaterGroupsUseCaseFactory;
 import com.catering.asparagus.di.AppModule_ProvideGetEatersListUseCaseFactory;
@@ -21,9 +21,9 @@ import com.catering.asparagus.di.AppModule_ProvideJsonFactory;
 import com.catering.asparagus.di.AppModule_ProvideLoginUseCaseFactory;
 import com.catering.asparagus.di.AppModule_ProvideLogoutUseCaseFactory;
 import com.catering.asparagus.di.AppModule_ProvideRegisterUseCaseFactory;
-import com.catering.asparagus.di.AppModule_ProvideTokenStorageFactory;
+import com.catering.asparagus.di.AppModule_ProvideSessionManagerFactory;
 import com.catering.asparagus.di.AppModule_ProvideVerifyEmailUseCaseFactory;
-import com.catering.asparagus.domain.repository.AuthRepository;
+import com.catering.asparagus.domain.repository.AsparagusRepository;
 import com.catering.asparagus.domain.usecases.CreateEaterUseCase;
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase;
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase;
@@ -429,11 +429,11 @@ public final class DaggerAsparagusApp_HiltComponents_SingletonC {
     private static final class LazyClassKeyProvider {
       static String com_catering_asparagus_ui_viewmodel_AuthViewModel = "com.catering.asparagus.ui.viewmodel.AuthViewModel";
 
+      static String com_catering_asparagus_ui_viewmodel_SessionViewModel = "com.catering.asparagus.ui.viewmodel.SessionViewModel";
+
       static String com_catering_asparagus_ui_viewmodel_ChildOnboardingViewModel = "com.catering.asparagus.ui.viewmodel.ChildOnboardingViewModel";
 
       static String com_catering_asparagus_ui_viewmodel_MenuViewModel = "com.catering.asparagus.ui.viewmodel.MenuViewModel";
-
-      static String com_catering_asparagus_ui_viewmodel_SessionViewModel = "com.catering.asparagus.ui.viewmodel.SessionViewModel";
 
       static String com_catering_asparagus_ui_viewmodel_ProfileViewModel = "com.catering.asparagus.ui.viewmodel.ProfileViewModel";
 
@@ -441,13 +441,13 @@ public final class DaggerAsparagusApp_HiltComponents_SingletonC {
       AuthViewModel com_catering_asparagus_ui_viewmodel_AuthViewModel2;
 
       @KeepFieldType
+      SessionViewModel com_catering_asparagus_ui_viewmodel_SessionViewModel2;
+
+      @KeepFieldType
       ChildOnboardingViewModel com_catering_asparagus_ui_viewmodel_ChildOnboardingViewModel2;
 
       @KeepFieldType
       MenuViewModel com_catering_asparagus_ui_viewmodel_MenuViewModel2;
-
-      @KeepFieldType
-      SessionViewModel com_catering_asparagus_ui_viewmodel_SessionViewModel2;
 
       @KeepFieldType
       ProfileViewModel com_catering_asparagus_ui_viewmodel_ProfileViewModel2;
@@ -503,7 +503,7 @@ public final class DaggerAsparagusApp_HiltComponents_SingletonC {
 
     @IdentifierNameString
     private static final class LazyClassKeyProvider {
-      static String com_catering_asparagus_ui_viewmodel_AuthViewModel = "com.catering.asparagus.ui.viewmodel.AuthViewModel";
+      static String com_catering_asparagus_ui_viewmodel_SessionViewModel = "com.catering.asparagus.ui.viewmodel.SessionViewModel";
 
       static String com_catering_asparagus_ui_viewmodel_MenuViewModel = "com.catering.asparagus.ui.viewmodel.MenuViewModel";
 
@@ -511,10 +511,10 @@ public final class DaggerAsparagusApp_HiltComponents_SingletonC {
 
       static String com_catering_asparagus_ui_viewmodel_ProfileViewModel = "com.catering.asparagus.ui.viewmodel.ProfileViewModel";
 
-      static String com_catering_asparagus_ui_viewmodel_SessionViewModel = "com.catering.asparagus.ui.viewmodel.SessionViewModel";
+      static String com_catering_asparagus_ui_viewmodel_AuthViewModel = "com.catering.asparagus.ui.viewmodel.AuthViewModel";
 
       @KeepFieldType
-      AuthViewModel com_catering_asparagus_ui_viewmodel_AuthViewModel2;
+      SessionViewModel com_catering_asparagus_ui_viewmodel_SessionViewModel2;
 
       @KeepFieldType
       MenuViewModel com_catering_asparagus_ui_viewmodel_MenuViewModel2;
@@ -526,7 +526,7 @@ public final class DaggerAsparagusApp_HiltComponents_SingletonC {
       ProfileViewModel com_catering_asparagus_ui_viewmodel_ProfileViewModel2;
 
       @KeepFieldType
-      SessionViewModel com_catering_asparagus_ui_viewmodel_SessionViewModel2;
+      AuthViewModel com_catering_asparagus_ui_viewmodel_AuthViewModel2;
     }
 
     private static final class SwitchingProvider<T> implements Provider<T> {
@@ -551,19 +551,19 @@ public final class DaggerAsparagusApp_HiltComponents_SingletonC {
       public T get() {
         switch (id) {
           case 0: // com.catering.asparagus.ui.viewmodel.AuthViewModel 
-          return (T) new AuthViewModel(singletonCImpl.loginUseCase(), singletonCImpl.registerUseCase(), singletonCImpl.verifyEmailUseCase());
+          return (T) new AuthViewModel(singletonCImpl.loginUseCase(), singletonCImpl.registerUseCase(), singletonCImpl.verifyEmailUseCase(), singletonCImpl.getSchoolInfoUseCase());
 
           case 1: // com.catering.asparagus.ui.viewmodel.ChildOnboardingViewModel 
           return (T) new ChildOnboardingViewModel(singletonCImpl.getEaterGroupsUseCase(), singletonCImpl.createEaterUseCase());
 
           case 2: // com.catering.asparagus.ui.viewmodel.MenuViewModel 
-          return (T) new MenuViewModel(singletonCImpl.provideAuthRepositoryProvider.get(), singletonCImpl.getProfileUseCase(), singletonCImpl.getEatersListUseCase(), singletonCImpl.getSchoolInfoUseCase());
+          return (T) new MenuViewModel(singletonCImpl.provideAsparagusRepositoryProvider.get(), singletonCImpl.getProfileUseCase(), singletonCImpl.getEatersListUseCase(), singletonCImpl.getSchoolInfoUseCase());
 
           case 3: // com.catering.asparagus.ui.viewmodel.ProfileViewModel 
-          return (T) new ProfileViewModel(singletonCImpl.provideAuthRepositoryProvider.get(), singletonCImpl.getProfileUseCase(), singletonCImpl.getEatersListUseCase(), singletonCImpl.getEaterGroupsUseCase(), singletonCImpl.logoutUseCase());
+          return (T) new ProfileViewModel(singletonCImpl.provideAsparagusRepositoryProvider.get(), singletonCImpl.getProfileUseCase(), singletonCImpl.getEatersListUseCase(), singletonCImpl.getEaterGroupsUseCase(), singletonCImpl.logoutUseCase());
 
           case 4: // com.catering.asparagus.ui.viewmodel.SessionViewModel 
-          return (T) new SessionViewModel(singletonCImpl.provideAuthRepositoryProvider.get());
+          return (T) new SessionViewModel(singletonCImpl.provideAsparagusRepositoryProvider.get());
 
           default: throw new AssertionError(id);
         }
@@ -647,15 +647,15 @@ public final class DaggerAsparagusApp_HiltComponents_SingletonC {
 
     private Provider<Json> provideJsonProvider;
 
+    private Provider<CoroutineScope> provideAppScopeProvider;
+
+    private Provider<SessionManager> provideSessionManagerProvider;
+
     private Provider<HttpClient> provideHttpClientProvider;
 
     private Provider<ApiService> provideApiServiceProvider;
 
-    private Provider<TokenStorage> provideTokenStorageProvider;
-
-    private Provider<CoroutineScope> provideAppScopeProvider;
-
-    private Provider<AuthRepository> provideAuthRepositoryProvider;
+    private Provider<AsparagusRepository> provideAsparagusRepositoryProvider;
 
     private SingletonCImpl(ApplicationContextModule applicationContextModuleParam) {
       this.applicationContextModule = applicationContextModuleParam;
@@ -664,49 +664,49 @@ public final class DaggerAsparagusApp_HiltComponents_SingletonC {
     }
 
     private LoginUseCase loginUseCase() {
-      return AppModule_ProvideLoginUseCaseFactory.provideLoginUseCase(provideAuthRepositoryProvider.get());
+      return AppModule_ProvideLoginUseCaseFactory.provideLoginUseCase(provideAsparagusRepositoryProvider.get());
     }
 
     private RegisterUseCase registerUseCase() {
-      return AppModule_ProvideRegisterUseCaseFactory.provideRegisterUseCase(provideAuthRepositoryProvider.get());
+      return AppModule_ProvideRegisterUseCaseFactory.provideRegisterUseCase(provideAsparagusRepositoryProvider.get());
     }
 
     private VerifyEmailUseCase verifyEmailUseCase() {
-      return AppModule_ProvideVerifyEmailUseCaseFactory.provideVerifyEmailUseCase(provideAuthRepositoryProvider.get());
-    }
-
-    private GetEaterGroupsUseCase getEaterGroupsUseCase() {
-      return AppModule_ProvideGetEaterGroupsUseCaseFactory.provideGetEaterGroupsUseCase(provideAuthRepositoryProvider.get());
-    }
-
-    private CreateEaterUseCase createEaterUseCase() {
-      return AppModule_ProvideCreateEaterUseCaseFactory.provideCreateEaterUseCase(provideAuthRepositoryProvider.get());
-    }
-
-    private GetProfileUseCase getProfileUseCase() {
-      return AppModule_ProvideGetProfileUseCaseFactory.provideGetProfileUseCase(provideAuthRepositoryProvider.get());
-    }
-
-    private GetEatersListUseCase getEatersListUseCase() {
-      return AppModule_ProvideGetEatersListUseCaseFactory.provideGetEatersListUseCase(provideAuthRepositoryProvider.get());
+      return AppModule_ProvideVerifyEmailUseCaseFactory.provideVerifyEmailUseCase(provideAsparagusRepositoryProvider.get());
     }
 
     private GetSchoolInfoUseCase getSchoolInfoUseCase() {
-      return AppModule_ProvideGetSchoolInfoUseCaseFactory.provideGetSchoolInfoUseCase(provideAuthRepositoryProvider.get());
+      return AppModule_ProvideGetSchoolInfoUseCaseFactory.provideGetSchoolInfoUseCase(provideAsparagusRepositoryProvider.get());
+    }
+
+    private GetEaterGroupsUseCase getEaterGroupsUseCase() {
+      return AppModule_ProvideGetEaterGroupsUseCaseFactory.provideGetEaterGroupsUseCase(provideAsparagusRepositoryProvider.get());
+    }
+
+    private CreateEaterUseCase createEaterUseCase() {
+      return AppModule_ProvideCreateEaterUseCaseFactory.provideCreateEaterUseCase(provideAsparagusRepositoryProvider.get());
+    }
+
+    private GetProfileUseCase getProfileUseCase() {
+      return AppModule_ProvideGetProfileUseCaseFactory.provideGetProfileUseCase(provideAsparagusRepositoryProvider.get());
+    }
+
+    private GetEatersListUseCase getEatersListUseCase() {
+      return AppModule_ProvideGetEatersListUseCaseFactory.provideGetEatersListUseCase(provideAsparagusRepositoryProvider.get());
     }
 
     private LogoutUseCase logoutUseCase() {
-      return AppModule_ProvideLogoutUseCaseFactory.provideLogoutUseCase(provideAuthRepositoryProvider.get());
+      return AppModule_ProvideLogoutUseCaseFactory.provideLogoutUseCase(provideAsparagusRepositoryProvider.get());
     }
 
     @SuppressWarnings("unchecked")
     private void initialize(final ApplicationContextModule applicationContextModuleParam) {
       this.provideJsonProvider = DoubleCheck.provider(new SwitchingProvider<Json>(singletonCImpl, 3));
+      this.provideAppScopeProvider = DoubleCheck.provider(new SwitchingProvider<CoroutineScope>(singletonCImpl, 5));
+      this.provideSessionManagerProvider = DoubleCheck.provider(new SwitchingProvider<SessionManager>(singletonCImpl, 4));
       this.provideHttpClientProvider = DoubleCheck.provider(new SwitchingProvider<HttpClient>(singletonCImpl, 2));
       this.provideApiServiceProvider = DoubleCheck.provider(new SwitchingProvider<ApiService>(singletonCImpl, 1));
-      this.provideTokenStorageProvider = DoubleCheck.provider(new SwitchingProvider<TokenStorage>(singletonCImpl, 4));
-      this.provideAppScopeProvider = DoubleCheck.provider(new SwitchingProvider<CoroutineScope>(singletonCImpl, 5));
-      this.provideAuthRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<AuthRepository>(singletonCImpl, 0));
+      this.provideAsparagusRepositoryProvider = DoubleCheck.provider(new SwitchingProvider<AsparagusRepository>(singletonCImpl, 0));
     }
 
     @Override
@@ -742,20 +742,20 @@ public final class DaggerAsparagusApp_HiltComponents_SingletonC {
       @Override
       public T get() {
         switch (id) {
-          case 0: // com.catering.asparagus.domain.repository.AuthRepository 
-          return (T) AppModule_ProvideAuthRepositoryFactory.provideAuthRepository(singletonCImpl.provideApiServiceProvider.get(), singletonCImpl.provideTokenStorageProvider.get(), singletonCImpl.provideAppScopeProvider.get());
+          case 0: // com.catering.asparagus.domain.repository.AsparagusRepository 
+          return (T) AppModule_ProvideAsparagusRepositoryFactory.provideAsparagusRepository(singletonCImpl.provideApiServiceProvider.get(), singletonCImpl.provideSessionManagerProvider.get());
 
           case 1: // com.catering.asparagus.data.remote.ApiService 
           return (T) AppModule_ProvideApiServiceFactory.provideApiService(singletonCImpl.provideHttpClientProvider.get());
 
           case 2: // io.ktor.client.HttpClient 
-          return (T) AppModule_ProvideHttpClientFactory.provideHttpClient(singletonCImpl.provideJsonProvider.get());
+          return (T) AppModule_ProvideHttpClientFactory.provideHttpClient(singletonCImpl.provideJsonProvider.get(), singletonCImpl.provideSessionManagerProvider.get(), singletonCImpl.provideAppScopeProvider.get());
 
           case 3: // kotlinx.serialization.json.Json 
           return (T) AppModule_ProvideJsonFactory.provideJson();
 
-          case 4: // com.catering.asparagus.data.local.TokenStorage 
-          return (T) AppModule_ProvideTokenStorageFactory.provideTokenStorage(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule));
+          case 4: // com.catering.asparagus.data.local.SessionManager 
+          return (T) AppModule_ProvideSessionManagerFactory.provideSessionManager(ApplicationContextModule_ProvideContextFactory.provideContext(singletonCImpl.applicationContextModule), singletonCImpl.provideAppScopeProvider.get());
 
           case 5: // kotlinx.coroutines.CoroutineScope 
           return (T) AppModule_ProvideAppScopeFactory.provideAppScope();

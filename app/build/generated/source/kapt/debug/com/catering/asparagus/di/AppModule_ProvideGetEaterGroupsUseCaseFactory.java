@@ -1,6 +1,6 @@
 package com.catering.asparagus.di;
 
-import com.catering.asparagus.domain.repository.AuthRepository;
+import com.catering.asparagus.domain.repository.AsparagusRepository;
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
@@ -26,9 +26,9 @@ import javax.inject.Provider;
     "deprecation"
 })
 public final class AppModule_ProvideGetEaterGroupsUseCaseFactory implements Factory<GetEaterGroupsUseCase> {
-  private final Provider<AuthRepository> repoProvider;
+  private final Provider<AsparagusRepository> repoProvider;
 
-  public AppModule_ProvideGetEaterGroupsUseCaseFactory(Provider<AuthRepository> repoProvider) {
+  public AppModule_ProvideGetEaterGroupsUseCaseFactory(Provider<AsparagusRepository> repoProvider) {
     this.repoProvider = repoProvider;
   }
 
@@ -38,11 +38,11 @@ public final class AppModule_ProvideGetEaterGroupsUseCaseFactory implements Fact
   }
 
   public static AppModule_ProvideGetEaterGroupsUseCaseFactory create(
-      Provider<AuthRepository> repoProvider) {
+      Provider<AsparagusRepository> repoProvider) {
     return new AppModule_ProvideGetEaterGroupsUseCaseFactory(repoProvider);
   }
 
-  public static GetEaterGroupsUseCase provideGetEaterGroupsUseCase(AuthRepository repo) {
+  public static GetEaterGroupsUseCase provideGetEaterGroupsUseCase(AsparagusRepository repo) {
     return Preconditions.checkNotNullFromProvides(AppModule.INSTANCE.provideGetEaterGroupsUseCase(repo));
   }
 }

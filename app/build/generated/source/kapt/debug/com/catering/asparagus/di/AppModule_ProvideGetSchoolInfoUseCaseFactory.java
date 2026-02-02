@@ -1,6 +1,6 @@
 package com.catering.asparagus.di;
 
-import com.catering.asparagus.domain.repository.AuthRepository;
+import com.catering.asparagus.domain.repository.AsparagusRepository;
 import com.catering.asparagus.domain.usecases.GetSchoolInfoUseCase;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
@@ -26,9 +26,9 @@ import javax.inject.Provider;
     "deprecation"
 })
 public final class AppModule_ProvideGetSchoolInfoUseCaseFactory implements Factory<GetSchoolInfoUseCase> {
-  private final Provider<AuthRepository> repoProvider;
+  private final Provider<AsparagusRepository> repoProvider;
 
-  public AppModule_ProvideGetSchoolInfoUseCaseFactory(Provider<AuthRepository> repoProvider) {
+  public AppModule_ProvideGetSchoolInfoUseCaseFactory(Provider<AsparagusRepository> repoProvider) {
     this.repoProvider = repoProvider;
   }
 
@@ -38,11 +38,11 @@ public final class AppModule_ProvideGetSchoolInfoUseCaseFactory implements Facto
   }
 
   public static AppModule_ProvideGetSchoolInfoUseCaseFactory create(
-      Provider<AuthRepository> repoProvider) {
+      Provider<AsparagusRepository> repoProvider) {
     return new AppModule_ProvideGetSchoolInfoUseCaseFactory(repoProvider);
   }
 
-  public static GetSchoolInfoUseCase provideGetSchoolInfoUseCase(AuthRepository repo) {
+  public static GetSchoolInfoUseCase provideGetSchoolInfoUseCase(AsparagusRepository repo) {
     return Preconditions.checkNotNullFromProvides(AppModule.INSTANCE.provideGetSchoolInfoUseCase(repo));
   }
 }

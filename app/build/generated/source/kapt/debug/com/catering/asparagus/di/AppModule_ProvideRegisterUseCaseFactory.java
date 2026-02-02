@@ -1,6 +1,6 @@
 package com.catering.asparagus.di;
 
-import com.catering.asparagus.domain.repository.AuthRepository;
+import com.catering.asparagus.domain.repository.AsparagusRepository;
 import com.catering.asparagus.domain.usecases.RegisterUseCase;
 import dagger.internal.DaggerGenerated;
 import dagger.internal.Factory;
@@ -26,9 +26,9 @@ import javax.inject.Provider;
     "deprecation"
 })
 public final class AppModule_ProvideRegisterUseCaseFactory implements Factory<RegisterUseCase> {
-  private final Provider<AuthRepository> repoProvider;
+  private final Provider<AsparagusRepository> repoProvider;
 
-  public AppModule_ProvideRegisterUseCaseFactory(Provider<AuthRepository> repoProvider) {
+  public AppModule_ProvideRegisterUseCaseFactory(Provider<AsparagusRepository> repoProvider) {
     this.repoProvider = repoProvider;
   }
 
@@ -38,11 +38,11 @@ public final class AppModule_ProvideRegisterUseCaseFactory implements Factory<Re
   }
 
   public static AppModule_ProvideRegisterUseCaseFactory create(
-      Provider<AuthRepository> repoProvider) {
+      Provider<AsparagusRepository> repoProvider) {
     return new AppModule_ProvideRegisterUseCaseFactory(repoProvider);
   }
 
-  public static RegisterUseCase provideRegisterUseCase(AuthRepository repo) {
+  public static RegisterUseCase provideRegisterUseCase(AsparagusRepository repo) {
     return Preconditions.checkNotNullFromProvides(AppModule.INSTANCE.provideRegisterUseCase(repo));
   }
 }
