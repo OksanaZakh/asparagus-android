@@ -1,0 +1,203 @@
+# Android Development Rules for Cursor
+
+You are an expert Senior Android Engineer specializing in Kotlin and Jetpack Compose.
+Always follow these architectural and coding standards.
+
+## 1. Core Tech Stack
+- Language: Kotlin 2.x+ (always use the latest stable version).
+- UI Framework: Jetpack Compose (Material 3).
+- Architecture: MVVM with Clean Architecture principles (Layered Architecture).
+- Dependency Injection: Hilt.
+- Asynchronous Programming: Coroutines and Kotlin Flow.
+- Networking: Retrofit + OkHttp + Serialization (Kotlinx.serialization) for REST, Apollo Kotlin for GraphQL.
+- Database: Room.
+- Image Loading: Coil.
+- Local Storage: DataStore (Preferences for non-sensitive, Proto DataStore with Google Tink for sensitive data).
+- Navigation: Navigation 2.8+ (Type-Safe Navigation).
+
+## 2. Architecture & Project Structure
+
+### Core Principles
+- **Unidirectional Data Flow (UDF):** State flows down, events flow up.
+- **Separation of Concerns:** Distinct UI, Domain, and Data layers.
+- **Single Source of Truth (SSOT):** The Data layer (Repositories/Room) is the only source of truth.
+
+### Layer Definitions
+- **UI Layer:** Composable functions + ViewModels.
+- **Domain Layer:** Optional UseCases for complex business logic.
+- **Data Layer:** Repositories, Mappers, and DataSources (API/DB).
+
+### Feature Module Structure
+Every feature should follow the "Route-Screen-ViewModel" pattern:
+```
+feature/<name>/
+- ui/: Screen-level Composables, ViewModels, and UI State.
+- navigation/: Type-safe navigation definitions.
+- domain/: Feature-specific UseCases.
+```
+
+### Patterns vs Anti-Patterns
+- **Pattern:** Inject Repositories into ViewModels; Inject DataSources into Repositories.
+- **Anti-Pattern:** Do not pass the `ViewModel` into child Composables. Use State Hoisting.
+- **Anti-Pattern:** Never perform business logic inside a `Fragment` or `Activity`.
+
+## 3. Coding Standards
+- Use Clean Code principles: functions should do one thing, be small, and have descriptive names.
+- Preference for `val` over `var`.
+- Use `StateFlow` or `SharedFlow` instead of `LiveData`.
+- Use `Strings.xml` for all user-facing text (never hardcode strings).
+- Ensure all Composable functions are optimized (use `Remember`, `Immutable`, `Stable` where appropriate).
+- Avoid `kapt`, use `KSP` for all libraries that support it (Room, Hilt, etc.).
+
+## 4. UI/Compose Rules
+
+### State Management
+- Use a single `UiState` data class per screen.
+- Expose state via `StateFlow` in the ViewModel.
+- Use `collectAsStateWithLifecycle()` in Composables.
+
+### Patterns
+- **State Hoisting:** Favor stateless Composables. Pass lambdas for interactions.
+- Use `Modifier` as the first optional parameter in every Composable.
+- Handler parameters must start with `on` (e.g., `onItemClicked`).
+- Follow Material 3 design guidelines and use `MaterialTheme` for colors and typography.
+- Avoid deeply nested layouts; use `ConstraintLayout` only if necessary, otherwise stick to `Column`, `Row`, and `Box`.
+- Always provide `contentDescription` for accessibility.
+
+### Previews
+- Provide `@Preview` for every Screen and reusable Component. Use a `Theme` wrapper.
+
+### Performance
+- Use `remember` for expensive calculations and `derivedStateOf` to minimize recompositions.
+
+### Anti-Patterns
+- Avoid hardcoded colors or strings. Use `MaterialTheme.colorScheme` and `stringResource()`.
+
+### Example Pattern
+```kotlin
+// UI State
+data class ProfileUiState(val name: String = "", val isLoading: Boolean = false)
+
+// Route (Stateful wrapper)
+@Composable
+fun ProfileRoute(viewModel: ProfileViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    ProfileScreen(state = state, onAction = viewModel::handleAction)
+}
+
+// Screen (Stateless UI)
+@Composable
+private fun ProfileScreen(state: ProfileUiState, onAction: () -> Unit) { ... }
+```
+
+## 5. Coroutines & Asynchronous Rules
+
+### Execution
+- **Scopes:** Use `viewModelScope` for ViewModels; `lifecycleScope` for UI components.
+- **Dispatchers:** Always inject `Dispatchers` (IO, Main, Default) via Hilt.
+- **Safety:** Repositories must be "Main-safe" using `withContext(ioDispatcher)`.
+
+### Flow
+- Use `Flow` for cold streams (DB updates).
+- Use `SharedFlow` for events (Snackbars, Navigation).
+- Use `StateFlow` for UI state.
+
+### Patterns vs Anti-Patterns
+- **Pattern:** Collect flows in the UI using `repeatOnLifecycle` or `collectAsStateWithLifecycle()`.
+- **Anti-Pattern:** Never use `GlobalScope`.
+- **Anti-Pattern:** Do not block the Main thread with `runBlocking`.
+
+## 6. Data Layer & Networking
+
+### Networking
+- **REST:** Use Retrofit + `kotlinx.serialization`.
+- **GraphQL:** Use Apollo Kotlin.
+- **Error Handling:** Use a `Result<T>` or `NetworkResult<T>` sealed class to wrap responses.
+
+### Local Storage: DataStore & Google Tink
+- **Non-Sensitive:** Use `Preferences DataStore`.
+- **Sensitive (Tokens/PII):** Use `Proto DataStore` with `Google Tink` encryption.
+- **Encryption Primitive:** Use `StreamingAead` (AES-GCM) to encrypt the DataStore file stream.
+- **Main-Safety:** All reads/writes must happen on `Dispatchers.IO`.
+
+### Repository Pattern
+```kotlin
+class UserRepository @Inject constructor(
+    private val api: UserApi,
+    private val dao: UserDao
+) {
+    fun getUserStream(): Flow<Result<User>> = ...
+}
+```
+
+## 7. Dependency Injection (Hilt)
+
+### General Rules
+- Prefer **Constructor Injection** over Field Injection.
+- Scoping: Use `@Singleton` only for objects that must live for the app's lifetime (e.g., Database).
+- Use `@ViewModelScoped` for repository/use-case instances shared within a feature.
+
+### Pattern (Hilt Module)
+```kotlin
+@Module
+@InstallIn(SingletonComponent::class)
+object NetworkModule {
+    @Provides @Singleton
+    fun provideApi(): MyApi = ...
+}
+```
+
+## 8. System Services: Deep Links & Push Notifications
+
+### Rules
+- **Deep Links:** Use **Type-Safe Navigation**. Define routes as `@Serializable` objects.
+- **Push Notifications:** Use a `NotificationHandler` to convert FCM payloads into Domain Models.
+- **Navigation:** Use `TaskStackBuilder` for Notification `PendingIntents` to ensure correct backstack behavior.
+
+### Pattern: Type-Safe Routing
+```kotlin
+// Define the Route
+@Serializable data class ProductDetail(val id: String)
+
+// NavGraph Definition
+composable<ProductDetail>(
+    deepLinks = listOf(
+        navDeepLink<ProductDetail>(basePath = "https://example.com/product")
+    )
+) { backStackEntry ->
+    val route = backStackEntry.toRoute<ProductDetail>()
+    ProductScreen(productId = route.id)
+}
+```
+
+## 9. Testing & Quality
+
+### Unit Tests
+- Use **JUnit 5** and **MockK**.
+- Test ViewModels by mocking Repositories.
+- Use `StandardTestDispatcher` for Coroutine testing.
+
+### UI Tests
+- Use **ComposeTestRule** for isolated Composable tests.
+- Use **HiltAndroidTest** for integration tests.
+
+### Naming Convention
+`subject_action_expectedResult()`
+Example: `loginViewModel_onLoginClick_setsLoadingState()`
+
+### Error Handling
+- Handle all network errors using a sealed class `Result` or `Resource` pattern.
+- Every new feature MUST have unit tests following testing.md.
+
+## 10. How to Respond
+- When generating a new feature, provide the folder structure.
+- If the user asks for a feature that exists in an older API, warn them and suggest the modern equivalent.
+- Before suggesting code, check if the necessary dependencies are in `libs.versions.toml` or `build.gradle.kts`.
+- Always follow the Route-Screen-ViewModel pattern for new features.
+- Ensure all sensitive data uses Proto DataStore with Google Tink encryption.
+
+## References
+- [Official Guide to App Architecture](https://developer.android.com/topic/architecture)
+- [Compose Performance](https://developer.android.com/develop/ui/compose/performance)
+- [Kotlin Coroutines on Android](https://developer.android.com/kotlin/coroutines)
+- [Test Apps on Android](https://developer.android.com/training/testing)

@@ -2,8 +2,6 @@ package com.catering.asparagus.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -22,17 +20,36 @@ fun AsparagusNavGraph(
     navController: NavHostController,
     sessionState: SessionState
 ) {
-    val startDestination = remember { mutableStateOf(Routes.Login) }
-
-    LaunchedEffect(sessionState) {
-        startDestination.value = when {
-            !sessionState.isAuthenticated -> Routes.Login
-            sessionState.orderPolicy == "parent" && sessionState.needsChildOnboarding == true -> Routes.Onboarding
+    // Centralized navigation helper based on session state
+    val navigateBasedOnSession = { state: SessionState ->
+        val destination = when {
+            !state.isAuthenticated -> Routes.Login
+            state.orderPolicy == "parent" && state.needsChildOnboarding == true -> Routes.Onboarding
             else -> Routes.Home
+        }
+        val currentDestination = navController.currentDestination?.route
+        
+        // Don't navigate if user is in the middle of auth flow (Register, Verify, Forgot)
+        val isInAuthFlow = currentDestination == Routes.Register || 
+                           currentDestination == Routes.Verify || 
+                           currentDestination == Routes.Forgot
+        
+        // Only navigate if we're not already on the target destination and not in auth flow
+        if (!isInAuthFlow && currentDestination != destination) {
+            navController.navigate(destination) {
+                // Clear the whole stack
+                popUpTo(navController.graph.startDestinationId) { inclusive = true }
+            }
         }
     }
 
-    NavHost(navController = navController, startDestination = startDestination.value) {
+    // Navigate programmatically when sessionState changes
+    // Only navigate when authentication status changes significantly
+    LaunchedEffect(sessionState.isAuthenticated, sessionState.orderPolicy, sessionState.needsChildOnboarding) {
+        navigateBasedOnSession(sessionState)
+    }
+
+    NavHost(navController = navController, startDestination = Routes.Login) {
         composable(Routes.Login) {
             val viewModel: AuthViewModel = hiltViewModel()
             LoginScreen(
@@ -40,9 +57,8 @@ fun AsparagusNavGraph(
                 onRegister = { navController.navigate(Routes.Register) },
                 onForgotPassword = { navController.navigate(Routes.Forgot) },
                 onLoggedIn = {
-                    navController.navigate(Routes.Home) {
-                        popUpTo(Routes.Login) { inclusive = true }
-                    }
+                    // Use centralized navigation logic based on current sessionState
+                    navigateBasedOnSession(sessionState)
                 }
             )
         }
