@@ -52,6 +52,12 @@ class SessionManager(
             initialValue = SessionState()
         )
 
+    suspend fun getToken(): String? {
+        return context.dataStore.data.map { prefs ->
+            prefs[Keys.TOKEN]?.decrypt()
+        }.firstOrNull()
+    }
+
     suspend fun updateSession(
         token: String? = null,
         policy: String? = null,

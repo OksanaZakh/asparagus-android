@@ -22,6 +22,7 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -36,6 +37,9 @@ object AppModule {
     @Provides
     @Singleton
     fun provideAppScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    @Provides
+    fun provideIoDispatcher(): CoroutineDispatcher = Dispatchers.IO
 
     @Provides
     @Singleton
@@ -65,7 +69,7 @@ object AppModule {
             install(Auth) {
                 bearer {
                     loadTokens {
-                        sessionManager.sessionState.value.token?.let {
+                        sessionManager.getToken()?.let {
                             BearerTokens(it, "")
                         }
                     }
@@ -101,8 +105,9 @@ object AppModule {
     @Singleton
     fun provideAsparagusRepository(
         apiService: ApiService,
-        sessionManager: SessionManager
-    ): AsparagusRepository = AsparagusRepositoryImpl(apiService, sessionManager)
+        sessionManager: SessionManager,
+        ioDispatcher: CoroutineDispatcher
+    ): AsparagusRepository = AsparagusRepositoryImpl(apiService, sessionManager, ioDispatcher)
 
     @Provides
     fun provideLoginUseCase(repo: AsparagusRepository) = LoginUseCase(repo)

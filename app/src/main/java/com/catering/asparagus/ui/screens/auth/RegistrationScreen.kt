@@ -15,14 +15,15 @@ import com.catering.asparagus.ui.viewmodel.AuthViewModel
 fun RegistrationScreen(
     viewModel: AuthViewModel,
     onBack: () -> Unit,
-    onVerify: () -> Unit
+    onVerify: (String) -> Unit
 ) {
     var showPassword by remember { mutableStateOf(false) }
     var privacyAgreed by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel.showVerification) {
         if (viewModel.showVerification) {
-            onVerify()
+            onVerify(viewModel.email)
+            viewModel.showVerification = false
         }
     }
 

@@ -72,7 +72,7 @@ class ChildOnboardingViewModel @Inject constructor(
                 surname = surname,
                 patronymic = patronymic.ifBlank { null },
                 eaterGroupId = selectedGroupId ?: 0,
-                bgl = if (bgl) 1 else 0
+                menuTypesId = if (bgl) 1 else 0
             )
             
             createEaterUseCase(request)

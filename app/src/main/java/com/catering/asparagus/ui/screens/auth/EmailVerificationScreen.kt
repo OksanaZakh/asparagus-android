@@ -13,6 +13,7 @@ import com.catering.asparagus.ui.viewmodel.AuthViewModel
 @Composable
 fun EmailVerificationScreen(
     viewModel: AuthViewModel,
+    email: String,
     onBack: () -> Unit,
     onSuccess: () -> Unit
 ) {
@@ -29,7 +30,7 @@ fun EmailVerificationScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("Ми надіслали код підтвердження на")
-            Text(viewModel.registrationEmail, style = MaterialTheme.typography.titleMedium)
+            Text(email, style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(16.dp))
 
             OutlinedTextField(
@@ -47,7 +48,7 @@ fun EmailVerificationScreen(
                 onClick = {
                     viewModel.validateVerificationCode()
                     if (viewModel.verificationCodeError == null) {
-                        viewModel.verifyEmail(viewModel.registrationEmail, onSuccess)
+                        viewModel.verifyEmail(email, onSuccess)
                     }
                 },
                 enabled = !viewModel.isLoading && viewModel.verificationCode.isNotBlank(),

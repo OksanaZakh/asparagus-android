@@ -1,10 +1,21 @@
 package com.catering.asparagus.ui.navigation
 
-object Routes {
-    const val Login = "auth/login"
-    const val Register = "auth/register"
-    const val Verify = "auth/verify"
-    const val Forgot = "auth/forgot"
-    const val Home = "home"
-    const val Onboarding = "onboarding"
-}
+import kotlinx.serialization.Serializable
+
+@Serializable
+object Login
+
+@Serializable
+object Register
+
+@Serializable
+data class Verify(val email: String)
+
+@Serializable
+object Forgot
+
+@Serializable
+object Home
+
+@Serializable
+object Onboarding

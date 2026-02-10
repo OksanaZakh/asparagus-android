@@ -30,7 +30,8 @@ data class VerifyRequest(
 @Serializable
 data class AuthResponse(
     val success: Boolean,
-    val data: AuthData
+    val data: AuthData? = null,
+    val message: String? = null
 )
 
 @Serializable
@@ -103,7 +104,7 @@ data class Eater(
     val name: String,
     val surname: String,
     val patronymic: String,
-    val bgl: Int,
+    @SerialName("menu_types_id") val menuTypesId: Int,
     @SerialName("user_id") val userId: Int,
     @SerialName("eatergroup_id") val eaterGroupId: Int
 )
@@ -128,5 +129,5 @@ data class CreateEaterRequest(
     val surname: String,
     val patronymic: String? = null,
     @SerialName("eatergroup_id") val eaterGroupId: Int,
-    val bgl: Int
+    @SerialName("menu_types_id") val menuTypesId: Int
 )

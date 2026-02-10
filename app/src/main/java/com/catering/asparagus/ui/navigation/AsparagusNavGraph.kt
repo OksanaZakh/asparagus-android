@@ -3,9 +3,12 @@ package com.catering.asparagus.ui.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.toRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+
 import com.catering.asparagus.domain.repository.SessionState
 import com.catering.asparagus.ui.screens.auth.EmailVerificationScreen
 import com.catering.asparagus.ui.screens.auth.ForgotPasswordScreen
@@ -22,20 +25,33 @@ fun AsparagusNavGraph(
 ) {
     // Centralized navigation helper based on session state
     val navigateBasedOnSession = { state: SessionState ->
-        val destination = when {
-            !state.isAuthenticated -> Routes.Login
-            state.orderPolicy == "parent" && state.needsChildOnboarding == true -> Routes.Onboarding
-            else -> Routes.Home
+        val destination: Any = when {
+            !state.isAuthenticated -> Login
+            state.orderPolicy == "parent" && state.needsChildOnboarding == true -> Onboarding
+            else -> Home
         }
-        val currentDestination = navController.currentDestination?.route
         
         // Don't navigate if user is in the middle of auth flow (Register, Verify, Forgot)
-        val isInAuthFlow = currentDestination == Routes.Register || 
-                           currentDestination == Routes.Verify || 
-                           currentDestination == Routes.Forgot
+        // We check the destination using the hierarchy to avoid reflection if possible, 
+        // but for now we check if the current destination matches the serialized route patterns
+        // or simply use the fact that we are in a specific flow.
+        
+        val currentDestination = navController.currentDestination
+        
+        val isInAuthFlow = currentDestination?.hasRoute<Register>() == true || 
+                           currentDestination?.hasRoute<Verify>() == true || 
+                           currentDestination?.hasRoute<Forgot>() == true
         
         // Only navigate if we're not already on the target destination and not in auth flow
-        if (!isInAuthFlow && currentDestination != destination) {
+        // Note: hasRoute<T> checks if the destination matches T
+        val isAtDestination = when (destination) {
+            is Login -> currentDestination?.hasRoute<Login>() == true
+            is Onboarding -> currentDestination?.hasRoute<Onboarding>() == true
+            is Home -> currentDestination?.hasRoute<Home>() == true
+            else -> false
+        }
+
+        if (!isInAuthFlow && !isAtDestination) {
             navController.navigate(destination) {
                 // Clear the whole stack
                 popUpTo(navController.graph.startDestinationId) { inclusive = true }
@@ -49,52 +65,56 @@ fun AsparagusNavGraph(
         navigateBasedOnSession(sessionState)
     }
 
-    NavHost(navController = navController, startDestination = Routes.Login) {
-        composable(Routes.Login) {
+    NavHost(navController = navController, startDestination = Login) {
+        composable<Login> {
             val viewModel: AuthViewModel = hiltViewModel()
             LoginScreen(
                 viewModel = viewModel,
-                onRegister = { navController.navigate(Routes.Register) },
-                onForgotPassword = { navController.navigate(Routes.Forgot) },
+                onRegister = { navController.navigate(Register) },
+                onForgotPassword = { navController.navigate(Forgot) },
                 onLoggedIn = {
                     // Use centralized navigation logic based on current sessionState
                     navigateBasedOnSession(sessionState)
                 }
             )
         }
-        composable(Routes.Register) {
+        composable<Register> {
             val viewModel: AuthViewModel = hiltViewModel()
             RegistrationScreen(
                 viewModel = viewModel,
                 onBack = { navController.popBackStack() },
-                onVerify = { navController.navigate(Routes.Verify) }
+                onVerify = { email ->
+                    navController.navigate(Verify(email = email))
+                }
             )
         }
-        composable(Routes.Verify) {
+        composable<Verify> { backStackEntry ->
+            val verify: Verify = backStackEntry.toRoute()
             val viewModel: AuthViewModel = hiltViewModel()
             EmailVerificationScreen(
                 viewModel = viewModel,
+                email = verify.email,
                 onBack = { navController.popBackStack() },
                 onSuccess = {
-                    navController.navigate(Routes.Login) {
-                        popUpTo(Routes.Login) { inclusive = true }
+                    navController.navigate(Login) {
+                        popUpTo<Login> { inclusive = true }
                     }
                 }
             )
         }
-        composable(Routes.Forgot) {
+        composable<Forgot> {
             ForgotPasswordScreen(onBack = { navController.popBackStack() })
         }
-        composable(Routes.Onboarding) {
+        composable<Onboarding> {
             ChildOnboardingScreen(
                 onFinish = {
-                    navController.navigate(Routes.Home) {
-                        popUpTo(Routes.Onboarding) { inclusive = true }
+                    navController.navigate(Home) {
+                        popUpTo<Onboarding> { inclusive = true }
                     }
                 }
             )
         }
-        composable(Routes.Home) {
+        composable<Home> {
             HomeScreen()
         }
     }

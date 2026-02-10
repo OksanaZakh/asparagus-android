@@ -1,5 +1,6 @@
 package com.catering.asparagus.ui.viewmodel
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -75,7 +76,6 @@ class AuthViewModel @Inject constructor(
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
-            
             if (!validateRegistration()) {
                 isLoading = false
                 return@launch

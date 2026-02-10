@@ -5,34 +5,49 @@ import com.catering.asparagus.data.remote.ApiService
 import com.catering.asparagus.domain.models.*
 import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.repository.SessionState
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.withContext
 
 class AsparagusRepositoryImpl(
     private val apiService: ApiService,
-    private val sessionManager: SessionManager
+    private val sessionManager: SessionManager,
+    private val ioDispatcher: CoroutineDispatcher
 ) : AsparagusRepository {
 
     // Now directly observing the persistent state
     override val sessionFlow: StateFlow<SessionState> = sessionManager.sessionState
 
     override suspend fun login(request: LoginRequest): Result<AuthResponse> = safeApiCall {
-        apiService.login(request).also { response ->
-            response.data.token?.let { sessionManager.updateSession(token = it) }
+        val response = apiService.login(request)
+        val token = response.data?.token
+        if (!response.success || token.isNullOrBlank()) {
+            val message = response.message ?: response.data?.message ?: "Login failed"
+            return@safeApiCall Result.failure(IllegalStateException(message))
         }
+        sessionManager.updateSession(token = token)
+        Result.success(response)
     }
 
     override suspend fun logout(): Result<Unit> = safeApiCall {
         apiService.logout()
         sessionManager.clear()
+        Result.success(Unit)
     }
 
     override suspend fun getSchoolInfo(): Result<SchoolInfoResponse> = safeApiCall {
         val response = apiService.getSchoolInfo()
+        if (!response.success) {
+            return@safeApiCall Result.failure(IllegalStateException("Failed to get school info"))
+        }
+
         val policy = response.data.orderPolicy
         
         var needsOnboarding: Boolean? = null
         if (policy == UserRole.parent.raw) {
             val eaters = apiService.getEatersList()
+            // If getEatersList fails (throws), safeApiCall catches it.
+            // If it returns success=false, we might want to handle it, but for now assuming data is valid if no exception.
             needsOnboarding = eaters.data.isEmpty()
         }
 
@@ -41,35 +56,67 @@ class AsparagusRepositoryImpl(
             school = response.data.name,
             onboarding = needsOnboarding
         )
-        response
+        Result.success(response)
     }
 
-    private suspend fun <T> safeApiCall(block: suspend () -> T): Result<T> = try {
-        Result.success(block())
-    } catch (e: kotlinx.serialization.SerializationException) {
-        // Log serialization errors specifically to help debug backend changes
-        println("Serialization Error: ${e.message}")
-        Result.failure(e)
-    } catch (e: Exception) {
-        if (e is kotlinx.coroutines.CancellationException) throw e
-        Result.failure(e)
+    private suspend fun <T> safeApiCall(block: suspend () -> Result<T>): Result<T> = withContext(ioDispatcher) {
+        try {
+            block()
+        } catch (e: kotlinx.serialization.SerializationException) {
+            println("Serialization Error: ${e.message}")
+            Result.failure(e)
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            Result.failure(e)
+        }
     }
 
     // Pass-through implementations
-    override suspend fun register(request: RegisterRequest) = safeApiCall { apiService.register(request) }
-    override suspend fun verifyEmail(request: VerifyRequest) = safeApiCall { apiService.verifyEmail(request) }
-    override suspend fun getProfile() = safeApiCall { apiService.getProfile() }
-    override suspend fun getEaterGroups() = safeApiCall { apiService.getEaterGroups() }
+    override suspend fun register(request: RegisterRequest) = safeApiCall {
+        val response = apiService.register(request)
+        if (!response.success) {
+            val message = response.message ?: response.data?.message ?: "Registration failed"
+            return@safeApiCall Result.failure(IllegalStateException(message))
+        }
+        Result.success(response)
+    }
+
+    override suspend fun verifyEmail(request: VerifyRequest) = safeApiCall {
+        val response = apiService.verifyEmail(request)
+        if (!response.success) {
+            val message = response.message ?: response.data?.message ?: "Email verification failed"
+            return@safeApiCall Result.failure(IllegalStateException(message))
+        }
+        Result.success(response)
+    }
+
+    override suspend fun getProfile() = safeApiCall { 
+        val response = apiService.getProfile()
+        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get profile"))
+    }
+
+    override suspend fun getEaterGroups() = safeApiCall { 
+        val response = apiService.getEaterGroups()
+        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get eater groups"))
+    }
     
     override suspend fun getEatersList() = safeApiCall {
-        apiService.getEatersList().also { 
-            sessionManager.updateSession(onboarding = it.data.isEmpty())
+        val response = apiService.getEatersList()
+        if (response.success) {
+            sessionManager.updateSession(onboarding = response.data.isEmpty())
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException("Failed to get eaters list"))
         }
     }
 
     override suspend fun createEater(request: CreateEaterRequest) = safeApiCall { 
-        apiService.createEater(request).also { 
-            sessionManager.updateSession(onboarding = it.data.isEmpty())
+        val response = apiService.createEater(request)
+        if (response.success) {
+            sessionManager.updateSession(onboarding = response.data.isEmpty())
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException("Failed to create eater"))
         }
     }
 }
