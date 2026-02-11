@@ -59,6 +59,7 @@ private fun LoginContent(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .safeDrawingPadding()
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -100,6 +101,8 @@ private fun LoginContent(
             isError = state.passwordError != null,
             errorMessage = state.passwordError?.asString()
         )
+
+        Spacer(modifier = Modifier.height(24.dp))
 
         // Forgot password?
         TextButton(

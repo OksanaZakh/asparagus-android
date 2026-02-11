@@ -10,6 +10,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -38,6 +41,25 @@ fun RegistrationScreen(
         }
     }
 
+    var showTerms by remember { mutableStateOf(false) }
+    var showPolicy by remember { mutableStateOf(false) }
+
+    if (showTerms) {
+        LegalTextDialog(
+            title = stringResource(R.string.auth_terms_title),
+            text = TERMS_OF_SERVICE_TEXT,
+            onDismiss = { showTerms = false }
+        )
+    }
+
+    if (showPolicy) {
+        LegalTextDialog(
+            title = stringResource(R.string.auth_policy_title),
+            text = PRIVACY_POLICY_TEXT,
+            onDismiss = { showPolicy = false }
+        )
+    }
+
     RegistrationContent(
         state = state,
         onNameChange = viewModel::onNameChange,
@@ -49,7 +71,33 @@ fun RegistrationScreen(
         onCodeChange = viewModel::onCodeChange,
         onPrivacyAgreementChange = viewModel::onPrivacyAgreementChange,
         onRegisterClick = viewModel::onRegisterClick,
-        onBack = onBack
+        onBack = onBack,
+        onRulesClick = { showTerms = true },
+        onPolicyClick = { showPolicy = true },
+        onClearError = viewModel::onClearError
+    )
+}
+
+@Composable
+private fun LegalTextDialog(
+    title: String,
+    text: String,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        containerColor = MaterialTheme.colorScheme.background,
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_ok))
+            }
+        },
+        title = { Text(title) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(text = text, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
     )
 }
 
@@ -66,7 +114,10 @@ private fun RegistrationContent(
     onCodeChange: (String) -> Unit,
     onPrivacyAgreementChange: (Boolean) -> Unit,
     onRegisterClick: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onRulesClick: () -> Unit,
+    onPolicyClick: () -> Unit,
+    onClearError: () -> Unit
 ) {
     Scaffold(
         topBar = {
@@ -83,6 +134,8 @@ private fun RegistrationContent(
             )
         }
     ) { paddingValues ->
+        val focusManager = LocalFocusManager.current
+
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -95,21 +148,27 @@ private fun RegistrationContent(
             AuthTextField(
                 value = state.name,
                 onValueChange = onNameChange,
-                label = stringResource(R.string.auth_name)
+                label = stringResource(R.string.auth_name),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) })
             )
 
             // Surname
             AuthTextField(
                 value = state.surname,
                 onValueChange = onSurnameChange,
-                label = stringResource(R.string.auth_surname)
+                label = stringResource(R.string.auth_surname),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) })
             )
 
             // Patronymic
             AuthTextField(
                 value = state.patronymic,
                 onValueChange = onPatronymicChange,
-                label = stringResource(R.string.auth_patronymic)
+                label = stringResource(R.string.auth_patronymic),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) })
             )
 
             // Email
@@ -117,7 +176,8 @@ private fun RegistrationContent(
                 value = state.email,
                 onValueChange = onEmailChange,
                 label = stringResource(R.string.auth_email),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) }),
                 isError = state.emailError != null,
                 errorMessage = state.emailError?.asString()
             )
@@ -127,7 +187,8 @@ private fun RegistrationContent(
                 value = state.phone,
                 onValueChange = onPhoneChange,
                 label = stringResource(R.string.auth_phone),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) }),
                 isError = state.phoneError != null,
                 errorMessage = state.phoneError?.asString()
             )
@@ -137,6 +198,8 @@ private fun RegistrationContent(
                 value = state.password,
                 onValueChange = onPasswordChange,
                 label = stringResource(R.string.auth_password),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) }),
                 isError = state.passwordError != null,
                 errorMessage = state.passwordError?.asString()
             )
@@ -145,24 +208,29 @@ private fun RegistrationContent(
             AuthTextField(
                 value = state.code,
                 onValueChange = onCodeChange,
-                label = stringResource(R.string.auth_school_code)
+                label = stringResource(R.string.auth_school_code),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
             )
 
             // Privacy Agreement
             PrivacyAgreementView(
                 isAgreed = state.privacyAgreed,
                 onToggle = onPrivacyAgreementChange,
-                rulesUrl = stringResource(R.string.auth_privacy_rules_url),
-                policyUrl = stringResource(R.string.auth_privacy_policy_url)
+                onRulesClick = onRulesClick,
+                onPolicyClick = onPolicyClick
             )
 
             // Error Message
             state.errorMessage?.let { errorMessage ->
-                Text(
-                    text = errorMessage.asString(),
-                    color = MaterialTheme.colorScheme.error,
-                    modifier = Modifier.fillMaxWidth(),
-                    style = MaterialTheme.typography.bodySmall
+                AlertDialog(
+                    onDismissRequest = onClearError,
+                    text = { Text(errorMessage.asString()) },
+                    confirmButton = {
+                        Button(onClick = onClearError) {
+                            Text(stringResource(R.string.common_ok))
+                        }
+                    }
                 )
             }
 
@@ -174,7 +242,15 @@ private fun RegistrationContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
-                enabled = state.privacyAgreed && !state.isLoading
+                enabled = !state.isLoading &&
+                        state.privacyAgreed &&
+                        state.name.isNotBlank() &&
+                        state.surname.isNotBlank() &&
+                        state.patronymic.isNotBlank() &&
+                        state.email.isNotBlank() &&
+                        state.phone.isNotBlank() &&
+                        state.password.isNotBlank() &&
+                        state.code.isNotBlank()
             ) {
                 if (state.isLoading) {
                     CircularProgressIndicator(
@@ -204,7 +280,10 @@ private fun RegistrationScreenPreview() {
             onCodeChange = {},
             onPrivacyAgreementChange = {},
             onRegisterClick = {},
-            onBack = {}
+            onBack = {},
+            onRulesClick = {},
+            onPolicyClick = {},
+            onClearError = {}
         )
     }
 }

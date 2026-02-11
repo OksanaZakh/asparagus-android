@@ -9,7 +9,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -17,33 +16,39 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.catering.asparagus.ui.theme.GreenPrimary
 
+import androidx.compose.ui.res.stringResource
+import com.catering.asparagus.R
+
 @Composable
 fun PrivacyAgreementView(
     isAgreed: Boolean,
     onToggle: (Boolean) -> Unit,
-    rulesUrl: String,
-    policyUrl: String
+    onRulesClick: () -> Unit,
+    onPolicyClick: () -> Unit
 ) {
-    val uriHandler = LocalUriHandler.current
-    val annotated = remember(rulesUrl, policyUrl) {
+    val startText = stringResource(R.string.auth_privacy_agreement_start)
+    val termsText = stringResource(R.string.auth_privacy_agreement_terms)
+    val andText = stringResource(R.string.auth_privacy_agreement_and_text)
+    val policyText = stringResource(R.string.auth_privacy_agreement_policy_text)
+
+    val annotated = remember {
         buildAnnotatedString {
-            append("Погоджуюсь з ")
-            pushStringAnnotation(tag = "RULES", annotation = rulesUrl)
+            append(startText)
+            pushStringAnnotation(tag = "RULES", annotation = "rules")
             pushStyle(SpanStyle(color = GreenPrimary, textDecoration = TextDecoration.Underline))
-            append("правилами конфіденційності")
+            append(termsText)
             pop()
             pop()
-            append(" і ")
-            pushStringAnnotation(tag = "POLICY", annotation = policyUrl)
+            append(andText)
+            pushStringAnnotation(tag = "POLICY", annotation = "policy")
             pushStyle(SpanStyle(color = GreenPrimary, textDecoration = TextDecoration.Underline))
-            append("політикою приватності")
+            append(policyText)
             pop()
             pop()
-            append(".")
         }
     }
 
-    Row {
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
         Checkbox(checked = isAgreed, onCheckedChange = onToggle)
         Spacer(modifier = Modifier.width(6.dp))
         ClickableText(
@@ -52,7 +57,10 @@ fun PrivacyAgreementView(
             onClick = { offset ->
                 annotated.getStringAnnotations(start = offset, end = offset)
                     .firstOrNull()?.let { annotation ->
-                        uriHandler.openUri(annotation.item)
+                        when (annotation.tag) {
+                            "RULES" -> onRulesClick()
+                            "POLICY" -> onPolicyClick()
+                        }
                     }
             }
         )

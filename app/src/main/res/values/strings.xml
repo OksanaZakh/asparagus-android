@@ -59,12 +59,12 @@
     <string name="auth_email_confirmation_required">You must confirm your email to complete registration</string>
     <string name="auth_email_confirmed">Your email confirmed successfully</string>
     <string name="auth_logged_out">Logged out</string>
-    <string name="auth_privacy_agreement">Погоджуюсь з правилами конфіденційності і політикою приватності.</string>
-    <string name="auth_privacy_agreement_prefix">Погоджуюсь з </string>
-    <string name="auth_privacy_agreement_and"> і </string>
-    <string name="auth_privacy_agreement_dot">.</string>
-    <string name="auth_privacy_rules">правилами конфіденційності</string>
-    <string name="auth_privacy_policy">політикою приватності</string>
+    <string name="auth_privacy_agreement_start">Натискаючи кнопку, ви погоджуєтесь з </string>
+    <string name="auth_privacy_agreement_terms"> Умовами надання послуг </string>
+    <string name="auth_privacy_agreement_and_text"> та </string>
+    <string name="auth_privacy_agreement_policy_text"> Політикою конфіденційності </string>
+    <string name="auth_terms_title">Умови надання послуг</string>
+    <string name="auth_policy_title">Політика конфіденційності</string>
     <string name="auth_privacy_rules_url">https://www.google.com</string>
     <string name="auth_privacy_policy_url">https://www.facebook.com</string>
 

@@ -2,6 +2,7 @@ package com.catering.asparagus.ui.components
 
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Visibility
@@ -30,6 +31,7 @@ fun AuthTextField(
     label: String,
     modifier: Modifier = Modifier,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     isError: Boolean = false,
     errorMessage: String? = null,
     singleLine: Boolean = true
@@ -40,6 +42,7 @@ fun AuthTextField(
         label = { Text(label) },
         modifier = modifier.fillMaxWidth(),
         keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
         singleLine = singleLine,
         isError = isError,
         supportingText = {
@@ -56,6 +59,8 @@ fun AuthPasswordField(
     onValueChange: (String) -> Unit,
     label: String = stringResource(R.string.auth_password),
     modifier: Modifier = Modifier,
+    keyboardOptions: KeyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+    keyboardActions: KeyboardActions = KeyboardActions.Default,
     isError: Boolean = false,
     errorMessage: String? = null
 ) {
@@ -89,7 +94,8 @@ fun AuthPasswordField(
                 )
             }
         },
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        keyboardOptions = keyboardOptions,
+        keyboardActions = keyboardActions,
         singleLine = true,
         isError = isError,
         supportingText = {
