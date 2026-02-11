@@ -127,7 +127,7 @@ data class EaterGroup(
 data class CreateEaterRequest(
     val name: String,
     val surname: String,
-    val patronymic: String? = null,
+    val patronymic: String?,
     @SerialName("eatergroup_id") val eaterGroupId: Int,
     @SerialName("menu_types_id") val menuTypesId: Int
 )

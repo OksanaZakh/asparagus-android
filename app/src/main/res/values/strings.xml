@@ -78,6 +78,7 @@
     <string name="onboarding_patronymic">По батькові (необов\'язково)</string>
     <string name="onboarding_group">Група</string>
     <string name="onboarding_bgl">Без глютену/ без лактози</string>
+    <string name="onboarding_vegan">Веган</string>
     <string name="onboarding_create_button">Створити</string>
     <string name="onboarding_fill_all_fields">Будь ласка, заповніть всі обов\'язкові поля</string>
     <string name="onboarding_enter_name">Введіть ім\'я</string>
@@ -90,6 +91,7 @@
     <string name="onboarding_success_message">Бажаєте додати ще одну дитину?</string>
     <string name="onboarding_add_another">Додати ще</string>
     <string name="onboarding_go_home">На головну</string>
+    <string name="onboarding_error_message">Щось пішло не так! Будь ласка, спробуйте пізніше!</string>
 
     <!-- Navigation -->
     <string name="nav_register">Зареєструватися</string>

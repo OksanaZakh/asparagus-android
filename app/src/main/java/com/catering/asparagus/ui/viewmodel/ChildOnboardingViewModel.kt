@@ -24,6 +24,7 @@ class ChildOnboardingViewModel @Inject constructor(
     var patronymic by mutableStateOf("")
     var selectedGroupId by mutableStateOf<Int?>(null)
     var bgl by mutableStateOf(false)
+    var vegan by mutableStateOf(false)
 
     var groups by mutableStateOf<List<EaterGroup>>(emptyList())
     var isLoading by mutableStateOf(false)
@@ -70,7 +71,7 @@ class ChildOnboardingViewModel @Inject constructor(
             val request = CreateEaterRequest(
                 name = name,
                 surname = surname,
-                patronymic = patronymic.ifBlank { null },
+                patronymic = patronymic.ifBlank { "" },
                 eaterGroupId = selectedGroupId ?: 0,
                 menuTypesId = if (bgl) 1 else 0
             )
@@ -80,7 +81,7 @@ class ChildOnboardingViewModel @Inject constructor(
                     showSuccessPrompt = true
                 }
                 .onFailure { error ->
-                    errorMessage = error.message
+                    errorMessage = "Щось пішло не так! Будь ласка, спробуйте пізніше!"
                 }
             
             isSubmitting = false
@@ -92,9 +93,18 @@ class ChildOnboardingViewModel @Inject constructor(
         surname = ""
         patronymic = ""
         bgl = false
+        vegan = false
         nameError = null
         surnameError = null
         groupError = null
+    }
+
+    fun onBglChange(value: Boolean) {
+        bgl = value
+    }
+
+    fun onVeganChange(value: Boolean) {
+        vegan = value
     }
 
     fun validateName() {
