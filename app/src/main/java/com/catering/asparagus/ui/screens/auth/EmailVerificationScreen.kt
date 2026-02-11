@@ -3,24 +3,51 @@ package com.catering.asparagus.ui.screens.auth
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.catering.asparagus.ui.viewmodel.AuthViewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.catering.asparagus.R
+import com.catering.asparagus.ui.components.AuthTextField
+import com.catering.asparagus.ui.theme.AsparagusTheme
+import com.catering.asparagus.ui.viewmodel.auth.EmailVerificationUiState
+import com.catering.asparagus.ui.viewmodel.auth.EmailVerificationViewModel
+
+@Composable
+fun EmailVerificationScreen(
+    email: String,
+    onBack: () -> Unit,
+    onSuccess: () -> Unit,
+    viewModel: EmailVerificationViewModel = hiltViewModel()
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    EmailVerificationContent(
+        state = state,
+        email = email,
+        onVerificationCodeChange = viewModel::onVerificationCodeChange,
+        onVerifyClick = { viewModel.onVerifyClick(email, onSuccess) },
+        onBack = onBack
+    )
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EmailVerificationScreen(
-    viewModel: AuthViewModel,
+private fun EmailVerificationContent(
+    state: EmailVerificationUiState,
     email: String,
-    onBack: () -> Unit,
-    onSuccess: () -> Unit
+    onVerificationCodeChange: (String) -> Unit,
+    onVerifyClick: () -> Unit,
+    onBack: () -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
         TopAppBar(
-            title = { Text("Підтвердження email") },
-            navigationIcon = { TextButton(onClick = onBack) { Text("Назад") } }
+            title = { Text(stringResource(R.string.auth_email_verification)) },
+            navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) } }
         )
 
         Column(
@@ -29,44 +56,51 @@ fun EmailVerificationScreen(
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text("Ми надіслали код підтвердження на")
+            Text(stringResource(R.string.auth_verification_code_sent))
             Text(email, style = MaterialTheme.typography.titleMedium)
             Spacer(modifier = Modifier.height(16.dp))
 
-            OutlinedTextField(
-                value = viewModel.verificationCode,
-                onValueChange = { viewModel.verificationCode = it },
-                label = { Text("Код підтвердження") },
-                placeholder = { Text("Введіть код") },
-                isError = viewModel.verificationCodeError != null,
-                supportingText = { viewModel.verificationCodeError?.let { Text(it) } },
-                modifier = Modifier.fillMaxWidth()
+            AuthTextField(
+                value = state.verificationCode,
+                onValueChange = onVerificationCodeChange,
+                label = stringResource(R.string.auth_verification_code),
+                isError = state.verificationCodeError != null,
+                errorMessage = state.verificationCodeError?.asString()
             )
 
             Spacer(modifier = Modifier.height(16.dp))
             Button(
-                onClick = {
-                    viewModel.validateVerificationCode()
-                    if (viewModel.verificationCodeError == null) {
-                        viewModel.verifyEmail(email, onSuccess)
-                    }
-                },
-                enabled = !viewModel.isLoading && viewModel.verificationCode.isNotBlank(),
+                onClick = onVerifyClick,
+                enabled = !state.isLoading && state.verificationCode.isNotBlank(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
             ) {
-                if (viewModel.isLoading) {
+                if (state.isLoading) {
                     CircularProgressIndicator(modifier = Modifier.size(20.dp))
                 } else {
-                    Text("Підтвердити")
+                    Text(stringResource(R.string.auth_confirm))
                 }
             }
 
-            viewModel.errorMessage?.let {
+            state.errorMessage?.let {
                 Spacer(modifier = Modifier.height(12.dp))
-                Text(it, color = MaterialTheme.colorScheme.error)
+                Text(it.asString(), color = MaterialTheme.colorScheme.error)
             }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun EmailVerificationScreenPreview() {
+    AsparagusTheme {
+        EmailVerificationContent(
+            state = EmailVerificationUiState(),
+            email = "user@example.com",
+            onVerificationCodeChange = {},
+            onVerifyClick = {},
+            onBack = {}
+        )
     }
 }

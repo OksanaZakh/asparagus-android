@@ -1,116 +1,175 @@
 package com.catering.asparagus.ui.screens.auth
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.catering.asparagus.ui.viewmodel.AuthViewModel
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.catering.asparagus.R
+import com.catering.asparagus.ui.components.AuthPasswordField
+import com.catering.asparagus.ui.components.AuthTextField
+import com.catering.asparagus.ui.theme.AsparagusTheme
+import com.catering.asparagus.ui.viewmodel.auth.LoginUiState
+import com.catering.asparagus.ui.viewmodel.auth.LoginViewModel
 
 @Composable
 fun LoginScreen(
-    viewModel: AuthViewModel,
     onRegister: () -> Unit,
     onForgotPassword: () -> Unit,
-    onLoggedIn: () -> Unit
+    onLoggedIn: () -> Unit,
+    viewModel: LoginViewModel = hiltViewModel()
 ) {
-    var showPassword by remember { mutableStateOf(false) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(viewModel.errorMessage) {
-        // No-op, placeholder for side effects if needed.
-    }
+    LoginContent(
+        state = state,
+        onEmailChange = viewModel::onEmailChange,
+        onPasswordChange = viewModel::onPasswordChange,
+        onLoginClick = { viewModel.onLoginClick(onLoggedIn) },
+        onRegisterClick = onRegister,
+        onForgotPasswordClick = onForgotPassword,
+        onClearError = viewModel::onClearError
+    )
+}
 
+@Composable
+private fun LoginContent(
+    state: LoginUiState,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onLoginClick: () -> Unit,
+    onRegisterClick: () -> Unit,
+    onForgotPasswordClick: () -> Unit,
+    onClearError: () -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
+        // Logo
+        Box(
+            modifier = Modifier
+                .size(120.dp)
+                .clip(CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Image(
+                painter = painterResource(id = R.drawable.logo),
+                contentDescription = stringResource(R.string.auth_logo_desc),
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+        }
+
         Spacer(modifier = Modifier.height(48.dp))
-        Text("Asparagus", style = MaterialTheme.typography.headlineSmall)
-        Spacer(modifier = Modifier.height(32.dp))
 
-        OutlinedTextField(
-            value = viewModel.email,
-            onValueChange = { viewModel.email = it },
-            label = { Text("Email") },
-            placeholder = { Text("Введіть email") },
-            isError = viewModel.emailError != null,
-            supportingText = { viewModel.emailError?.let { Text(it) } },
-            modifier = Modifier.fillMaxWidth()
+        // Email
+        AuthTextField(
+            value = state.email,
+            onValueChange = onEmailChange,
+            label = stringResource(R.string.auth_email),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+            isError = state.emailError != null,
+            errorMessage = state.emailError?.asString()
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        OutlinedTextField(
-            value = viewModel.password,
-            onValueChange = { viewModel.password = it },
-            label = { Text("Пароль") },
-            placeholder = { Text("Введіть пароль") },
-            isError = viewModel.passwordError != null,
-            supportingText = { viewModel.passwordError?.let { Text(it) } },
-            visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-            trailingIcon = {
-                TextButton(onClick = { showPassword = !showPassword }) {
-                    Text(if (showPassword) "Сховати" else "Показати")
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
+        // Password
+        AuthPasswordField(
+            value = state.password,
+            onValueChange = onPasswordChange,
+            label = stringResource(R.string.auth_password),
+            isError = state.passwordError != null,
+            errorMessage = state.passwordError?.asString()
         )
 
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-            TextButton(onClick = onForgotPassword) {
-                Text("Забули пароль?")
-            }
+        // Forgot password?
+        TextButton(
+            onClick = onForgotPasswordClick,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = stringResource(R.string.auth_forgot_password),
+                textAlign = TextAlign.End,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
 
-        Spacer(modifier = Modifier.height(8.dp))
+        // Error Popup
+        if (state.errorMessage != null) {
+            AlertDialog(
+                onDismissRequest = onClearError,
+                text = { Text(state.errorMessage.asString()) },
+                confirmButton = {
+                    Button(onClick = onClearError) {
+                        Text(stringResource(R.string.common_ok))
+                    }
+                }
+            )
+        }
 
+        // Login Button
         Button(
-            onClick = {
-                viewModel.validateEmail()
-                viewModel.validatePassword()
-                if (!viewModel.hasValidationErrors) {
-                    viewModel.login(onLoggedIn)
-                }
-            },
+            onClick = onLoginClick,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp),
-            enabled = !viewModel.isLoading && viewModel.email.isNotBlank() && viewModel.password.isNotBlank()
+                .height(56.dp),
+            enabled = !state.isLoading && state.email.isNotBlank() && state.password.isNotBlank()
         ) {
-            if (viewModel.isLoading) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp))
+            if (state.isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(24.dp),
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
             } else {
-                Text("Увійти")
+                Text(stringResource(R.string.auth_login))
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
+        // Register Button
         OutlinedButton(
-            onClick = onRegister,
+            onClick = onRegisterClick,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
+                .height(56.dp)
         ) {
-            Text("Зареєструватися")
+            Text(stringResource(R.string.auth_registration_action))
         }
+    }
+}
 
-        Spacer(modifier = Modifier.height(12.dp))
-
-        viewModel.errorMessage?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
-        }
+@Preview(showBackground = true)
+@Composable
+private fun LoginScreenPreview() {
+    AsparagusTheme {
+        LoginContent(
+            state = LoginUiState(),
+            onEmailChange = {},
+            onPasswordChange = {},
+            onLoginClick = {},
+            onRegisterClick = {},
+            onForgotPasswordClick = {},
+            onClearError = {}
+        )
     }
 }

@@ -1,147 +1,210 @@
 package com.catering.asparagus.ui.screens.auth
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.catering.asparagus.R
+import com.catering.asparagus.ui.components.AuthPasswordField
+import com.catering.asparagus.ui.components.AuthTextField
 import com.catering.asparagus.ui.components.PrivacyAgreementView
-import com.catering.asparagus.ui.viewmodel.AuthViewModel
+import com.catering.asparagus.ui.theme.AsparagusTheme
+import com.catering.asparagus.ui.viewmodel.auth.RegistrationUiState
+import com.catering.asparagus.ui.viewmodel.auth.RegistrationViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RegistrationScreen(
-    viewModel: AuthViewModel,
     onBack: () -> Unit,
-    onVerify: (String) -> Unit
+    onVerify: (String) -> Unit,
+    viewModel: RegistrationViewModel = hiltViewModel()
 ) {
-    var showPassword by remember { mutableStateOf(false) }
-    var privacyAgreed by remember { mutableStateOf(false) }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
 
-    LaunchedEffect(viewModel.showVerification) {
-        if (viewModel.showVerification) {
-            onVerify(viewModel.email)
-            viewModel.showVerification = false
+    LaunchedEffect(state.showVerification) {
+        if (state.showVerification) {
+            onVerify(state.email)
+            viewModel.onVerificationShown()
         }
     }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        TopAppBar(
-            title = { Text("Реєстрація") },
-            navigationIcon = {
-                TextButton(onClick = onBack) { Text("Назад") }
-            }
-        )
+    RegistrationContent(
+        state = state,
+        onNameChange = viewModel::onNameChange,
+        onSurnameChange = viewModel::onSurnameChange,
+        onPatronymicChange = viewModel::onPatronymicChange,
+        onEmailChange = viewModel::onEmailChange,
+        onPhoneChange = viewModel::onPhoneChange,
+        onPasswordChange = viewModel::onPasswordChange,
+        onCodeChange = viewModel::onCodeChange,
+        onPrivacyAgreementChange = viewModel::onPrivacyAgreementChange,
+        onRegisterClick = viewModel::onRegisterClick,
+        onBack = onBack
+    )
+}
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RegistrationContent(
+    state: RegistrationUiState,
+    onNameChange: (String) -> Unit,
+    onSurnameChange: (String) -> Unit,
+    onPatronymicChange: (String) -> Unit,
+    onEmailChange: (String) -> Unit,
+    onPhoneChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onCodeChange: (String) -> Unit,
+    onPrivacyAgreementChange: (Boolean) -> Unit,
+    onRegisterClick: () -> Unit,
+    onBack: () -> Unit
+) {
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.auth_registration)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.Default.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back)
+                        )
+                    }
+                }
+            )
+        }
+    ) { paddingValues ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .padding(paddingValues)
                 .padding(24.dp)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            OutlinedTextField(
-                value = viewModel.name,
-                onValueChange = { viewModel.name = it },
-                label = { Text("Ім'я") },
-                placeholder = { Text("Введіть ім'я") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
-                value = viewModel.surname,
-                onValueChange = { viewModel.surname = it },
-                label = { Text("Прізвище") },
-                placeholder = { Text("Введіть прізвище") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
-                value = viewModel.patronymic,
-                onValueChange = { viewModel.patronymic = it },
-                label = { Text("По батькові") },
-                placeholder = { Text("Введіть по батькові") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
-                value = viewModel.phone,
-                onValueChange = { viewModel.phone = it },
-                label = { Text("Телефон") },
-                placeholder = { Text("Введіть телефон") },
-                isError = viewModel.phoneError != null,
-                supportingText = { viewModel.phoneError?.let { Text(it) } },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
-                value = viewModel.code,
-                onValueChange = { viewModel.code = it },
-                label = { Text("Код закладу") },
-                placeholder = { Text("Введіть код закладу") },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
-                value = viewModel.email,
-                onValueChange = { viewModel.email = it },
-                label = { Text("Email") },
-                placeholder = { Text("Введіть email") },
-                isError = viewModel.emailError != null,
-                supportingText = { viewModel.emailError?.let { Text(it) } },
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
-                value = viewModel.password,
-                onValueChange = { viewModel.password = it },
-                label = { Text("Пароль") },
-                placeholder = { Text("Введіть пароль") },
-                isError = viewModel.passwordError != null,
-                supportingText = { viewModel.passwordError?.let { Text(it) } },
-                visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
-                trailingIcon = {
-                    TextButton(onClick = { showPassword = !showPassword }) {
-                        Text(if (showPassword) "Сховати" else "Показати")
-                    }
-                },
-                modifier = Modifier.fillMaxWidth()
+            // Name
+            AuthTextField(
+                value = state.name,
+                onValueChange = onNameChange,
+                label = stringResource(R.string.auth_name)
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            // Surname
+            AuthTextField(
+                value = state.surname,
+                onValueChange = onSurnameChange,
+                label = stringResource(R.string.auth_surname)
+            )
+
+            // Patronymic
+            AuthTextField(
+                value = state.patronymic,
+                onValueChange = onPatronymicChange,
+                label = stringResource(R.string.auth_patronymic)
+            )
+
+            // Email
+            AuthTextField(
+                value = state.email,
+                onValueChange = onEmailChange,
+                label = stringResource(R.string.auth_email),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                isError = state.emailError != null,
+                errorMessage = state.emailError?.asString()
+            )
+
+            // Phone
+            AuthTextField(
+                value = state.phone,
+                onValueChange = onPhoneChange,
+                label = stringResource(R.string.auth_phone),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                isError = state.phoneError != null,
+                errorMessage = state.phoneError?.asString()
+            )
+
+            // Password
+            AuthPasswordField(
+                value = state.password,
+                onValueChange = onPasswordChange,
+                label = stringResource(R.string.auth_password),
+                isError = state.passwordError != null,
+                errorMessage = state.passwordError?.asString()
+            )
+
+            // Code
+            AuthTextField(
+                value = state.code,
+                onValueChange = onCodeChange,
+                label = stringResource(R.string.auth_school_code)
+            )
+
+            // Privacy Agreement
             PrivacyAgreementView(
-                isAgreed = privacyAgreed,
-                onToggle = { privacyAgreed = it },
-                rulesUrl = "https://www.google.com",
-                policyUrl = "https://www.facebook.com"
+                isAgreed = state.privacyAgreed,
+                onToggle = onPrivacyAgreementChange,
+                rulesUrl = stringResource(R.string.auth_privacy_rules_url),
+                policyUrl = stringResource(R.string.auth_privacy_policy_url)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            // Error Message
+            state.errorMessage?.let { errorMessage ->
+                Text(
+                    text = errorMessage.asString(),
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            // Register Button
             Button(
-                onClick = {
-                    viewModel.validateEmail()
-                    viewModel.validatePassword()
-                    viewModel.validatePhone()
-                    if (!viewModel.hasValidationErrors && privacyAgreed) {
-                        viewModel.register()
-                    }
-                },
-                enabled = privacyAgreed && !viewModel.isLoading,
+                onClick = onRegisterClick,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(48.dp)
+                    .height(56.dp),
+                enabled = state.privacyAgreed && !state.isLoading
             ) {
-                if (viewModel.isLoading) {
-                    CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                if (state.isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
                 } else {
-                    Text("Створити акаунт")
+                    Text(stringResource(R.string.auth_create_account))
                 }
             }
-
-            viewModel.errorMessage?.let {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(it, color = MaterialTheme.colorScheme.error)
-            }
         }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun RegistrationScreenPreview() {
+    AsparagusTheme {
+        RegistrationContent(
+            state = RegistrationUiState(),
+            onNameChange = {},
+            onSurnameChange = {},
+            onPatronymicChange = {},
+            onEmailChange = {},
+            onPhoneChange = {},
+            onPasswordChange = {},
+            onCodeChange = {},
+            onPrivacyAgreementChange = {},
+            onRegisterClick = {},
+            onBack = {}
+        )
     }
 }

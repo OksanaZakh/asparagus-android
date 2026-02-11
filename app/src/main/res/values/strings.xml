@@ -21,6 +21,7 @@
     <string name="auth_enter_email">Введіть email</string>
     <string name="auth_enter_password">Введіть пароль</string>
     <string name="auth_forgot_password">Забули пароль?</string>
+    <string name="auth_registration_action">Зареєструватися</string>
     <string name="auth_registration">Реєстрація</string>
     <string name="auth_create_account">Створити акаунт</string>
     <string name="auth_create_new_account">Створіть новий акаунт</string>
@@ -139,5 +140,11 @@
     <string name="profile_phone">Телефон</string>
     <string name="profile_email">Email</string>
     <string name="profile_telegram">Telegram</string>
-    <string name="profile_priority_channel">Пріоритетний канал зв\'язку</string>
+    <string name="auth_priority_channel">Пріоритетний канал зв\'язку</string>
+    <string name="auth_logo_desc">Logo</string>
+    <string name="auth_hide_password">Приховати пароль</string>
+    <string name="auth_show_password">Показати пароль</string>
+    <string name="auth_error_invalid_credentials">Пароль чи пошта введені невірно. Спробуйте ще!</string>
+    <string name="auth_info">Інформація</string>
+    <string name="auth_feature_later">Функція відновлення пароля буде реалізована пізніше</string>
 </resources>

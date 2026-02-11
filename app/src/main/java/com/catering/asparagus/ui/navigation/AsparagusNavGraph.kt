@@ -2,7 +2,7 @@ package com.catering.asparagus.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.hilt.navigation.compose.hiltViewModel
+
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.toRoute
 import androidx.navigation.NavHostController
@@ -16,14 +16,13 @@ import com.catering.asparagus.ui.screens.auth.LoginScreen
 import com.catering.asparagus.ui.screens.auth.RegistrationScreen
 import com.catering.asparagus.ui.screens.home.HomeScreen
 import com.catering.asparagus.ui.screens.onboarding.ChildOnboardingScreen
-import com.catering.asparagus.ui.viewmodel.AuthViewModel
 
 @Composable
 fun AsparagusNavGraph(
     navController: NavHostController,
     sessionState: SessionState
 ) {
-    // Centralized navigation helper based on session state
+
     val navigateBasedOnSession = { state: SessionState ->
         val destination: Any = when {
             !state.isAuthenticated -> Login
@@ -67,9 +66,7 @@ fun AsparagusNavGraph(
 
     NavHost(navController = navController, startDestination = Login) {
         composable<Login> {
-            val viewModel: AuthViewModel = hiltViewModel()
             LoginScreen(
-                viewModel = viewModel,
                 onRegister = { navController.navigate(Register) },
                 onForgotPassword = { navController.navigate(Forgot) },
                 onLoggedIn = {
@@ -79,9 +76,7 @@ fun AsparagusNavGraph(
             )
         }
         composable<Register> {
-            val viewModel: AuthViewModel = hiltViewModel()
             RegistrationScreen(
-                viewModel = viewModel,
                 onBack = { navController.popBackStack() },
                 onVerify = { email ->
                     navController.navigate(Verify(email = email))
@@ -90,9 +85,7 @@ fun AsparagusNavGraph(
         }
         composable<Verify> { backStackEntry ->
             val verify: Verify = backStackEntry.toRoute()
-            val viewModel: AuthViewModel = hiltViewModel()
             EmailVerificationScreen(
-                viewModel = viewModel,
                 email = verify.email,
                 onBack = { navController.popBackStack() },
                 onSuccess = {

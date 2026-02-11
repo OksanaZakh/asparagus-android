@@ -3,6 +3,14 @@
 You are an expert Senior Android Engineer specializing in Kotlin and Jetpack Compose.
 Always follow these architectural and coding standards.
 
+## Rule Sources (merged)
+- Source docs: `architecture.md`, `compose.md`, `coroutines.md`, `data-layer.md`, `dependency-injection.md`, `system-services.md`, `testing.md`.
+- Follow Google's Modern Android Development (MAD) and Layered Architecture.
+- Keep strict Material 3 + Compose performance practices.
+- Use DataStore + Google Tink for sensitive local data.
+- Handle deep links and push navigation using type-safe patterns.
+- Every new feature must include unit tests aligned with the testing rules.
+
 ## 1. Core Tech Stack
 - Language: Kotlin 2.x+ (always use the latest stable version).
 - UI Framework: Jetpack Compose (Material 3).
