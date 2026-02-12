@@ -3,28 +3,41 @@ package com.catering.asparagus.ui.screens.profile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.catering.asparagus.R
 import com.catering.asparagus.domain.models.Eater
 import com.catering.asparagus.domain.models.UserProfile
 import com.catering.asparagus.ui.components.ProfileMenuItem
+import com.catering.asparagus.ui.theme.AsparagusTheme
 import com.catering.asparagus.ui.theme.GreenPrimary
 import com.catering.asparagus.ui.viewmodel.ProfileViewModel
+import com.catering.asparagus.ui.viewmodel.Transaction
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.tooling.preview.Preview
-import com.catering.asparagus.R
-import com.catering.asparagus.ui.theme.AsparagusTheme
-
 @Composable
-fun ProfileScreen(padding: PaddingValues) {
+fun ProfileScreen(
+    padding: PaddingValues,
+    onAddChild: () -> Unit,
+    onEditChild: (Int) -> Unit
+) {
     val viewModel: ProfileViewModel = hiltViewModel()
 
     LaunchedEffect(Unit) {
@@ -34,8 +47,9 @@ fun ProfileScreen(padding: PaddingValues) {
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(padding),
-        contentPadding = PaddingValues(16.dp),
+            .padding(padding)
+            .padding(horizontal = 16.dp),
+        contentPadding = PaddingValues(bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         item {
@@ -43,77 +57,100 @@ fun ProfileScreen(padding: PaddingValues) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
             }
         }
+
         item {
             viewModel.errorMessage?.let {
                 Text(it, color = MaterialTheme.colorScheme.error)
             }
         }
+
         viewModel.userProfile?.let { profile ->
             item { ProfileInfoCard(profile) }
         }
+
         item { TransactionsCard(viewModel.transactions) }
+
         if (viewModel.eaters.isNotEmpty()) {
             item {
                 EatersCard(
                     eaters = viewModel.eaters,
-                    groupNameProvider = { viewModel.groupName(it) }
+                    groupNameProvider = { viewModel.groupName(it) },
+                    onAddChild = onAddChild,
+                    onEditChild = onEditChild
                 )
             }
         }
 
+        // Menu Block
         item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = MaterialTheme.shapes.medium
             ) {
-                ProfileMenuItem(title = stringResource(R.string.profile_menu_title), textColor = MaterialTheme.colorScheme.onSurface) {}
-            }
-        }
-
-        if (viewModel.isAdmin) {
-            item {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-                ) {
-                    ProfileMenuItem(title = stringResource(R.string.profile_invoices), textColor = MaterialTheme.colorScheme.onSurface) {}
-                    Divider()
-                    ProfileMenuItem(title = stringResource(R.string.profile_acts), textColor = MaterialTheme.colorScheme.onSurface) {}
+                Column {
+                    ProfileMenuItem(
+                        title = stringResource(R.string.profile_menu_title),
+                        textColor = MaterialTheme.colorScheme.onSurface
+                    ) {}
                 }
             }
         }
 
+        // Messages & Contact Block
         item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = MaterialTheme.shapes.medium
             ) {
-                ProfileMenuItem(title = stringResource(R.string.profile_messages), textColor = MaterialTheme.colorScheme.onSurface) {}
-                Divider()
-                ProfileMenuItem(title = stringResource(R.string.profile_contact_us), textColor = MaterialTheme.colorScheme.onSurface) {}
+                Column {
+                    ProfileMenuItem(
+                        title = stringResource(R.string.profile_messages),
+                        textColor = MaterialTheme.colorScheme.onSurface,
+                        badgeCount = viewModel.unreadMessagesCount
+                    ) {}
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    ProfileMenuItem(
+                        title = stringResource(R.string.profile_contact_us),
+                        textColor = MaterialTheme.colorScheme.onSurface
+                    ) {}
+                }
             }
         }
 
+        // Settings & Logout Block
         item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = MaterialTheme.shapes.medium
             ) {
-                ProfileMenuItem(title = stringResource(R.string.profile_change_password), textColor = MaterialTheme.colorScheme.onSurface) {}
-                Divider()
-                ProfileMenuItem(title = stringResource(R.string.profile_terms_of_service), textColor = MaterialTheme.colorScheme.onSurface) {}
-                Divider()
-                ProfileMenuItem(title = stringResource(R.string.profile_notifications), textColor = MaterialTheme.colorScheme.onSurface) {}
-                Divider()
-                ProfileMenuItem(
-                    title = stringResource(R.string.profile_logout),
-                    textColor = MaterialTheme.colorScheme.error,
-                    isLoading = viewModel.isLogoutLoading
-                ) { viewModel.logout() }
+                Column {
+                    ProfileMenuItem(
+                        title = stringResource(R.string.profile_change_password),
+                        textColor = MaterialTheme.colorScheme.onSurface
+                    ) {}
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    ProfileMenuItem(
+                        title = stringResource(R.string.profile_terms_of_service),
+                        textColor = MaterialTheme.colorScheme.onSurface
+                    ) {}
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    ProfileMenuItem(
+                        title = stringResource(R.string.profile_notifications),
+                        textColor = MaterialTheme.colorScheme.onSurface
+                    ) {}
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    ProfileMenuItem(
+                        title = stringResource(R.string.profile_logout),
+                        textColor = MaterialTheme.colorScheme.error,
+                        isLoading = viewModel.isLogoutLoading
+                    ) { viewModel.logout() }
+                }
             }
         }
     }
@@ -124,56 +161,127 @@ private fun ProfileInfoCard(profile: UserProfile) {
     val initials = remember(profile) {
         "${profile.name.firstOrNull() ?: ' '}${profile.surname.firstOrNull() ?: ' '}".uppercase()
     }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-            .padding(16.dp)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = MaterialTheme.shapes.medium
     ) {
-        Box(
+        Row(
             modifier = Modifier
-                .size(48.dp)
-                .background(GreenPrimary, MaterialTheme.shapes.small)
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = initials,
-                modifier = Modifier.padding(12.dp),
-                color = MaterialTheme.colorScheme.onPrimary
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column {
-            Text("${profile.name} ${profile.surname}", style = MaterialTheme.typography.titleSmall)
-            Text(profile.email, style = MaterialTheme.typography.bodySmall)
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(GreenPrimary),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = initials,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onPrimary
+                )
+            }
+            Spacer(modifier = Modifier.width(16.dp))
+            Column {
+                Text(
+                    "${profile.name} ${profile.surname}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    profile.email,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun TransactionsCard(transactions: List<com.catering.asparagus.ui.viewmodel.Transaction>) {
+private fun TransactionsCard(transactions: List<Transaction>) {
     val formatter = remember {
         DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale("uk", "UA"))
     }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-            .padding(16.dp)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = MaterialTheme.shapes.medium
     ) {
-        Text(stringResource(R.string.profile_current_balance), style = MaterialTheme.typography.bodyMedium)
-        Text("250.00 грн", style = MaterialTheme.typography.headlineSmall, color = GreenPrimary)
-        Spacer(modifier = Modifier.height(12.dp))
-        Text(stringResource(R.string.profile_transactions_title), style = MaterialTheme.typography.titleSmall)
-        Spacer(modifier = Modifier.height(8.dp))
-        transactions.forEach { tx ->
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 Column {
-                    Text(tx.title, style = MaterialTheme.typography.bodyMedium)
-                    Text(tx.date.format(formatter), style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        stringResource(R.string.profile_current_balance),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        "250.00 грн",
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = GreenPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
-                Text(tx.amountText, style = MaterialTheme.typography.bodyMedium)
+                Button(
+                    onClick = { /* TODO */ },
+                    colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    contentPadding = PaddingValues(horizontal = 24.dp)
+                ) {
+                    Text(stringResource(R.string.menu_top_up))
+                }
             }
-            Divider()
+
+            Spacer(modifier = Modifier.height(24.dp))
+            Text(
+                stringResource(R.string.profile_transactions_title),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            
+            transactions.forEachIndexed { index, tx ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column {
+                        Text(tx.title, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            tx.date.format(formatter),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Text(
+                        tx.amountText,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = if (tx.amount > 0) GreenPrimary else MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                if (index < transactions.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    )
+                }
+            }
         }
     }
 }
@@ -181,21 +289,84 @@ private fun TransactionsCard(transactions: List<com.catering.asparagus.ui.viewmo
 @Composable
 private fun EatersCard(
     eaters: List<Eater>,
-    groupNameProvider: (Int) -> String
+    groupNameProvider: (Int) -> String,
+    onAddChild: () -> Unit,
+    onEditChild: (Int) -> Unit
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-            .padding(16.dp)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = MaterialTheme.shapes.medium
     ) {
-        Text(stringResource(R.string.profile_who_is_eating), style = MaterialTheme.typography.titleSmall)
-        Spacer(modifier = Modifier.height(8.dp))
-        eaters.forEach { eater ->
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(eater.name, style = MaterialTheme.typography.bodyMedium)
-                Text(groupNameProvider(eater.eaterGroupId), style = MaterialTheme.typography.bodySmall)
-                Divider()
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    stringResource(R.string.profile_who_is_eating),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                IconButton(onClick = onAddChild) {
+                    Icon(Icons.Default.Add, contentDescription = "Add")
+                }
+            }
+            
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            eaters.forEachIndexed { index, eater ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceVariant), // Lighter background for avatar
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = eater.name.firstOrNull()?.toString()?.uppercase() ?: "",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    
+                    Spacer(modifier = Modifier.width(12.dp))
+                    
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(eater.name, style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            groupNameProvider(eater.eaterGroupId),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    
+                    IconButton(onClick = { onEditChild(eater.id) }) {
+                        Icon(
+                            Icons.Default.Edit,
+                            contentDescription = stringResource(R.string.common_edit),
+                            tint = GreenPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+                
+                if (index < eaters.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                    )
+                }
             }
         }
     }
@@ -205,22 +376,19 @@ private fun EatersCard(
 @Composable
 fun ProfileScreenPreview() {
     AsparagusTheme {
-        // Mocking ViewModel is hard, so we just preview components
         Column(modifier = Modifier.padding(16.dp)) {
             ProfileInfoCard(
                 profile = UserProfile(
                     id = 1,
                     name = "Оксана",
-                    surname = "Захарченко",
+                    surname = "Кузнець",
                     patronymic = "Іванівна",
                     phone = "0931234567",
                     emailCode = "1234",
-                    email = "oksana@example.com",
+                    email = "test4@gmail.com",
                     schoolId = 1
                 )
             )
-            Spacer(modifier = Modifier.height(16.dp))
-            ProfileMenuItem(title = "Меню", textColor = MaterialTheme.colorScheme.onSurface) {}
         }
     }
 }

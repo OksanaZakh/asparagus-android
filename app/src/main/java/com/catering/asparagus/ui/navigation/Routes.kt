@@ -22,3 +22,6 @@ object Onboarding
 
 @Serializable
 object AddChild
+
+@Serializable
+data class EditChild(val childId: Int)

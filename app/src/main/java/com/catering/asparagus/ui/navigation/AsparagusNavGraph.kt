@@ -107,7 +107,8 @@ fun AsparagusNavGraph(
         }
         composable<Home> {
             HomeScreen(
-                onAddChild = { navController.navigate(AddChild) }
+                onAddChild = { navController.navigate(AddChild) },
+                onEditChild = { childId -> navController.navigate(EditChild(childId)) }
             )
         }
         composable<AddChild> {
@@ -118,6 +119,12 @@ fun AsparagusNavGraph(
                 onBack = {
                     navController.popBackStack()
                 }
+            )
+        }
+        composable<EditChild> {
+            com.catering.asparagus.ui.screens.profile.EditChildScreen(
+                onBack = { navController.popBackStack() },
+                onSaveSuccess = { navController.popBackStack() }
             )
         }
     }

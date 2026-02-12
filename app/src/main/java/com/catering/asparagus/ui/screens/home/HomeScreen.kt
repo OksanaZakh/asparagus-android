@@ -15,7 +15,8 @@ import com.catering.asparagus.ui.viewmodel.SessionViewModel
 
 @Composable
 fun HomeScreen(
-    onAddChild: () -> Unit
+    onAddChild: () -> Unit,
+    onEditChild: (Int) -> Unit
 ) {
     val sessionViewModel: SessionViewModel = hiltViewModel()
     val sessionState by sessionViewModel.sessionState.collectAsState()
@@ -73,7 +74,7 @@ fun HomeScreen(
             HomeTab.Menu -> MenuScreen(padding, onAddChild)
             HomeTab.Management -> ManagementScreen(padding)
             HomeTab.Cart -> CartScreen(padding)
-            HomeTab.Profile -> ProfileScreen(padding)
+            HomeTab.Profile -> ProfileScreen(padding, onAddChild, onEditChild)
         }
     }
 }

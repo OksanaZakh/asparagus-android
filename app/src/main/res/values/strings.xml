@@ -51,7 +51,6 @@
     <string name="auth_enter_patronymic_error">Будь ласка, введіть по батькові</string>
     <string name="auth_enter_phone_error">Будь ласка, введіть телефон</string>
     <string name="auth_enter_valid_email">Будь ласка, введіть коректний email</string>
-    <string name="auth_password_min_length">Пароль повинен містити мінімум 6 символів</string>
     <string name="auth_password_min_length_8">Пароль повинен містити мінімум 8 символів</string>
     <string name="auth_enter_verification_code">Будь ласка, введіть код підтвердження</string>
     <string name="auth_phone_invalid_length">Телефон повинен містити від 10 до 12 цифр</string>
@@ -121,6 +120,7 @@
     <string name="cart_coming_soon">Кошик (скоро)</string>
 
     <!-- Profile -->
+    <string name="profile_title">Профіль</string>
     <string name="profile_change_password">Змінити пароль</string>
     <string name="profile_terms_of_service">Умови надання послуг</string>
     <string name="profile_notifications">Налаштування сповіщень</string>
