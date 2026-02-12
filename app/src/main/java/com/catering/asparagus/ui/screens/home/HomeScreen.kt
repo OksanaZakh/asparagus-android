@@ -14,7 +14,9 @@ import com.catering.asparagus.ui.screens.profile.ProfileScreen
 import com.catering.asparagus.ui.viewmodel.SessionViewModel
 
 @Composable
-fun HomeScreen() {
+fun HomeScreen(
+    onAddChild: () -> Unit
+) {
     val sessionViewModel: SessionViewModel = hiltViewModel()
     val sessionState by sessionViewModel.sessionState.collectAsState()
 
@@ -33,20 +35,42 @@ fun HomeScreen() {
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
+            NavigationBar(
+                containerColor = androidx.compose.ui.graphics.Color.White,
+                contentColor = MaterialTheme.colorScheme.onSurface
+            ) {
                 tabs.forEach { tab ->
+                    val isSelected = selectedTab == tab
                     NavigationBarItem(
-                        selected = selectedTab == tab,
+                        selected = isSelected,
                         onClick = { selectedTab = tab },
-                        icon = { Icon(tab.icon(), contentDescription = null) },
-                        label = { Text(tab.label) }
+                        icon = { 
+                            Icon(
+                                imageVector = tab.icon(), 
+                                contentDescription = null,
+                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            ) 
+                        },
+                        label = { 
+                            Text(
+                                text = tab.label,
+                                color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                            ) 
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = MaterialTheme.colorScheme.primary,
+                            selectedTextColor = MaterialTheme.colorScheme.primary,
+                            indicatorColor = MaterialTheme.colorScheme.surface, // Remove indicator background or make it subtle
+                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     )
                 }
             }
         }
     ) { padding ->
         when (selectedTab) {
-            HomeTab.Menu -> MenuScreen(padding)
+            HomeTab.Menu -> MenuScreen(padding, onAddChild)
             HomeTab.Management -> ManagementScreen(padding)
             HomeTab.Cart -> CartScreen(padding)
             HomeTab.Profile -> ProfileScreen(padding)

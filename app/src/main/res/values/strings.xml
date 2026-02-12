@@ -59,10 +59,10 @@
     <string name="auth_email_confirmation_required">You must confirm your email to complete registration</string>
     <string name="auth_email_confirmed">Your email confirmed successfully</string>
     <string name="auth_logged_out">Logged out</string>
-    <string name="auth_privacy_agreement_start">Натискаючи кнопку, ви погоджуєтесь з </string>
-    <string name="auth_privacy_agreement_terms"> Умовами надання послуг </string>
-    <string name="auth_privacy_agreement_and_text"> та </string>
-    <string name="auth_privacy_agreement_policy_text"> Політикою конфіденційності </string>
+    <string name="auth_privacy_agreement_start">Погоджуюсь з </string>
+    <string name="auth_privacy_agreement_terms">Умовами надання послуг</string>
+    <string name="auth_privacy_agreement_and_text">та</string>
+    <string name="auth_privacy_agreement_policy_text">Політикою конфіденційності</string>
     <string name="auth_terms_title">Умови надання послуг</string>
     <string name="auth_policy_title">Політика конфіденційності</string>
     <string name="auth_privacy_rules_url">https://www.google.com</string>
@@ -116,6 +116,9 @@
     <string name="menu_breakfast">Сніданок</string>
     <string name="menu_lunch">Обід</string>
     <string name="menu_dinner">Вечеря</string>
+    <string name="menu_dishes_placeholder">Тут буде список страв</string>
+    <string name="management_coming_soon">Управління (скоро)</string>
+    <string name="cart_coming_soon">Кошик (скоро)</string>
 
     <!-- Profile -->
     <string name="profile_change_password">Змінити пароль</string>

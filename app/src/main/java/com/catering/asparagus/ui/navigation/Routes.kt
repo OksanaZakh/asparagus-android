@@ -19,3 +19,6 @@ object Home
 
 @Serializable
 object Onboarding
+
+@Serializable
+object AddChild

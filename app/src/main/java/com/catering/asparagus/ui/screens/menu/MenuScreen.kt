@@ -4,21 +4,34 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.catering.asparagus.domain.models.Eater
 import com.catering.asparagus.ui.components.WelcomeCard
 import com.catering.asparagus.ui.viewmodel.MenuViewModel
+import androidx.compose.ui.tooling.preview.Preview
+import com.catering.asparagus.ui.theme.AsparagusTheme
+import androidx.compose.ui.res.stringResource
+import com.catering.asparagus.R
+
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
-fun MenuScreen(padding: PaddingValues) {
+fun MenuScreen(
+    padding: PaddingValues,
+    onAddChild: () -> Unit
+) {
     val viewModel: MenuViewModel = hiltViewModel()
     var selectedEater by remember { mutableStateOf<Eater?>(null) }
     var showDetailed by remember { mutableStateOf(false) }
@@ -29,7 +42,7 @@ fun MenuScreen(padding: PaddingValues) {
 
     if (showDetailed || viewModel.isAdmin) {
         DetailedMenu(
-            title = if (viewModel.isAdmin) "Вибір страв" else "Вибір страв для ${selectedEater?.name.orEmpty()}",
+            title = if (viewModel.isAdmin) stringResource(R.string.menu_meal_selection) else stringResource(R.string.menu_meal_selection) + " " + stringResource(R.string.menu_selection_for) + " ${selectedEater?.name.orEmpty()}",
             viewModel = viewModel,
             onBack = { showDetailed = false },
             showBackButton = !viewModel.isAdmin
@@ -37,13 +50,27 @@ fun MenuScreen(padding: PaddingValues) {
         return
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(padding),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
+    Scaffold(
+        modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
+        floatingActionButton = {
+            if (viewModel.isParent) {
+                FloatingActionButton(
+                    onClick = onAddChild,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.menu_add_child))
+                }
+            }
+        }
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
         item {
             if (viewModel.isLoading) {
                 LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -64,11 +91,11 @@ fun MenuScreen(padding: PaddingValues) {
             }
         }
         item {
-            Text("Діти", style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.menu_children_title), style = MaterialTheme.typography.titleMedium)
         }
         if (viewModel.eaters.isEmpty()) {
             item {
-                Text("Немає доданих дітей", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.menu_no_children), style = MaterialTheme.typography.bodyMedium)
             }
         } else {
             items(viewModel.eaters.size) { index ->
@@ -85,6 +112,8 @@ fun MenuScreen(padding: PaddingValues) {
         }
     }
 }
+}
+
 
 @Composable
 private fun EaterCard(
@@ -92,22 +121,67 @@ private fun EaterCard(
     schoolName: String,
     onClick: () -> Unit
 ) {
-    Column(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
-            .clickable { onClick() }
-            .padding(16.dp)
+            .clickable { onClick() },
+        colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+        shape = MaterialTheme.shapes.medium
     ) {
-        Text(text = eater.name, style = MaterialTheme.typography.titleSmall)
-        Text(
-            text = "Група ${eater.eaterGroupId}${if (schoolName.isNotBlank()) ", $schoolName" else ""}",
-            style = MaterialTheme.typography.bodySmall
-        )
-        Text(
-            text = "На сьогодні замовлено: Нічого не замовлено",
-            style = MaterialTheme.typography.bodySmall
-        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Avatar
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = eater.name.firstOrNull()?.toString()?.uppercase() ?: "",
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            // Info
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = eater.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${stringResource(R.string.menu_group_prefix)} ${eater.eaterGroupId}${if (schoolName.isNotBlank()) ", $schoolName" else ""}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "${stringResource(R.string.menu_order_today_prefix)} ${stringResource(R.string.menu_order_today_none)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
+
+            // Chevron
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -127,7 +201,7 @@ private fun DetailedMenu(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (showBackButton) {
-                TextButton(onClick = onBack) { Text("Назад") }
+                TextButton(onClick = onBack) { Text(stringResource(R.string.common_back)) }
             }
             Text(title, style = MaterialTheme.typography.titleMedium)
         }
@@ -193,9 +267,23 @@ private fun DetailedMenu(
         )
         Spacer(modifier = Modifier.height(24.dp))
         Text(
-            text = "Тут буде список страв",
+            text = stringResource(R.string.menu_dishes_placeholder),
             modifier = Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center
         )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun MenuScreenPreview() {
+    AsparagusTheme {
+        Column(modifier = Modifier.padding(16.dp)) {
+            EaterCard(
+                eater = Eater(1, "Anna", "Doe", "J", 1, 1, 3),
+                schoolName = "Ліцей Ольгинський",
+                onClick = {}
+            )
+        }
     }
 }

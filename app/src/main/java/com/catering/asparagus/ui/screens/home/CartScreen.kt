@@ -9,6 +9,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.catering.asparagus.R
+import com.catering.asparagus.ui.theme.AsparagusTheme
+
 @Composable
 fun CartScreen(padding: PaddingValues) {
     Box(
@@ -17,6 +23,14 @@ fun CartScreen(padding: PaddingValues) {
             .padding(padding),
         contentAlignment = Alignment.Center
     ) {
-        Text("Кошик (скоро)")
+        Text(stringResource(R.string.cart_coming_soon))
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun CartScreenPreview() {
+    AsparagusTheme {
+        CartScreen(PaddingValues(0.dp))
     }
 }

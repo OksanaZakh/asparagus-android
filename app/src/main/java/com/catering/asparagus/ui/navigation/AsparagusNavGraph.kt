@@ -2,13 +2,11 @@ package com.catering.asparagus.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.toRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-
 import com.catering.asparagus.domain.repository.SessionState
 import com.catering.asparagus.ui.screens.auth.EmailVerificationScreen
 import com.catering.asparagus.ui.screens.auth.ForgotPasswordScreen
@@ -108,7 +106,19 @@ fun AsparagusNavGraph(
             )
         }
         composable<Home> {
-            HomeScreen()
+            HomeScreen(
+                onAddChild = { navController.navigate(AddChild) }
+            )
+        }
+        composable<AddChild> {
+            ChildOnboardingScreen(
+                onFinish = {
+                    navController.popBackStack()
+                },
+                onBack = {
+                    navController.popBackStack()
+                }
+            )
         }
     }
 }

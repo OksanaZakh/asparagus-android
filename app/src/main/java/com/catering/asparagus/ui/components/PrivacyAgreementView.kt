@@ -34,12 +34,15 @@ fun PrivacyAgreementView(
     val annotated = remember {
         buildAnnotatedString {
             append(startText)
+            append(" ")
             pushStringAnnotation(tag = "RULES", annotation = "rules")
             pushStyle(SpanStyle(color = GreenPrimary, textDecoration = TextDecoration.Underline))
             append(termsText)
             pop()
             pop()
+            append(" ")
             append(andText)
+            append(" ")
             pushStringAnnotation(tag = "POLICY", annotation = "policy")
             pushStyle(SpanStyle(color = GreenPrimary, textDecoration = TextDecoration.Underline))
             append(policyText)

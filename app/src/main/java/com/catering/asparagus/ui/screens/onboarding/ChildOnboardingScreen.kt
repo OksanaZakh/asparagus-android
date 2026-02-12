@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -25,7 +26,8 @@ import com.catering.asparagus.ui.viewmodel.ChildOnboardingViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChildOnboardingScreen(
-    onFinish: () -> Unit
+    onFinish: () -> Unit,
+    onBack: (() -> Unit)? = null
 ) {
     val viewModel: ChildOnboardingViewModel = hiltViewModel()
 
@@ -33,47 +35,67 @@ fun ChildOnboardingScreen(
         viewModel.loadGroups()
     }
 
-    ChildOnboardingContent(
-        name = viewModel.name,
-        onNameChange = { viewModel.name = it; viewModel.validateName() },
-        nameError = viewModel.nameError,
-        surname = viewModel.surname,
-        onSurnameChange = { viewModel.surname = it; viewModel.validateSurname() },
-        surnameError = viewModel.surnameError,
-        patronymic = viewModel.patronymic,
-        onPatronymicChange = { viewModel.patronymic = it; viewModel.validatePatronymic() },
-        patronymicError = viewModel.patronymicError,
-        groups = viewModel.groups,
-        selectedGroupId = viewModel.selectedGroupId,
-        onGroupSelected = {
-            viewModel.selectedGroupId = it
-            viewModel.validateGroup()
-        },
-        groupError = viewModel.groupError,
-        bgl = viewModel.bgl,
-        onBglChange = viewModel::onBglChange,
-        vegan = viewModel.vegan,
-        onVeganChange = viewModel::onVeganChange,
-        isSubmitting = viewModel.isSubmitting,
-        errorMessage = viewModel.errorMessage,
-        onCreateClick = { viewModel.createEater() },
-        showSuccessPrompt = viewModel.showSuccessPrompt,
-        onSuccessDismiss = { viewModel.showSuccessPrompt = false },
-        onAddAnother = {
-            viewModel.resetForm()
-            viewModel.showSuccessPrompt = false
-        },
-        onGoHome = {
-            viewModel.showSuccessPrompt = false
-            onFinish()
-        },
-        onErrorDismiss = { viewModel.errorMessage = null }
-    )
+    Scaffold(
+        topBar = {
+            if (onBack != null) {
+                TopAppBar(
+                    title = { Text("") },
+                    navigationIcon = {
+                        IconButton(onClick = onBack) {
+                            Icon(Icons.Default.ArrowBack, contentDescription = "Назад")
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    )
+                )
+            }
+        }
+    ) { padding ->
+        ChildOnboardingContent(
+            modifier = Modifier.padding(padding),
+            name = viewModel.name,
+            onNameChange = { viewModel.name = it; viewModel.validateName() },
+            nameError = viewModel.nameError,
+            surname = viewModel.surname,
+            onSurnameChange = { viewModel.surname = it; viewModel.validateSurname() },
+            surnameError = viewModel.surnameError,
+            patronymic = viewModel.patronymic,
+            onPatronymicChange = { viewModel.patronymic = it; viewModel.validatePatronymic() },
+            patronymicError = viewModel.patronymicError,
+            groups = viewModel.groups,
+            selectedGroupId = viewModel.selectedGroupId,
+            onGroupSelected = {
+                viewModel.selectedGroupId = it
+                viewModel.validateGroup()
+            },
+            groupError = viewModel.groupError,
+            bgl = viewModel.bgl,
+            onBglChange = viewModel::onBglChange,
+            vegan = viewModel.vegan,
+            onVeganChange = viewModel::onVeganChange,
+            isSubmitting = viewModel.isSubmitting,
+            errorMessage = viewModel.errorMessage,
+            onCreateClick = { viewModel.createEater() },
+            showSuccessPrompt = viewModel.showSuccessPrompt,
+            onSuccessDismiss = { viewModel.showSuccessPrompt = false },
+            onAddAnother = {
+                viewModel.resetForm()
+                viewModel.showSuccessPrompt = false
+            },
+            onGoHome = {
+                viewModel.showSuccessPrompt = false
+                onFinish()
+            },
+            onErrorDismiss = { viewModel.errorMessage = null }
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChildOnboardingContent(
+    modifier: Modifier = Modifier,
     name: String,
     onNameChange: (String) -> Unit,
     nameError: String?,
@@ -102,15 +124,14 @@ private fun ChildOnboardingContent(
 ) {
     val focusManager = LocalFocusManager.current
 
-    Scaffold { paddingValues ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(paddingValues)
-                .padding(24.dp)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp)
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
             Spacer(modifier = Modifier.height(24.dp))
             
             // Icon
@@ -300,7 +321,6 @@ private fun ChildOnboardingContent(
             text = { Text(stringResource(R.string.onboarding_error_message)) }
         )
     }
-        }
     }
 
     if (showSuccessPrompt) {

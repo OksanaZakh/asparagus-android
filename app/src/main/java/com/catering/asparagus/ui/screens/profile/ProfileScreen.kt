@@ -18,6 +18,11 @@ import com.catering.asparagus.ui.viewmodel.ProfileViewModel
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import com.catering.asparagus.R
+import com.catering.asparagus.ui.theme.AsparagusTheme
+
 @Composable
 fun ProfileScreen(padding: PaddingValues) {
     val viewModel: ProfileViewModel = hiltViewModel()
@@ -62,7 +67,7 @@ fun ProfileScreen(padding: PaddingValues) {
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
             ) {
-                ProfileMenuItem(title = "Меню", textColor = MaterialTheme.colorScheme.onSurface) {}
+                ProfileMenuItem(title = stringResource(R.string.profile_menu_title), textColor = MaterialTheme.colorScheme.onSurface) {}
             }
         }
 
@@ -73,9 +78,9 @@ fun ProfileScreen(padding: PaddingValues) {
                         .fillMaxWidth()
                         .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
                 ) {
-                    ProfileMenuItem(title = "Рахунки", textColor = MaterialTheme.colorScheme.onSurface) {}
+                    ProfileMenuItem(title = stringResource(R.string.profile_invoices), textColor = MaterialTheme.colorScheme.onSurface) {}
                     Divider()
-                    ProfileMenuItem(title = "Акти прийому-передачі", textColor = MaterialTheme.colorScheme.onSurface) {}
+                    ProfileMenuItem(title = stringResource(R.string.profile_acts), textColor = MaterialTheme.colorScheme.onSurface) {}
                 }
             }
         }
@@ -86,9 +91,9 @@ fun ProfileScreen(padding: PaddingValues) {
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
             ) {
-                ProfileMenuItem(title = "Повідомлення", textColor = MaterialTheme.colorScheme.onSurface) {}
+                ProfileMenuItem(title = stringResource(R.string.profile_messages), textColor = MaterialTheme.colorScheme.onSurface) {}
                 Divider()
-                ProfileMenuItem(title = "Зв'язатися з нами", textColor = MaterialTheme.colorScheme.onSurface) {}
+                ProfileMenuItem(title = stringResource(R.string.profile_contact_us), textColor = MaterialTheme.colorScheme.onSurface) {}
             }
         }
 
@@ -98,14 +103,14 @@ fun ProfileScreen(padding: PaddingValues) {
                     .fillMaxWidth()
                     .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
             ) {
-                ProfileMenuItem(title = "Змінити пароль", textColor = MaterialTheme.colorScheme.onSurface) {}
+                ProfileMenuItem(title = stringResource(R.string.profile_change_password), textColor = MaterialTheme.colorScheme.onSurface) {}
                 Divider()
-                ProfileMenuItem(title = "Умови надання послуг", textColor = MaterialTheme.colorScheme.onSurface) {}
+                ProfileMenuItem(title = stringResource(R.string.profile_terms_of_service), textColor = MaterialTheme.colorScheme.onSurface) {}
                 Divider()
-                ProfileMenuItem(title = "Налаштування сповіщень", textColor = MaterialTheme.colorScheme.onSurface) {}
+                ProfileMenuItem(title = stringResource(R.string.profile_notifications), textColor = MaterialTheme.colorScheme.onSurface) {}
                 Divider()
                 ProfileMenuItem(
-                    title = "Вихід",
+                    title = stringResource(R.string.profile_logout),
                     textColor = MaterialTheme.colorScheme.error,
                     isLoading = viewModel.isLogoutLoading
                 ) { viewModel.logout() }
@@ -155,10 +160,10 @@ private fun TransactionsCard(transactions: List<com.catering.asparagus.ui.viewmo
             .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
             .padding(16.dp)
     ) {
-        Text("Поточний баланс", style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.profile_current_balance), style = MaterialTheme.typography.bodyMedium)
         Text("250.00 грн", style = MaterialTheme.typography.headlineSmall, color = GreenPrimary)
         Spacer(modifier = Modifier.height(12.dp))
-        Text("Історія транзакцій", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.profile_transactions_title), style = MaterialTheme.typography.titleSmall)
         Spacer(modifier = Modifier.height(8.dp))
         transactions.forEach { tx ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -184,7 +189,7 @@ private fun EatersCard(
             .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.medium)
             .padding(16.dp)
     ) {
-        Text("Хто харчується", style = MaterialTheme.typography.titleSmall)
+        Text(stringResource(R.string.profile_who_is_eating), style = MaterialTheme.typography.titleSmall)
         Spacer(modifier = Modifier.height(8.dp))
         eaters.forEach { eater ->
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -192,6 +197,30 @@ private fun EatersCard(
                 Text(groupNameProvider(eater.eaterGroupId), style = MaterialTheme.typography.bodySmall)
                 Divider()
             }
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun ProfileScreenPreview() {
+    AsparagusTheme {
+        // Mocking ViewModel is hard, so we just preview components
+        Column(modifier = Modifier.padding(16.dp)) {
+            ProfileInfoCard(
+                profile = UserProfile(
+                    id = 1,
+                    name = "Оксана",
+                    surname = "Захарченко",
+                    patronymic = "Іванівна",
+                    phone = "0931234567",
+                    emailCode = "1234",
+                    email = "oksana@example.com",
+                    schoolId = 1
+                )
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            ProfileMenuItem(title = "Меню", textColor = MaterialTheme.colorScheme.onSurface) {}
         }
     }
 }
