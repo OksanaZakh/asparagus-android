@@ -45,10 +45,12 @@ class AsparagusRepositoryImpl(
         
         var needsOnboarding: Boolean? = null
         if (policy == UserRole.parent.raw) {
-            val eaters = apiService.getEatersList()
-            // If getEatersList fails (throws), safeApiCall catches it.
-            // If it returns success=false, we might want to handle it, but for now assuming data is valid if no exception.
-            needsOnboarding = eaters.data.isEmpty()
+            needsOnboarding = try {
+                val eaters = apiService.getEatersList()
+                eaters.data.isEmpty()
+            } catch (e: Exception) {
+                true
+            }
         }
 
         sessionManager.updateSession(
