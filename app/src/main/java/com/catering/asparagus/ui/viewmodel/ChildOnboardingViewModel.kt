@@ -34,6 +34,7 @@ class ChildOnboardingViewModel @Inject constructor(
 
     var nameError by mutableStateOf<String?>(null)
     var surnameError by mutableStateOf<String?>(null)
+    var patronymicError by mutableStateOf<String?>(null)
     var groupError by mutableStateOf<String?>(null)
 
     fun loadGroups() {
@@ -71,7 +72,7 @@ class ChildOnboardingViewModel @Inject constructor(
             val request = CreateEaterRequest(
                 name = name,
                 surname = surname,
-                patronymic = patronymic.ifBlank { "" },
+                patronymic = patronymic,
                 eaterGroupId = selectedGroupId ?: 0,
                 menuTypesId = if (bgl) 1 else 0
             )
@@ -96,6 +97,7 @@ class ChildOnboardingViewModel @Inject constructor(
         vegan = false
         nameError = null
         surnameError = null
+        patronymicError = null
         groupError = null
     }
 
@@ -115,6 +117,10 @@ class ChildOnboardingViewModel @Inject constructor(
         surnameError = if (surname.isBlank()) "Будь ласка, введіть прізвище" else null
     }
 
+    fun validatePatronymic() {
+        patronymicError = if (patronymic.isBlank()) "Будь ласка, введіть по-батькові" else null
+    }
+
     fun validateGroup() {
         groupError = if (selectedGroupId == null) "Будь ласка, оберіть групу" else null
     }
@@ -122,9 +128,10 @@ class ChildOnboardingViewModel @Inject constructor(
     fun validateAll() {
         validateName()
         validateSurname()
+        validatePatronymic()
         validateGroup()
     }
 
     val hasValidationErrors: Boolean
-        get() = nameError != null || surnameError != null || groupError != null
+        get() = nameError != null || surnameError != null || patronymicError != null || groupError != null
 }

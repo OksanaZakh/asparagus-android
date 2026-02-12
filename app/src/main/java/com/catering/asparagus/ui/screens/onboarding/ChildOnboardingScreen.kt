@@ -41,7 +41,8 @@ fun ChildOnboardingScreen(
         onSurnameChange = { viewModel.surname = it; viewModel.validateSurname() },
         surnameError = viewModel.surnameError,
         patronymic = viewModel.patronymic,
-        onPatronymicChange = { viewModel.patronymic = it },
+        onPatronymicChange = { viewModel.patronymic = it; viewModel.validatePatronymic() },
+        patronymicError = viewModel.patronymicError,
         groups = viewModel.groups,
         selectedGroupId = viewModel.selectedGroupId,
         onGroupSelected = {
@@ -81,6 +82,7 @@ private fun ChildOnboardingContent(
     surnameError: String?,
     patronymic: String,
     onPatronymicChange: (String) -> Unit,
+    patronymicError: String?,
     groups: List<com.catering.asparagus.domain.models.EaterGroup>,
     selectedGroupId: Int?,
     onGroupSelected: (Int) -> Unit,
@@ -170,7 +172,9 @@ private fun ChildOnboardingContent(
             AuthTextField(
                 value = patronymic,
                 onValueChange = onPatronymicChange,
-                label = stringResource(R.string.onboarding_patronymic),
+                label = stringResource(R.string.onboarding_patronymic) + " *",
+                isError = patronymicError != null,
+                errorMessage = patronymicError,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
             )
@@ -269,7 +273,7 @@ private fun ChildOnboardingContent(
             // Create Button
             Button(
                 onClick = onCreateClick,
-                enabled = !isSubmitting && selectedGroupId != null && name.isNotBlank() && surname.isNotBlank(),
+                enabled = !isSubmitting && selectedGroupId != null && name.isNotBlank() && surname.isNotBlank() && patronymic.isNotBlank(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
@@ -332,6 +336,7 @@ private fun ChildOnboardingScreenPreview() {
             surnameError = null,
             patronymic = "",
             onPatronymicChange = {},
+            patronymicError = null,
             groups = listOf(
                 com.catering.asparagus.domain.models.EaterGroup(1, "1-A", 1, 0),
                 com.catering.asparagus.domain.models.EaterGroup(2, "1-B", 1, 0)
