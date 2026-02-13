@@ -29,6 +29,12 @@ import com.catering.asparagus.ui.theme.AsparagusTheme
 import com.catering.asparagus.ui.theme.GreenPrimary
 import com.catering.asparagus.ui.viewmodel.ProfileViewModel
 import com.catering.asparagus.ui.viewmodel.Transaction
+import com.catering.asparagus.ui.components.LegalTextDialog
+import com.catering.asparagus.ui.screens.auth.TERMS_OF_SERVICE_TEXT
+import com.catering.asparagus.ui.screens.auth.PRIVACY_POLICY_TEXT
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -42,6 +48,25 @@ fun ProfileScreen(
 
     LaunchedEffect(Unit) {
         viewModel.loadProfile()
+    }
+
+    var showTerms by remember { mutableStateOf(false) }
+    var showPolicy by remember { mutableStateOf(false) }
+
+    if (showTerms) {
+        LegalTextDialog(
+            title = stringResource(R.string.auth_terms_title),
+            text = TERMS_OF_SERVICE_TEXT,
+            onDismiss = { showTerms = false }
+        )
+    }
+
+    if (showPolicy) {
+        LegalTextDialog(
+            title = stringResource(R.string.auth_policy_title),
+            text = PRIVACY_POLICY_TEXT,
+            onDismiss = { showPolicy = false }
+        )
     }
 
     LazyColumn(
@@ -138,7 +163,12 @@ fun ProfileScreen(
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_terms_of_service),
                         textColor = MaterialTheme.colorScheme.onSurface
-                    ) {}
+                    ) { showTerms = true }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    ProfileMenuItem(
+                        title = stringResource(R.string.auth_policy_title),
+                        textColor = MaterialTheme.colorScheme.onSurface
+                    ) { showPolicy = true }
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_notifications),

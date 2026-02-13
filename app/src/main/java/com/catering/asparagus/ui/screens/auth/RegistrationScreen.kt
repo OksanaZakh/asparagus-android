@@ -21,6 +21,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.catering.asparagus.R
 import com.catering.asparagus.ui.components.AuthPasswordField
 import com.catering.asparagus.ui.components.AuthTextField
+import com.catering.asparagus.ui.components.LegalTextDialog
 import com.catering.asparagus.ui.components.PrivacyAgreementView
 import com.catering.asparagus.ui.theme.AsparagusTheme
 import com.catering.asparagus.ui.viewmodel.auth.RegistrationUiState
@@ -75,29 +76,6 @@ fun RegistrationScreen(
         onRulesClick = { showTerms = true },
         onPolicyClick = { showPolicy = true },
         onClearError = viewModel::onClearError
-    )
-}
-
-@Composable
-private fun LegalTextDialog(
-    title: String,
-    text: String,
-    onDismiss: () -> Unit
-) {
-    AlertDialog(
-        containerColor = MaterialTheme.colorScheme.background,
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.common_ok))
-            }
-        },
-        title = { Text(title) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                Text(text = text, style = MaterialTheme.typography.bodyMedium)
-            }
-        }
     )
 }
 

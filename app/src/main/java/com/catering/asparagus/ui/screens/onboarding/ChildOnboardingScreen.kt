@@ -22,7 +22,6 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.catering.asparagus.R
 import com.catering.asparagus.ui.components.AuthTextField
-import com.catering.asparagus.ui.components.HorizontalDivider
 import com.catering.asparagus.ui.theme.GreenPrimary
 import com.catering.asparagus.ui.viewmodel.ChildOnboardingViewModel
 
