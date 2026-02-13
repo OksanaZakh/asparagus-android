@@ -34,7 +34,10 @@ fun AuthTextField(
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     isError: Boolean = false,
     errorMessage: String? = null,
-    singleLine: Boolean = true
+    singleLine: Boolean = true,
+    readOnly: Boolean = false,
+    enabled: Boolean = true,
+    colors: androidx.compose.material3.TextFieldColors = androidx.compose.material3.OutlinedTextFieldDefaults.colors()
 ) {
     OutlinedTextField(
         value = value,
@@ -45,6 +48,9 @@ fun AuthTextField(
         keyboardActions = keyboardActions,
         singleLine = singleLine,
         isError = isError,
+        readOnly = readOnly,
+        enabled = enabled,
+        colors = colors,
         supportingText = {
             if (errorMessage != null) {
                 Text(errorMessage)

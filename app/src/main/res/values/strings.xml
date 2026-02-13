@@ -74,7 +74,7 @@
     <string name="onboarding_add_child_button">Додати дитину</string>
     <string name="onboarding_name">Ім\'я</string>
     <string name="onboarding_surname">Прізвище</string>
-    <string name="onboarding_patronymic">По батькові (необов\'язково)</string>
+    <string name="onboarding_patronymic">По батькові</string>
     <string name="onboarding_group">Група</string>
     <string name="onboarding_bgl">Без глютену/ без лактози</string>
     <string name="onboarding_vegan">Веган</string>
@@ -85,6 +85,7 @@
     <string name="onboarding_enter_patronymic">Введіть по батькові</string>
     <string name="onboarding_enter_name_error">Будь ласка, введіть ім\'я</string>
     <string name="onboarding_enter_surname_error">Будь ласка, введіть прізвище</string>
+    <string name="onboarding_enter_patronymic_error">Будь ласка, введіть по батькові</string>
     <string name="onboarding_select_group_error">Будь ласка, оберіть групу</string>
     <string name="onboarding_success_title">Дитину створено</string>
     <string name="onboarding_success_message">Бажаєте додати ще одну дитину?</string>

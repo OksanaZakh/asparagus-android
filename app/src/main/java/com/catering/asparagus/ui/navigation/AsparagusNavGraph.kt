@@ -24,6 +24,8 @@ fun AsparagusNavGraph(
     val navigateBasedOnSession = { state: SessionState ->
         val destination: Any = when {
             !state.isAuthenticated -> Login
+            // If parent but onboarding status is unknown, wait (stay on Login/Loading)
+            state.orderPolicy == "parent" && state.needsChildOnboarding == null -> Login
             state.orderPolicy == "parent" && state.needsChildOnboarding == true -> Onboarding
             else -> Home
         }
@@ -44,7 +46,9 @@ fun AsparagusNavGraph(
         val isAtDestination = when (destination) {
             is Login -> currentDestination?.hasRoute<Login>() == true
             is Onboarding -> currentDestination?.hasRoute<Onboarding>() == true
-            is Home -> currentDestination?.hasRoute<Home>() == true
+            is Home -> currentDestination?.hasRoute<Home>() == true || 
+                       currentDestination?.hasRoute<AddChild>() == true || 
+                       currentDestination?.hasRoute<EditChild>() == true
             else -> false
         }
 
@@ -58,6 +62,7 @@ fun AsparagusNavGraph(
 
     // Navigate programmatically when sessionState changes
     // Only navigate when authentication status changes significantly
+    // Removed sessionState.needsChildOnboarding from keys to prevent auto-navigation when creating a child
     LaunchedEffect(sessionState.isAuthenticated, sessionState.orderPolicy, sessionState.needsChildOnboarding) {
         navigateBasedOnSession(sessionState)
     }

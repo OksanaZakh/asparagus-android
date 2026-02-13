@@ -1,24 +1,26 @@
 package com.catering.asparagus.ui.screens.profile
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.catering.asparagus.R
-import com.catering.asparagus.ui.components.AuthTextField
-import com.catering.asparagus.ui.viewmodel.EditChildViewModel
+import com.catering.asparagus.domain.models.EaterGroup
+import com.catering.asparagus.ui.theme.AsparagusTheme
 import com.catering.asparagus.ui.theme.GreenPrimary
+import com.catering.asparagus.ui.viewmodel.EditChildViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,8 +29,52 @@ fun EditChildScreen(
     onSaveSuccess: () -> Unit
 ) {
     val viewModel: EditChildViewModel = hiltViewModel()
-    val focusManager = LocalFocusManager.current
 
+    EditChildContent(
+        isLoading = viewModel.isLoading,
+        isSubmitting = viewModel.isSubmitting,
+        name = viewModel.name,
+        surname = viewModel.surname,
+        patronymic = viewModel.patronymic,
+        groups = viewModel.groups,
+        selectedGroupId = viewModel.selectedGroupId,
+        bgl = viewModel.bgl,
+        vegan = viewModel.vegan,
+        errorMessage = viewModel.errorMessage,
+        onBack = onBack,
+        onSave = { viewModel.saveChild(onSaveSuccess) },
+        onDelete = { viewModel.deleteChild(onSaveSuccess) },
+        onGroupSelected = { 
+            viewModel.selectedGroupId = it
+            viewModel.validateGroup()
+        },
+        onBglChange = { viewModel.bgl = it },
+        onVeganChange = { viewModel.vegan = it },
+        onErrorDismiss = { viewModel.errorMessage = null }
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EditChildContent(
+    isLoading: Boolean,
+    isSubmitting: Boolean,
+    name: String,
+    surname: String,
+    patronymic: String,
+    groups: List<EaterGroup>,
+    selectedGroupId: Int?,
+    bgl: Boolean,
+    vegan: Boolean,
+    errorMessage: String?,
+    onBack: () -> Unit,
+    onSave: () -> Unit,
+    onDelete: () -> Unit,
+    onGroupSelected: (Int) -> Unit,
+    onBglChange: (Boolean) -> Unit,
+    onVeganChange: (Boolean) -> Unit,
+    onErrorDismiss: () -> Unit
+) {
     Scaffold(
         topBar = {
             TopAppBar(
@@ -50,8 +96,8 @@ fun EditChildScreen(
                 },
                 actions = {
                     TextButton(
-                        onClick = { viewModel.saveChild(onSaveSuccess) },
-                        enabled = !viewModel.isSubmitting
+                        onClick = onSave,
+                        enabled = !isSubmitting
                     ) {
                         Text(
                             text = stringResource(R.string.common_save),
@@ -65,7 +111,7 @@ fun EditChildScreen(
             )
         }
     ) { padding ->
-        if (viewModel.isLoading) {
+        if (isLoading) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
@@ -80,159 +126,236 @@ fun EditChildScreen(
             ) {
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // Name
-                AuthTextField(
-                    value = viewModel.name,
-                    onValueChange = { viewModel.name = it; viewModel.validateName() },
-                    label = stringResource(R.string.onboarding_name),
-                    isError = viewModel.nameError != null,
-                    errorMessage = viewModel.nameError,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) })
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Surname
-                AuthTextField(
-                    value = viewModel.surname,
-                    onValueChange = { viewModel.surname = it; viewModel.validateSurname() },
-                    label = stringResource(R.string.onboarding_surname),
-                    isError = viewModel.surnameError != null,
-                    errorMessage = viewModel.surnameError,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                    keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) })
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Patronymic
-                AuthTextField(
-                    value = viewModel.patronymic,
-                    onValueChange = { viewModel.patronymic = it; viewModel.validatePatronymic() },
-                    label = stringResource(R.string.onboarding_patronymic),
-                    isError = viewModel.patronymicError != null,
-                    errorMessage = viewModel.patronymicError,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Group Spinner
-                var expanded by remember { mutableStateOf(false) }
-
-                ExposedDropdownMenuBox(
-                    expanded = expanded,
-                    onExpandedChange = { expanded = !expanded },
-                    modifier = Modifier.fillMaxWidth()
+                // Card for Child Info
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    shape = MaterialTheme.shapes.medium
                 ) {
-                    OutlinedTextField(
-                        value = viewModel.groups.find { it.id == viewModel.selectedGroupId }?.name ?: "",
-                        onValueChange = {},
-                        readOnly = true,
-                        label = { Text(stringResource(R.string.onboarding_group)) },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                        colors = ExposedDropdownMenuDefaults.outlinedTextFieldColors(),
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .menuAnchor(),
-                        isError = viewModel.groupError != null,
-                        supportingText = if (viewModel.groupError != null) {
-                            { Text(viewModel.groupError!!) }
-                        } else null
-                    )
-
-                    ExposedDropdownMenu(
-                        expanded = expanded,
-                        onDismissRequest = { expanded = false },
-                        containerColor = MaterialTheme.colorScheme.background
+                            .padding(horizontal = 16.dp)
                     ) {
-                        viewModel.groups.forEach { group ->
-                            DropdownMenuItem(
-                                text = { Text(group.name) },
-                                onClick = {
-                                    viewModel.selectedGroupId = group.id
-                                    viewModel.validateGroup()
-                                    expanded = false
-                                }
+                        // Name (ReadOnly)
+                        InfoRow(text = name)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+
+                        // Surname (ReadOnly)
+                        InfoRow(text = surname)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+
+                        // Patronymic (ReadOnly)
+                        InfoRow(text = patronymic)
+                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+
+                        // Group Spinner (Editable)
+                        var expanded by remember { mutableStateOf(false) }
+                        val selectedGroupName = groups.find { it.id == selectedGroupId }?.name ?: ""
+
+                        Box {
+                            SelectorRow(
+                                label = stringResource(R.string.onboarding_group),
+                                value = selectedGroupName,
+                                onClick = { expanded = true }
                             )
+
+                            DropdownMenu(
+                                expanded = expanded,
+                                onDismissRequest = { expanded = false },
+                                modifier = Modifier.background(Color.White)
+                            ) {
+                                groups.forEach { group ->
+                                    DropdownMenuItem(
+                                        text = { Text(group.name) },
+                                        onClick = {
+                                            onGroupSelected(group.id)
+                                            expanded = false
+                                        }
+                                    )
+                                }
+                            }
                         }
                     }
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // BGL Switch
-                Row(
+                // Card for Dietary Preferences
+                Card(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    shape = MaterialTheme.shapes.medium
                 ) {
-                    Text(
-                        text = stringResource(R.string.onboarding_bgl),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Switch(
-                        checked = viewModel.bgl,
-                        onCheckedChange = { viewModel.bgl = it },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = GreenPrimary,
-                            uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                            uncheckedTrackColor = MaterialTheme.colorScheme.background,
-                            uncheckedBorderColor = MaterialTheme.colorScheme.outline
-                        )
-                    )
-                }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp)
+                    ) {
+                        // BGL Switch
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.onboarding_bgl),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Switch(
+                                checked = bgl,
+                                onCheckedChange = onBglChange,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = GreenPrimary,
+                                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+                                    uncheckedTrackColor = MaterialTheme.colorScheme.background,
+                                    uncheckedBorderColor = MaterialTheme.colorScheme.outline
+                                )
+                            )
+                        }
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Vegan Switch
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.onboarding_vegan),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Switch(
-                        checked = viewModel.vegan,
-                        onCheckedChange = { viewModel.vegan = it },
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = GreenPrimary,
-                            uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                            uncheckedTrackColor = MaterialTheme.colorScheme.background,
-                            uncheckedBorderColor = MaterialTheme.colorScheme.outline
+                        HorizontalDivider(
+                            modifier = Modifier.padding(vertical = 12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                         )
-                    )
+
+                        // Vegan Switch
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.onboarding_vegan),
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                            Switch(
+                                checked = vegan,
+                                onCheckedChange = onVeganChange,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = GreenPrimary,
+                                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
+                                    uncheckedTrackColor = MaterialTheme.colorScheme.background,
+                                    uncheckedBorderColor = MaterialTheme.colorScheme.outline
+                                )
+                            )
+                        }
+                    }
                 }
                 
                 Spacer(modifier = Modifier.height(32.dp))
                 
                 // Delete Button
-                TextButton(
-                    onClick = { viewModel.deleteChild(onSaveSuccess) },
-                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                Button(
+                    onClick = onDelete,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium
                 ) {
                     Text(stringResource(R.string.common_delete))
                 }
             }
         }
         
-        viewModel.errorMessage?.let {
+        errorMessage?.let {
             AlertDialog(
-                onDismissRequest = { viewModel.errorMessage = null },
+                onDismissRequest = onErrorDismiss,
                 confirmButton = {
-                    TextButton(onClick = { viewModel.errorMessage = null }) {
+                    TextButton(onClick = onErrorDismiss) {
                         Text("OK")
                     }
                 },
                 text = { Text(it) }
             )
         }
+    }
+}
+
+@Composable
+private fun InfoRow(text: String) {
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 16.dp)
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+    }
+}
+
+@Composable
+private fun SelectorRow(
+    label: String,
+    value: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 16.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.primary
+            )
+            Spacer(modifier = Modifier.width(4.dp))
+            Icon(
+                imageVector = Icons.Default.UnfoldMore,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun EditChildScreenPreview() {
+    AsparagusTheme {
+        EditChildContent(
+            isLoading = false,
+            isSubmitting = false,
+            name = "Anna",
+            surname = "Zaharchenko",
+            patronymic = "Dmytrivna",
+            groups = listOf(
+                EaterGroup(1, "1-A", 1, 0),
+                EaterGroup(2, "1-B", 1, 0)
+            ),
+            selectedGroupId = 2,
+            bgl = true,
+            vegan = false,
+            errorMessage = null,
+            onBack = {},
+            onSave = {},
+            onDelete = {},
+            onGroupSelected = {},
+            onBglChange = {},
+            onVeganChange = {},
+            onErrorDismiss = {}
+        )
     }
 }

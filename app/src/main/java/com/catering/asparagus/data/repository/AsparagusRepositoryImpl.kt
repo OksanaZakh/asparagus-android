@@ -21,13 +21,37 @@ class AsparagusRepositoryImpl(
     override suspend fun login(request: LoginRequest): Result<AuthResponse> = safeApiCall {
         val response = apiService.login(request)
         val token = response.data?.token
+        val role = response.data?.role
+        
         if (!response.success || token.isNullOrBlank()) {
             val message = response.message ?: response.data?.message ?: "Login failed"
             return@safeApiCall Result.failure(IllegalStateException(message))
         }
+        
         // Clear previous session data before setting new token to avoid state mix-up
-        sessionManager.clear()
-        sessionManager.updateSession(token = token)
+        // sessionManager.clear() - Removing this to avoid race conditions. updateSession overwrites token anyway.
+        
+        // If we have the role, we can determine if we need to check for onboarding
+        var needsOnboarding: Boolean? = null
+        if (role == UserRole.parent.raw) {
+            // Temporarily save token AND role to make the next call authenticated
+            // and to let NavGraph know we are a parent (so it can wait for onboarding check)
+            sessionManager.updateSession(token = token, policy = role)
+            
+            needsOnboarding = try {
+                val eaters = apiService.getEatersList()
+                eaters.data.isEmpty()
+            } catch (e: Exception) {
+                // If fetching eaters fails, assume we might need onboarding
+                true
+            }
+        }
+
+        sessionManager.updateSession(
+            token = token,
+            policy = role,
+            onboarding = needsOnboarding
+        )
         Result.success(response)
     }
 
