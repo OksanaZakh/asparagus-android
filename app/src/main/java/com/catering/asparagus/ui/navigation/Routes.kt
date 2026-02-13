@@ -25,3 +25,15 @@ object AddChild
 
 @Serializable
 data class EditChild(val childId: Int)
+
+@Serializable
+object Invoices
+
+@Serializable
+object ServiceActs
+
+@Serializable
+object Messages
+
+@Serializable
+object ContactUs

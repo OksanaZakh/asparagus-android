@@ -14,6 +14,11 @@ import com.catering.asparagus.ui.screens.auth.LoginScreen
 import com.catering.asparagus.ui.screens.auth.RegistrationScreen
 import com.catering.asparagus.ui.screens.home.HomeScreen
 import com.catering.asparagus.ui.screens.onboarding.ChildOnboardingScreen
+import com.catering.asparagus.ui.screens.profile.InvoicesScreen
+import com.catering.asparagus.ui.screens.profile.ServiceActsScreen
+
+import com.catering.asparagus.ui.screens.profile.ContactUsScreen
+import com.catering.asparagus.ui.screens.profile.MessagesScreen
 
 @Composable
 fun AsparagusNavGraph(
@@ -112,8 +117,24 @@ fun AsparagusNavGraph(
         composable<Home> {
             HomeScreen(
                 onAddChild = { navController.navigate(AddChild) },
-                onEditChild = { childId -> navController.navigate(EditChild(childId)) }
+                onEditChild = { childId -> navController.navigate(EditChild(childId)) },
+                onInvoicesClick = { navController.navigate(Invoices) },
+                onServiceActsClick = { navController.navigate(ServiceActs) },
+                onMessagesClick = { navController.navigate(Messages) },
+                onContactUsClick = { navController.navigate(ContactUs) }
             )
+        }
+        composable<Invoices> {
+            InvoicesScreen(onBack = { navController.popBackStack() })
+        }
+        composable<ServiceActs> {
+            ServiceActsScreen(onBack = { navController.popBackStack() })
+        }
+        composable<Messages> {
+            MessagesScreen(onBack = { navController.popBackStack() })
+        }
+        composable<ContactUs> {
+            ContactUsScreen(onBack = { navController.popBackStack() })
         }
         composable<AddChild> {
             ChildOnboardingScreen(

@@ -38,11 +38,17 @@ import androidx.compose.runtime.setValue
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+import com.catering.asparagus.ui.components.ExportBottomSheet
+
 @Composable
 fun ProfileScreen(
     padding: PaddingValues,
     onAddChild: () -> Unit,
-    onEditChild: (Int) -> Unit
+    onEditChild: (Int) -> Unit,
+    onInvoicesClick: () -> Unit,
+    onServiceActsClick: () -> Unit,
+    onMessagesClick: () -> Unit,
+    onContactUsClick: () -> Unit
 ) {
     val viewModel: ProfileViewModel = hiltViewModel()
 
@@ -52,6 +58,15 @@ fun ProfileScreen(
 
     var showTerms by remember { mutableStateOf(false) }
     var showPolicy by remember { mutableStateOf(false) }
+    var showMenuExport by remember { mutableStateOf(false) }
+
+    if (showMenuExport) {
+        ExportBottomSheet(
+            onDismiss = { showMenuExport = false },
+            onEmailClick = { /* TODO */ },
+            onDownloadClick = { /* TODO */ }
+        )
+    }
 
     if (showTerms) {
         LegalTextDialog(
@@ -118,7 +133,31 @@ fun ProfileScreen(
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_menu_title),
                         textColor = MaterialTheme.colorScheme.onSurface
-                    ) {}
+                    ) { showMenuExport = true }
+                }
+            }
+        }
+
+        // Documents Block (Admin only)
+        if (viewModel.isAdmin) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Column {
+                        ProfileMenuItem(
+                            title = stringResource(R.string.profile_invoices),
+                            textColor = MaterialTheme.colorScheme.onSurface
+                        ) { onInvoicesClick() }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        ProfileMenuItem(
+                            title = stringResource(R.string.profile_acts),
+                            textColor = MaterialTheme.colorScheme.onSurface
+                        ) { onServiceActsClick() }
+                    }
                 }
             }
         }
@@ -136,12 +175,12 @@ fun ProfileScreen(
                         title = stringResource(R.string.profile_messages),
                         textColor = MaterialTheme.colorScheme.onSurface,
                         badgeCount = viewModel.unreadMessagesCount
-                    ) {}
+                    ) { onMessagesClick() }
                     HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_contact_us),
                         textColor = MaterialTheme.colorScheme.onSurface
-                    ) {}
+                    ) { onContactUsClick() }
                 }
             }
         }
