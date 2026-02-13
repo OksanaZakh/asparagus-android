@@ -13,6 +13,8 @@ import com.catering.asparagus.ui.screens.menu.MenuScreen
 import com.catering.asparagus.ui.screens.profile.ProfileScreen
 import com.catering.asparagus.ui.viewmodel.SessionViewModel
 
+import androidx.compose.runtime.saveable.rememberSaveable
+
 @Composable
 fun HomeScreen(
     onAddChild: () -> Unit,
@@ -36,7 +38,7 @@ fun HomeScreen(
         }
     }
 
-    var selectedTab by remember { mutableStateOf(HomeTab.Menu) }
+    var selectedTab by rememberSaveable { mutableStateOf(HomeTab.Menu) }
 
     Scaffold(
         bottomBar = {

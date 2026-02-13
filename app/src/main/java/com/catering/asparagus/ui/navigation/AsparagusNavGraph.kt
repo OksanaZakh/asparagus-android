@@ -53,7 +53,11 @@ fun AsparagusNavGraph(
             is Onboarding -> currentDestination?.hasRoute<Onboarding>() == true
             is Home -> currentDestination?.hasRoute<Home>() == true || 
                        currentDestination?.hasRoute<AddChild>() == true || 
-                       currentDestination?.hasRoute<EditChild>() == true
+                       currentDestination?.hasRoute<EditChild>() == true ||
+                       currentDestination?.hasRoute<Invoices>() == true ||
+                       currentDestination?.hasRoute<ServiceActs>() == true ||
+                       currentDestination?.hasRoute<Messages>() == true ||
+                       currentDestination?.hasRoute<ContactUs>() == true
             else -> false
         }
 
