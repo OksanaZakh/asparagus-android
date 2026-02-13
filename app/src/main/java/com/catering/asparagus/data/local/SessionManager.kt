@@ -65,10 +65,10 @@ class SessionManager(
         onboarding: Boolean? = null
     ) {
         context.dataStore.edit { prefs ->
-            token?.let { prefs[Keys.TOKEN] = it.encrypt() }
-            policy?.let { prefs[Keys.POLICY] = it.encrypt() }
-            school?.let { prefs[Keys.SCHOOL] = it.encrypt() }
-            onboarding?.let { prefs[Keys.ONBOARDING] = it }
+            if (token != null) prefs[Keys.TOKEN] = token.encrypt()
+            if (policy != null) prefs[Keys.POLICY] = policy.encrypt()
+            if (school != null) prefs[Keys.SCHOOL] = school.encrypt()
+            if (onboarding != null) prefs[Keys.ONBOARDING] = onboarding
         }
     }
 

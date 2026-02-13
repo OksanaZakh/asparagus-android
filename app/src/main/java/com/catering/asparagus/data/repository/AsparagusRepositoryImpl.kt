@@ -25,6 +25,8 @@ class AsparagusRepositoryImpl(
             val message = response.message ?: response.data?.message ?: "Login failed"
             return@safeApiCall Result.failure(IllegalStateException(message))
         }
+        // Clear previous session data before setting new token to avoid state mix-up
+        sessionManager.clear()
         sessionManager.updateSession(token = token)
         Result.success(response)
     }

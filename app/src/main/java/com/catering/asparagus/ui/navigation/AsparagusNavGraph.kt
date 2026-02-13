@@ -68,8 +68,7 @@ fun AsparagusNavGraph(
                 onRegister = { navController.navigate(Register) },
                 onForgotPassword = { navController.navigate(Forgot) },
                 onLoggedIn = {
-                    // Use centralized navigation logic based on current sessionState
-                    navigateBasedOnSession(sessionState)
+                    // Do nothing here, navigation is handled by LaunchedEffect observing sessionState
                 }
             )
         }
