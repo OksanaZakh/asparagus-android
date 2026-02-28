@@ -15,6 +15,8 @@ class ApiService(
     private val authBaseUrl = "$baseUrl/auth"
     private val schoolBaseUrl = "$baseUrl/school"
     private val eatersBaseUrl = "$baseUrl/eaters"
+    private val dishBaseUrl = "$baseUrl/dish"
+    private val menuBaseUrl = "$baseUrl/menu"
 
     suspend fun register(request: RegisterRequest): AuthResponse =
         post("$authBaseUrl/register", request)
@@ -43,6 +45,24 @@ class ApiService(
 
     suspend fun createEater(request: CreateEaterRequest): EatersListResponse =
         post("$eatersBaseUrl/create", request)
+
+    suspend fun getDishGroups(): DishGroupsResponse =
+        get("$dishBaseUrl/groups")
+
+    suspend fun getMenuDates(): MenuDatesResponse =
+        get("$menuBaseUrl/dates")
+
+    suspend fun getMenuTypes(): MenuTypesResponse =
+        get("$menuBaseUrl/types")
+
+    suspend fun getDishTypes(): DishTypesResponse =
+        get("$dishBaseUrl/types")
+
+    suspend fun getDishMeasures(): DishMeasuresResponse =
+        get("$dishBaseUrl/measures")
+
+    suspend fun getMenuItems(date: String, eaterId: Int, eatingId: Int): MenuItemsResponse =
+        get("$menuBaseUrl/$date/$eaterId/$eatingId")
 
     private suspend inline fun <reified T> get(url: String): T {
         val response = client.get(url)

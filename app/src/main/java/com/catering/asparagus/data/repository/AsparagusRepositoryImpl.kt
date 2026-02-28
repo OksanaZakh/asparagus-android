@@ -147,4 +147,34 @@ class AsparagusRepositoryImpl(
             Result.failure(IllegalStateException("Failed to create eater"))
         }
     }
+
+    override suspend fun getDishGroups() = safeApiCall {
+        val response = apiService.getDishGroups()
+        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get dish groups"))
+    }
+
+    override suspend fun getMenuDates() = safeApiCall {
+        val response = apiService.getMenuDates()
+        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get menu dates"))
+    }
+
+    override suspend fun getMenuTypes() = safeApiCall {
+        val response = apiService.getMenuTypes()
+        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get menu types"))
+    }
+
+    override suspend fun getDishTypes() = safeApiCall {
+        val response = apiService.getDishTypes()
+        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get dish types"))
+    }
+
+    override suspend fun getDishMeasures() = safeApiCall {
+        val response = apiService.getDishMeasures()
+        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get dish measures"))
+    }
+
+    override suspend fun getMenuItems(date: String, eaterId: Int, eatingId: Int) = safeApiCall {
+        val response = apiService.getMenuItems(date, eaterId, eatingId)
+        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get menu items"))
+    }
 }

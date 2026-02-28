@@ -135,4 +135,22 @@ object AppModule {
 
     @Provides
     fun provideCreateEaterUseCase(repo: AsparagusRepository) = CreateEaterUseCase(repo)
+
+    @Provides
+    fun provideGetDishGroupsUseCase(repo: AsparagusRepository) = GetDishGroupsUseCase(repo)
+
+    @Provides
+    fun provideGetMenuDatesUseCase(repo: AsparagusRepository) = GetMenuDatesUseCase(repo)
+
+    @Provides
+    fun provideGetMenuTypesUseCase(repo: AsparagusRepository) = GetMenuTypesUseCase(repo)
+
+    @Provides
+    fun provideGetDishTypesUseCase(repo: AsparagusRepository) = GetDishTypesUseCase(repo)
+
+    @Provides
+    fun provideGetDishMeasuresUseCase(repo: AsparagusRepository) = GetDishMeasuresUseCase(repo)
+
+    @Provides
+    fun provideGetMenuItemsUseCase(repo: AsparagusRepository) = GetMenuItemsUseCase(repo)
 }

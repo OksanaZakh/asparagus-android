@@ -131,3 +131,93 @@ data class CreateEaterRequest(
     @SerialName("eatergroup_id") val eaterGroupId: Int,
     @SerialName("menu_types_id") val menuTypesId: Int
 )
+
+// --- Dish Groups ---
+
+@Serializable
+data class DishGroupsResponse(
+    val success: Boolean,
+    val data: List<DishGroup>
+)
+
+@Serializable
+data class DishGroup(
+    val id: Int,
+    val name: String,
+    val ord: Int
+)
+
+// --- Menu Dates ---
+
+@Serializable
+data class MenuDatesResponse(
+    val success: Boolean,
+    val data: List<String>
+)
+
+// --- Menu Types ---
+
+@Serializable
+data class MenuTypesResponse(
+    val success: Boolean,
+    val data: List<MenuType>
+)
+
+@Serializable
+data class MenuType(
+    val id: Int,
+    val name: String,
+    val ord: Int
+)
+
+// --- Dish Types ---
+
+@Serializable
+data class DishTypesResponse(
+    val success: Boolean,
+    val data: List<DishType>
+)
+
+@Serializable
+data class DishType(
+    val id: Int,
+    val name: String,
+    val ord: Int,
+    val required: Int
+)
+
+// --- Dish Measures ---
+
+@Serializable
+data class DishMeasuresResponse(
+    val success: Boolean,
+    val data: List<DishMeasure>
+)
+
+@Serializable
+data class DishMeasure(
+    val id: Int,
+    val name: String
+)
+
+// --- Menu Items (dishes for a specific date/eater/eating) ---
+
+@Serializable
+data class MenuItemsResponse(
+    val success: Boolean,
+    val data: List<MenuItem>
+)
+
+@Serializable
+data class MenuItem(
+    val id: Int,
+    val name: String,
+    val description: String? = null,
+    @SerialName("dish_types_id") val dishTypesId: Int,
+    @SerialName("measures_id") val measuresId: Int,
+    val cnt: Int,
+    /** Price (e.g. in kopiykas or UAH). If non-zero: price per complex (same for all items in the meal). */
+    @SerialName("price_g") val priceG: Double = 0.0,
+    /** Price (e.g. in kopiykas or UAH). If non-zero: price per dish group; meal price = sum of selected groups. */
+    @SerialName("price_t") val priceT: Double = 0.0
+)

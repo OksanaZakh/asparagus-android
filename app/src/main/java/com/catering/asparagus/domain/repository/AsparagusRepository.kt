@@ -25,4 +25,10 @@ interface AsparagusRepository {
     suspend fun getEatersList(): Result<EatersListResponse>
     suspend fun getEaterGroups(): Result<EaterGroupsResponse>
     suspend fun createEater(request: CreateEaterRequest): Result<EatersListResponse>
+    suspend fun getDishGroups(): Result<DishGroupsResponse>
+    suspend fun getMenuDates(): Result<MenuDatesResponse>
+    suspend fun getMenuTypes(): Result<MenuTypesResponse>
+    suspend fun getDishTypes(): Result<DishTypesResponse>
+    suspend fun getDishMeasures(): Result<DishMeasuresResponse>
+    suspend fun getMenuItems(date: String, eaterId: Int, eatingId: Int): Result<MenuItemsResponse>
 }

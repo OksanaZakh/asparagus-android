@@ -38,3 +38,28 @@ class GetEaterGroupsUseCase(private val repo: AsparagusRepository) {
 class CreateEaterUseCase(private val repo: AsparagusRepository) {
     suspend operator fun invoke(request: CreateEaterRequest) = repo.createEater(request)
 }
+
+class GetDishGroupsUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke() = repo.getDishGroups()
+}
+
+class GetMenuDatesUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke() = repo.getMenuDates()
+}
+
+class GetMenuTypesUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke() = repo.getMenuTypes()
+}
+
+class GetDishTypesUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke() = repo.getDishTypes()
+}
+
+class GetDishMeasuresUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke() = repo.getDishMeasures()
+}
+
+class GetMenuItemsUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(date: String, eaterId: Int, eatingId: Int) =
+        repo.getMenuItems(date, eaterId, eatingId)
+}

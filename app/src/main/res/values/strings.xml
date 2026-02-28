@@ -117,6 +117,13 @@
     <string name="menu_lunch">Обід</string>
     <string name="menu_dinner">Вечеря</string>
     <string name="menu_dishes_placeholder">Тут буде список страв</string>
+    <string name="menu_on_date">%1$s на %2$s</string>
+    <string name="menu_no_dishes">Немає страв для вибраного дня</string>
+    <string name="menu_required">обов\'язково</string>
+    <string name="menu_choose_one">Оберіть одну страву</string>
+    <string name="menu_composition">Склад: %1$s</string>
+    <string name="menu_dish_image">Фото страви</string>
+    <string name="menu_loading_dishes">Завантаження страв…</string>
     <string name="management_coming_soon">Управління (скоро)</string>
     <string name="cart_coming_soon">Кошик (скоро)</string>
 
