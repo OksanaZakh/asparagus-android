@@ -4,20 +4,25 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.UnfoldMore
 import androidx.compose.material3.*
+import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.catering.asparagus.R
 import com.catering.asparagus.domain.models.EaterGroup
+import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.ui.theme.AsparagusTheme
 import com.catering.asparagus.ui.theme.GreenPrimary
 import com.catering.asparagus.ui.viewmodel.EditChildViewModel
@@ -40,8 +45,9 @@ fun EditChildScreen(
         patronymic = viewModel.patronymic,
         groups = viewModel.groups,
         selectedGroupId = viewModel.selectedGroupId,
-        bgl = viewModel.bgl,
-        vegan = viewModel.vegan,
+        optionalMenuTypes = viewModel.optionalMenuTypes,
+        selectedMenuTypeId = viewModel.selectedMenuTypeId,
+        onOptionalMenuTypeClick = viewModel::onOptionalMenuTypeClick,
         errorMessage = viewModel.errorMessage,
         showDeleteConfirm = showDeleteConfirm,
         onBack = onBack,
@@ -59,8 +65,6 @@ fun EditChildScreen(
         onNameChange = { viewModel.name = it; viewModel.validateName() },
         onSurnameChange = { viewModel.surname = it; viewModel.validateSurname() },
         onPatronymicChange = { viewModel.patronymic = it; viewModel.validatePatronymic() },
-        onBglChange = { viewModel.bgl = it },
-        onVeganChange = { viewModel.vegan = it },
         onErrorDismiss = { viewModel.errorMessage = null }
     )
 }
@@ -76,8 +80,9 @@ private fun EditChildContent(
     patronymic: String,
     groups: List<EaterGroup>,
     selectedGroupId: Int?,
-    bgl: Boolean,
-    vegan: Boolean,
+    optionalMenuTypes: List<MenuType>,
+    selectedMenuTypeId: Int?,
+    onOptionalMenuTypeClick: (Int) -> Unit,
     errorMessage: String?,
     showDeleteConfirm: Boolean,
     onBack: () -> Unit,
@@ -89,45 +94,40 @@ private fun EditChildContent(
     onNameChange: (String) -> Unit,
     onSurnameChange: (String) -> Unit,
     onPatronymicChange: (String) -> Unit,
-    onBglChange: (Boolean) -> Unit,
-    onVeganChange: (Boolean) -> Unit,
     onErrorDismiss: () -> Unit
 ) {
     Scaffold(
         topBar = {
-            TopAppBar(
+            CenterAlignedTopAppBar(
                 title = {
-                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = stringResource(R.string.common_edit),
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.common_edit),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold
+                    )
                 },
                 navigationIcon = {
-                    TextButton(onClick = onBack) {
-                        Text(
-                            text = stringResource(R.string.common_cancel),
-                            color = GreenPrimary
-                        )
-                    }
-                },
-                actions = {
-                    TextButton(
-                        onClick = onSave,
-                        enabled = !isSubmitting
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier
+                            .padding(start = 8.dp)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                            .size(40.dp)
                     ) {
-                        Text(
-                            text = stringResource(R.string.common_save),
-                            color = GreenPrimary
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.common_back),
+                            tint = Color.Black
                         )
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = Color.Transparent
                 )
             )
-        }
+        },
+        containerColor = Color(0xFFF5F5F5)
     ) { padding ->
         if (isLoading) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -214,94 +214,83 @@ private fun EditChildContent(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                // Card for Dietary Preferences
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(containerColor = Color.White),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    shape = MaterialTheme.shapes.medium
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp)
+                // Menu type (optional types only; "Основне" is default when none selected)
+                if (optionalMenuTypes.isNotEmpty()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = Color.White),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                        shape = MaterialTheme.shapes.medium
                     ) {
-                        // BGL Switch
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp)
                         ) {
                             Text(
-                                text = stringResource(R.string.onboarding_bgl),
-                                style = MaterialTheme.typography.bodyLarge
+                                text = stringResource(R.string.onboarding_menu_type_label),
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.surfaceVariant
                             )
-                            Switch(
-                                checked = bgl,
-                                onCheckedChange = onBglChange,
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = GreenPrimary,
-                                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                                    uncheckedTrackColor = MaterialTheme.colorScheme.background,
-                                    uncheckedBorderColor = MaterialTheme.colorScheme.outline
-                                )
-                            )
-                        }
-
-                        HorizontalDivider(
-                            modifier = Modifier.padding(vertical = 12.dp),
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                        )
-
-                        // Vegan Switch
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = stringResource(R.string.onboarding_vegan),
-                                style = MaterialTheme.typography.bodyLarge
-                            )
-                            Switch(
-                                checked = vegan,
-                                onCheckedChange = onVeganChange,
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = Color.White,
-                                    checkedTrackColor = GreenPrimary,
-                                    uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                                    uncheckedTrackColor = MaterialTheme.colorScheme.background,
-                                    uncheckedBorderColor = MaterialTheme.colorScheme.outline
-                                )
-                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            optionalMenuTypes.forEach { menuType ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onOptionalMenuTypeClick(menuType.id) }
+                                        .padding(vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = selectedMenuTypeId == menuType.id,
+                                        onCheckedChange = { onOptionalMenuTypeClick(menuType.id) },
+                                        colors = CheckboxDefaults.colors(
+                                            checkedColor = GreenPrimary,
+                                            uncheckedColor = MaterialTheme.colorScheme.outline
+                                        )
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = menuType.name,
+                                        style = MaterialTheme.typography.bodyLarge
+                                    )
+                                }
+                            }
                         }
                     }
                 }
-                
+
                 Spacer(modifier = Modifier.height(32.dp))
-                
-                // Delete Button
+
+                // Save Button
                 Button(
-                    onClick = onDeleteClick,
-                    enabled = !isDeleting,
+                    onClick = onSave,
+                    enabled = !isSubmitting,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError
+                        containerColor = GreenPrimary,
+                        contentColor = MaterialTheme.colorScheme.onPrimary
                     ),
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium
                 ) {
-                    if (isDeleting) {
+                    if (isSubmitting) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(24.dp),
-                            color = MaterialTheme.colorScheme.onError,
+                            color = MaterialTheme.colorScheme.onPrimary,
                             strokeWidth = 2.dp
                         )
                     } else {
-                        Text(stringResource(R.string.common_delete))
+                        Text(stringResource(R.string.common_save))
                     }
                 }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                // Delete Button
+                Text(
+                    modifier = Modifier.clickable { onDeleteClick() },
+                    text = stringResource(R.string.common_delete),
+                )
             }
         }
     }
@@ -312,7 +301,10 @@ private fun EditChildContent(
             text = { Text(stringResource(R.string.edit_child_delete_confirm_message)) },
             confirmButton = {
                 TextButton(onClick = onDeleteConfirm) {
-                    Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.common_delete),
+                        color = MaterialTheme.colorScheme.error
+                    )
                 }
             },
             dismissButton = {
@@ -404,8 +396,12 @@ fun EditChildScreenPreview() {
                 EaterGroup(2, "1-B", 1, 0)
             ),
             selectedGroupId = 2,
-            bgl = true,
-            vegan = false,
+            optionalMenuTypes = listOf(
+                MenuType(2, "Без глютену/лактози", 0),
+                MenuType(3, "Веганське", 0)
+            ),
+            selectedMenuTypeId = 2,
+            onOptionalMenuTypeClick = {},
             errorMessage = null,
             showDeleteConfirm = false,
             onBack = {},
@@ -417,8 +413,6 @@ fun EditChildScreenPreview() {
             onNameChange = {},
             onSurnameChange = {},
             onPatronymicChange = {},
-            onBglChange = {},
-            onVeganChange = {},
             onErrorDismiss = {}
         )
     }
