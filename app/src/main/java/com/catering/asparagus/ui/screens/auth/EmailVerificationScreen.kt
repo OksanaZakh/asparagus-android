@@ -16,8 +16,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.catering.asparagus.R
 import com.catering.asparagus.ui.components.AuthTextField
 import com.catering.asparagus.ui.theme.AsparagusTheme
-import com.catering.asparagus.ui.viewmodel.auth.EmailVerificationUiState
-import com.catering.asparagus.ui.viewmodel.auth.EmailVerificationViewModel
 
 @Composable
 fun EmailVerificationScreen(

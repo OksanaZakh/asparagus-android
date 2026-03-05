@@ -1,5 +1,6 @@
-package com.catering.asparagus.ui.viewmodel
+package com.catering.asparagus.ui.screens.menu
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -13,6 +14,7 @@ import com.catering.asparagus.domain.models.MenuItem
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.domain.models.TablewareItem
 import com.catering.asparagus.domain.models.UserProfile
+import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.usecases.GetDishGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetDishMeasuresUseCase
 import com.catering.asparagus.domain.usecases.GetDishTypesUseCase
@@ -20,11 +22,9 @@ import com.catering.asparagus.domain.usecases.GetEatersListUseCase
 import com.catering.asparagus.domain.usecases.GetMenuDatesUseCase
 import com.catering.asparagus.domain.usecases.GetMenuItemsUseCase
 import com.catering.asparagus.domain.usecases.GetMenuTypesUseCase
-import com.catering.asparagus.domain.usecases.GetTablewareUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
 import com.catering.asparagus.domain.usecases.GetSchoolInfoUseCase
-import com.catering.asparagus.domain.repository.AsparagusRepository
-import android.util.Log
+import com.catering.asparagus.domain.usecases.GetTablewareUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -136,16 +136,14 @@ class MenuViewModel @Inject constructor(
             if (isLoading) return@launch
             isLoading = true
             errorMessage = null
-            
-            // Fetch school info if not already present
+
             if (asparagusRepository.sessionFlow.value.orderPolicy == null) {
                 getSchoolInfoUseCase()
             }
-            
+
             orderPolicy = asparagusRepository.sessionFlow.value.orderPolicy
             schoolName = asparagusRepository.sessionFlow.value.schoolName.orEmpty()
 
-            // Load dish groups
             getDishGroupsUseCase()
                 .onSuccess { response ->
                     dishGroups = response.data.sortedBy { it.ord }
@@ -157,7 +155,6 @@ class MenuViewModel @Inject constructor(
                     errorMessage = error.message
                 }
 
-            // Load menu dates
             getMenuDatesUseCase()
                 .onSuccess { response ->
                     activeDates = response.data
@@ -171,7 +168,6 @@ class MenuViewModel @Inject constructor(
                     errorMessage = error.message
                 }
 
-            // Load reference data: menu types, dish types, measures
             getMenuTypesUseCase()
                 .onSuccess { response ->
                     menuTypes = response.data
@@ -193,18 +189,15 @@ class MenuViewModel @Inject constructor(
             getProfileUseCase()
                 .onSuccess { response ->
                     userProfile = response.data
-
                 }
                 .onFailure { error ->
                     Log.e(TAG, "profile FAILED: ${error.message}")
                     errorMessage = error.message
                 }
 
-            // Load eaters for both admin and parent
             getEatersListUseCase()
                 .onSuccess { eatersResponse ->
                     eaters = eatersResponse.data
-                    // Auto-select first eater if not yet selected
                     if (selectedEater == null && eatersResponse.data.isNotEmpty()) {
                         selectedEater = eatersResponse.data.first()
                     }
@@ -214,15 +207,10 @@ class MenuViewModel @Inject constructor(
                 }
 
             isLoading = false
-             // All data is now loaded — trigger initial menu load
             loadMenuItems()
         }
     }
 
-    /**
-     * Load menu items for the current date + menu_type + age_group + eating.
-     * Requires selectedEater (for menu_type_id and age_group_id).
-     */
     fun loadMenuItems() {
         val date = selectedDate ?: return
         val eater = selectedEater ?: return
@@ -240,12 +228,8 @@ class MenuViewModel @Inject constructor(
             getMenuItemsUseCase(dateStr, menuTypeId, ageGroupId, eating.id)
                 .onSuccess { response ->
                     Log.d(TAG, "loadMenuItems response: success=${response.success}, data.size=${response.data.size}")
-                    response.data.forEachIndexed { i, item ->
-                        Log.d(TAG, "  menuItem[$i]: id=${item.id}, name=${item.name}, dish_types_id=${item.dishTypesId}, price_g=${item.priceG}, price_t=${item.priceT}")
-                    }
                     val items = response.data
 
-                    // Group by dish type
                     val grouped = items.groupBy { it.dishTypesId }
                     val dishTypesMap = dishTypes.associateBy { it.id }
 
@@ -263,13 +247,9 @@ class MenuViewModel @Inject constructor(
                         )
                     }.sortedBy { it.dishType.ord }
 
-                    // Load tableware (packaging / serving): date, menu_type_id, eating_id (no age_group)
                     getTablewareUseCase(dateStr, menuTypeId, eating.id)
                         .onSuccess { tablewareResponse ->
                             Log.d(TAG, "loadMenuItems tableware response: success=${tablewareResponse.success}, data.size=${tablewareResponse.data.size}")
-                            tablewareResponse.data.forEachIndexed { i, tw ->
-                                Log.d(TAG, "  tableware[$i]: id=${tw.id}, name=${tw.name}, price_g=${tw.priceG}, price_t=${tw.priceT}")
-                            }
                             tableware = tablewareResponse.data
                             selectedTablewareIds = savedTablewareSelections[savedKey]?.toSet() ?: emptySet()
                         }
@@ -278,9 +258,6 @@ class MenuViewModel @Inject constructor(
                 .onFailure { error ->
                     val apiErr = error as? com.catering.asparagus.data.remote.ApiException
                     Log.e(TAG, "loadMenuItems response FAILED: HTTP ${apiErr?.status?.value ?: "?"}, message=${error.message}", error)
-                    apiErr?.errorBody?.let { body ->
-                        Log.e(TAG, "  errorBody: message=${body.message}, errors=${body.errors}, error=${body.error}")
-                    }
                     menuSections = emptyList()
                     tableware = emptyList()
                     selectedTablewareIds = emptySet()
@@ -298,7 +275,6 @@ class MenuViewModel @Inject constructor(
         }
     }
 
-    /** Select a dish within a dish type section (for choices) */
     fun selectDish(dishTypeId: Int, menuItemId: Int) {
         menuSections = menuSections.map { section ->
             if (section.dishType.id == dishTypeId) {
@@ -309,15 +285,10 @@ class MenuViewModel @Inject constructor(
         }
     }
 
-    /** Get measure name by id */
     fun getMeasureName(measuresId: Int): String {
         return dishMeasures.find { it.id == measuresId }?.name ?: ""
     }
 
-    /**
-     * Saves current selection for (date, eating) and navigates to next:
-     * next meal tab if available, otherwise next day (first tab).
-     */
     fun confirmSelectionAndGoNext() {
         val date = selectedDate ?: return
         val eating = selectedDishGroup ?: return

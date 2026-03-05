@@ -24,7 +24,6 @@ import com.catering.asparagus.R
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.ui.components.AuthTextField
 import com.catering.asparagus.ui.theme.GreenPrimary
-import com.catering.asparagus.ui.viewmodel.ChildOnboardingViewModel
 import androidx.compose.foundation.clickable
 
 @OptIn(ExperimentalMaterial3Api::class)

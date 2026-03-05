@@ -27,8 +27,6 @@ import com.catering.asparagus.domain.models.UserProfile
 import com.catering.asparagus.ui.components.ProfileMenuItem
 import com.catering.asparagus.ui.theme.AsparagusTheme
 import com.catering.asparagus.ui.theme.GreenPrimary
-import com.catering.asparagus.ui.viewmodel.ProfileViewModel
-import com.catering.asparagus.ui.viewmodel.Transaction
 import com.catering.asparagus.ui.components.LegalTextDialog
 import com.catering.asparagus.ui.screens.auth.TERMS_OF_SERVICE_TEXT
 import com.catering.asparagus.ui.screens.auth.PRIVACY_POLICY_TEXT

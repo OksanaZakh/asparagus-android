@@ -1,4 +1,4 @@
-package com.catering.asparagus.ui.viewmodel
+package com.catering.asparagus.ui.screens.profile
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

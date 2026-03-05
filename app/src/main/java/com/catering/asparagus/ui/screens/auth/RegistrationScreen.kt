@@ -24,8 +24,6 @@ import com.catering.asparagus.ui.components.AuthTextField
 import com.catering.asparagus.ui.components.LegalTextDialog
 import com.catering.asparagus.ui.components.PrivacyAgreementView
 import com.catering.asparagus.ui.theme.AsparagusTheme
-import com.catering.asparagus.ui.viewmodel.auth.RegistrationUiState
-import com.catering.asparagus.ui.viewmodel.auth.RegistrationViewModel
 
 @Composable
 fun RegistrationScreen(

@@ -31,8 +31,6 @@ import com.catering.asparagus.domain.models.MenuItem
 import com.catering.asparagus.domain.models.TablewareItem
 import com.catering.asparagus.ui.screens.home.CartEntry
 import com.catering.asparagus.ui.components.WelcomeCard
-import com.catering.asparagus.ui.viewmodel.DishTypeSection
-import com.catering.asparagus.ui.viewmodel.MenuViewModel
 import androidx.compose.ui.tooling.preview.Preview
 import com.catering.asparagus.ui.theme.AsparagusTheme
 import androidx.compose.ui.res.stringResource

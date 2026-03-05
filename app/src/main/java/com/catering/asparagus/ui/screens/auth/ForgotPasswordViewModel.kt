@@ -1,4 +1,4 @@
-package com.catering.asparagus.ui.viewmodel.auth
+package com.catering.asparagus.ui.screens.auth
 
 import androidx.lifecycle.ViewModel
 import com.catering.asparagus.ui.util.UiText

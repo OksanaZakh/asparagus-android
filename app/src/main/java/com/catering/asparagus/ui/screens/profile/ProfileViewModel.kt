@@ -1,4 +1,4 @@
-package com.catering.asparagus.ui.viewmodel
+package com.catering.asparagus.ui.screens.profile
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,12 +60,11 @@ class ProfileViewModel @Inject constructor(
             if (isLoading) return@launch
             isLoading = true
             errorMessage = null
-            
+
             getProfileUseCase()
                 .onSuccess { response ->
                     userProfile = response.data
-                    
-                    // Parallel loading of eaters and groups
+
                     launch {
                         getEatersListUseCase()
                             .onSuccess { eatersResponse -> eaters = eatersResponse.data }
@@ -80,7 +79,7 @@ class ProfileViewModel @Inject constructor(
                 .onFailure { error ->
                     errorMessage = error.message
                 }
-            
+
             isLoading = false
         }
     }

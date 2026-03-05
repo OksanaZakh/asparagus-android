@@ -24,7 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.catering.asparagus.R
-import com.catering.asparagus.ui.viewmodel.ContactUsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

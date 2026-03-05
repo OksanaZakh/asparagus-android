@@ -25,7 +25,6 @@ import com.catering.asparagus.domain.models.EaterGroup
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.ui.theme.AsparagusTheme
 import com.catering.asparagus.ui.theme.GreenPrimary
-import com.catering.asparagus.ui.viewmodel.EditChildViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -230,7 +229,6 @@ private fun EditChildContent(
                             Text(
                                 text = stringResource(R.string.onboarding_menu_type_label),
                                 style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.surfaceVariant
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                             optionalMenuTypes.forEach { menuType ->
@@ -238,7 +236,7 @@ private fun EditChildContent(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .clickable { onOptionalMenuTypeClick(menuType.id) }
-                                        .padding(vertical = 8.dp),
+                                        .padding(vertical = 4.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Checkbox(

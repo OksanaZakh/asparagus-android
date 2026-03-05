@@ -23,8 +23,6 @@ import com.catering.asparagus.R
 import com.catering.asparagus.ui.components.AuthPasswordField
 import com.catering.asparagus.ui.components.AuthTextField
 import com.catering.asparagus.ui.theme.AsparagusTheme
-import com.catering.asparagus.ui.viewmodel.auth.LoginUiState
-import com.catering.asparagus.ui.viewmodel.auth.LoginViewModel
 
 @Composable
 fun LoginScreen(

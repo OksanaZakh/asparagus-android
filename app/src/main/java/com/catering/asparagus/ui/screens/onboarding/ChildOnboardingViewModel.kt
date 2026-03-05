@@ -1,4 +1,4 @@
-package com.catering.asparagus.ui.viewmodel
+package com.catering.asparagus.ui.screens.onboarding
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -86,7 +86,7 @@ class ChildOnboardingViewModel @Inject constructor(
             isSubmitting = true
             errorMessage = null
             validateAll()
-            
+
             if (hasValidationErrors || selectedGroupId == null) {
                 isSubmitting = false
                 return@launch
@@ -100,16 +100,15 @@ class ChildOnboardingViewModel @Inject constructor(
                 eaterGroupId = selectedGroupId ?: 0,
                 menuTypesId = menuTypeId
             )
-            
+
             createEaterUseCase(request)
                 .onSuccess {
                     showSuccessPrompt = true
-                    // Do NOT reset form here. Wait for user decision.
                 }
                 .onFailure { error ->
                     errorMessage = UiText.StringResource(R.string.onboarding_error_message)
                 }
-            
+
             isSubmitting = false
         }
     }
@@ -139,7 +138,6 @@ class ChildOnboardingViewModel @Inject constructor(
     }
 
     fun validatePatronymic() {
-        // Patronymic is optional when creating a child; pass empty string if not filled.
         patronymicError = null
     }
 

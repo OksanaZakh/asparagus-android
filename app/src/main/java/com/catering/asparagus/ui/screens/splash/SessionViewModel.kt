@@ -1,4 +1,4 @@
-package com.catering.asparagus.ui.viewmodel
+package com.catering.asparagus.ui.screens.splash
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -15,5 +15,5 @@ class SessionViewModel @Inject constructor(
     asparagusRepository: AsparagusRepository
 ) : ViewModel() {
     val sessionState: StateFlow<SessionState> = asparagusRepository.sessionFlow
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SessionState())
+        .stateIn(viewModelScope, SharingStarted.Companion.WhileSubscribed(5_000), SessionState())
 }

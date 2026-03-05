@@ -1,4 +1,4 @@
-package com.catering.asparagus.ui.viewmodel
+package com.catering.asparagus.ui.screens.profile
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,7 +67,6 @@ class EditChildViewModel @Inject constructor(
             isLoading = true
             errorMessage = null
 
-            // Load groups
             getEaterGroupsUseCase()
                 .onSuccess { response ->
                     groups = response.data.filter { it.staff == 0 }
@@ -147,7 +146,6 @@ class EditChildViewModel @Inject constructor(
     }
 
     fun validatePatronymic() {
-        // По батькові не обов'язкове при редагуванні
         patronymicError = null
     }
 

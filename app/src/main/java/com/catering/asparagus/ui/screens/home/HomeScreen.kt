@@ -11,7 +11,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.catering.asparagus.ui.screens.menu.MenuScreen
 import com.catering.asparagus.ui.screens.profile.ProfileScreen
-import com.catering.asparagus.ui.viewmodel.SessionViewModel
+import com.catering.asparagus.ui.screens.splash.SessionViewModel
 
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.dp

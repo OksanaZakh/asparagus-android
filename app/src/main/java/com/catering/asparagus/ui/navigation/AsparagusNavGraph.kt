@@ -3,6 +3,7 @@ package com.catering.asparagus.ui.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.navigation.NavDestination.Companion.hasRoute
+import kotlinx.coroutines.delay
 import androidx.navigation.toRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -14,6 +15,7 @@ import com.catering.asparagus.ui.screens.auth.LoginScreen
 import com.catering.asparagus.ui.screens.auth.RegistrationScreen
 import com.catering.asparagus.ui.screens.home.HomeScreen
 import com.catering.asparagus.ui.screens.onboarding.ChildOnboardingScreen
+import com.catering.asparagus.ui.screens.splash.SplashScreen
 import com.catering.asparagus.ui.screens.profile.InvoicesScreen
 import com.catering.asparagus.ui.screens.profile.ServiceActsScreen
 
@@ -47,12 +49,11 @@ fun AsparagusNavGraph(
                            currentDestination?.hasRoute<Forgot>() == true
         
         // Only navigate if we're not already on the target destination and not in auth flow
-        // Note: hasRoute<T> checks if the destination matches T
         val isAtDestination = when (destination) {
             is Login -> currentDestination?.hasRoute<Login>() == true
             is Onboarding -> currentDestination?.hasRoute<Onboarding>() == true
-            is Home -> currentDestination?.hasRoute<Home>() == true || 
-                       currentDestination?.hasRoute<AddChild>() == true || 
+            is Home -> currentDestination?.hasRoute<Home>() == true ||
+                       currentDestination?.hasRoute<AddChild>() == true ||
                        currentDestination?.hasRoute<EditChild>() == true ||
                        currentDestination?.hasRoute<Invoices>() == true ||
                        currentDestination?.hasRoute<ServiceActs>() == true ||
@@ -63,20 +64,24 @@ fun AsparagusNavGraph(
 
         if (!isInAuthFlow && !isAtDestination) {
             navController.navigate(destination) {
-                // Clear the whole stack
                 popUpTo(navController.graph.startDestinationId) { inclusive = true }
             }
         }
     }
 
-    // Navigate programmatically when sessionState changes
-    // Only navigate when authentication status changes significantly
-    // Removed sessionState.needsChildOnboarding from keys to prevent auto-navigation when creating a child
+    // On Splash: wait for session to be read from storage, then navigate. Otherwise navigate when session changes.
     LaunchedEffect(sessionState.isAuthenticated, sessionState.orderPolicy, sessionState.needsChildOnboarding) {
+        val onSplash = navController.currentDestination?.hasRoute<Splash>() == true
+        if (onSplash) {
+            delay(500)
+        }
         navigateBasedOnSession(sessionState)
     }
 
-    NavHost(navController = navController, startDestination = Login) {
+    NavHost(navController = navController, startDestination = Splash) {
+        composable<Splash> {
+            SplashScreen()
+        }
         composable<Login> {
             LoginScreen(
                 onRegister = { navController.navigate(Register) },

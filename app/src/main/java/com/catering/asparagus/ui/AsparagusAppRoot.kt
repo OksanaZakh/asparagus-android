@@ -7,7 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.navigation.compose.rememberNavController
 import com.catering.asparagus.ui.navigation.AsparagusNavGraph
-import com.catering.asparagus.ui.viewmodel.SessionViewModel
+import com.catering.asparagus.ui.screens.splash.SessionViewModel
 
 @Composable
 fun AsparagusAppRoot() {
