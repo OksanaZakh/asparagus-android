@@ -14,6 +14,7 @@ import com.catering.asparagus.ui.screens.profile.ProfileScreen
 import com.catering.asparagus.ui.viewmodel.SessionViewModel
 
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun HomeScreen(
@@ -39,13 +40,18 @@ fun HomeScreen(
     }
 
     var selectedTab by rememberSaveable { mutableStateOf(HomeTab.Menu) }
+    var cartEntries by remember { mutableStateOf(listOf<CartEntry>()) }
 
     Scaffold(
         bottomBar = {
-            NavigationBar(
-                containerColor = androidx.compose.ui.graphics.Color.White,
-                contentColor = MaterialTheme.colorScheme.onSurface
+            Surface(
+                shadowElevation = 8.dp,
+                color = androidx.compose.ui.graphics.Color.White
             ) {
+                NavigationBar(
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
                 tabs.forEach { tab ->
                     val isSelected = selectedTab == tab
                     NavigationBarItem(
@@ -73,13 +79,18 @@ fun HomeScreen(
                         )
                     )
                 }
+                }
             }
         }
     ) { padding ->
         when (selectedTab) {
-            HomeTab.Menu -> MenuScreen(padding, onAddChild)
+            HomeTab.Menu -> MenuScreen(
+                padding = padding,
+                onAddChild = onAddChild,
+                onAddToCart = { cartEntries = cartEntries + it }
+            )
             HomeTab.Management -> ManagementScreen(padding)
-            HomeTab.Cart -> CartScreen(padding)
+            HomeTab.Cart -> CartScreen(padding = padding, cartEntries = cartEntries)
             HomeTab.Profile -> ProfileScreen(
                 padding,
                 onAddChild,

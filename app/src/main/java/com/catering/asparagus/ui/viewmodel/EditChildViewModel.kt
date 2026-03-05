@@ -67,7 +67,7 @@ class EditChildViewModel @Inject constructor(
                     if (eater != null) {
                         name = eater.name
                         surname = eater.surname
-                        patronymic = eater.patronymic
+                        patronymic = eater.patronymic.orEmpty()
                         selectedGroupId = eater.eaterGroupId
                         bgl = eater.menuTypesId == 1
                         // vegan logic is unknown, keeping false for now

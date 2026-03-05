@@ -103,7 +103,7 @@ data class Eater(
     val id: Int,
     val name: String,
     val surname: String,
-    val patronymic: String,
+    val patronymic: String? = null,
     @SerialName("menu_types_id") val menuTypesId: Int,
     @SerialName("user_id") val userId: Int,
     @SerialName("eatergroup_id") val eaterGroupId: Int
@@ -219,5 +219,22 @@ data class MenuItem(
     /** Price (e.g. in kopiykas or UAH). If non-zero: price per complex (same for all items in the meal). */
     @SerialName("price_g") val priceG: Double = 0.0,
     /** Price (e.g. in kopiykas or UAH). If non-zero: price per dish group; meal price = sum of selected groups. */
+    @SerialName("price_t") val priceT: Double = 0.0,
+    @SerialName("img_url") val imgUrl: String? = null
+)
+
+// --- Tableware (packaging / serving for a specific date/eater/eating) ---
+
+@Serializable
+data class TablewareResponse(
+    val success: Boolean,
+    val data: List<TablewareItem>
+)
+
+@Serializable
+data class TablewareItem(
+    val id: Int,
+    val name: String,
+    @SerialName("price_g") val priceG: Double = 0.0,
     @SerialName("price_t") val priceT: Double = 0.0
 )

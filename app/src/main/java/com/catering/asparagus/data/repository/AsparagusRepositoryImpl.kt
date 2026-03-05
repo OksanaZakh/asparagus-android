@@ -173,8 +173,13 @@ class AsparagusRepositoryImpl(
         if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get dish measures"))
     }
 
-    override suspend fun getMenuItems(date: String, eaterId: Int, eatingId: Int) = safeApiCall {
-        val response = apiService.getMenuItems(date, eaterId, eatingId)
+    override suspend fun getMenuItems(date: String, menuTypeId: Int, ageGroupId: Int, eatingId: Int) = safeApiCall {
+        val response = apiService.getMenuItems(date, menuTypeId, ageGroupId, eatingId)
         if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get menu items"))
+    }
+
+    override suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int) = safeApiCall {
+        val response = apiService.getTableware(date, menuTypeId, eatingId)
+        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get tableware"))
     }
 }

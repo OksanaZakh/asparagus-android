@@ -11,6 +11,7 @@ import com.catering.asparagus.domain.models.DishType
 import com.catering.asparagus.domain.models.Eater
 import com.catering.asparagus.domain.models.MenuItem
 import com.catering.asparagus.domain.models.MenuType
+import com.catering.asparagus.domain.models.TablewareItem
 import com.catering.asparagus.domain.models.UserProfile
 import com.catering.asparagus.domain.usecases.GetDishGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetDishMeasuresUseCase
@@ -19,6 +20,7 @@ import com.catering.asparagus.domain.usecases.GetEatersListUseCase
 import com.catering.asparagus.domain.usecases.GetMenuDatesUseCase
 import com.catering.asparagus.domain.usecases.GetMenuItemsUseCase
 import com.catering.asparagus.domain.usecases.GetMenuTypesUseCase
+import com.catering.asparagus.domain.usecases.GetTablewareUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
 import com.catering.asparagus.domain.usecases.GetSchoolInfoUseCase
 import com.catering.asparagus.domain.repository.AsparagusRepository
@@ -52,7 +54,8 @@ class MenuViewModel @Inject constructor(
     private val getMenuTypesUseCase: GetMenuTypesUseCase,
     private val getDishTypesUseCase: GetDishTypesUseCase,
     private val getDishMeasuresUseCase: GetDishMeasuresUseCase,
-    private val getMenuItemsUseCase: GetMenuItemsUseCase
+    private val getMenuItemsUseCase: GetMenuItemsUseCase,
+    private val getTablewareUseCase: GetTablewareUseCase
 ) : ViewModel() {
 
     var userProfile by mutableStateOf<UserProfile?>(null)
@@ -97,7 +100,30 @@ class MenuViewModel @Inject constructor(
     var isMenuLoading by mutableStateOf(false)
         private set
 
+    /** Tableware (packaging / serving) for current date/eater/eating */
+    var tableware by mutableStateOf<List<TablewareItem>>(emptyList())
+        private set
+
+    /** Saved selections per (date, eatingId): dishTypeId -> menuItemId */
+    private var savedSelections = mutableMapOf<String, MutableMap<Int, Int>>()
+
+    /** Saved tableware selection per (date, eatingId): set of tableware item ids */
+    private var savedTablewareSelections = mutableMapOf<String, MutableSet<Int>>()
+
+    /** Currently selected tableware ids for current date+eating (for UI) */
+    var selectedTablewareIds by mutableStateOf(setOf<Int>())
+        private set
+
     private val dateParser = DateTimeFormatter.ISO_LOCAL_DATE // yyyy-MM-dd
+
+    /** True when all items in current menu have the same price_g > 0 (price per complex). */
+    val isPricePerComplex: Boolean
+        get() {
+            val allItems = menuSections.flatMap { it.items }
+            if (allItems.isEmpty()) return false
+            val firstPriceG = allItems.first().priceG
+            return firstPriceG > 0 && allItems.all { it.priceG == firstPriceG }
+        }
 
     val isAdmin: Boolean
         get() = asparagusRepository.sessionFlow.value.orderPolicy == "admin"
@@ -194,55 +220,81 @@ class MenuViewModel @Inject constructor(
     }
 
     /**
-     * Load menu items for the current date + eater + eating (dish group).
-     * Called when any of these selections change.
+     * Load menu items for the current date + menu_type + age_group + eating.
+     * Requires selectedEater (for menu_type_id and age_group_id).
      */
-    /**
-     * Resolve the eater ID for menu requests.
-     * For parent: uses selectedEater.
-     * For admin: uses selectedEater if available, otherwise falls back to profile user ID.
-     */
-    private fun resolveEaterId(): Int? {
-        selectedEater?.let { return it.id }
-        if (isAdmin) {
-            userProfile?.let { return it.id }
-        }
-        return null
-    }
-
     fun loadMenuItems() {
-
         val date = selectedDate ?: return
-        val eaterId = resolveEaterId() ?: return
+        val eater = selectedEater ?: return
         val eating = selectedDishGroup ?: return
 
         viewModelScope.launch {
             isMenuLoading = true
+            tableware = emptyList()
+            selectedTablewareIds = emptySet()
             val dateStr = date.format(dateParser)
+            val menuTypeId = eater.menuTypesId
+            val ageGroupId = eater.eaterGroupId
+            Log.d(TAG, "loadMenuItems: GET /menu/$dateStr/$menuTypeId/$ageGroupId/${eating.id} (menu_type_id=$menuTypeId, age_group_id=$ageGroupId, eating_id=${eating.id})")
 
-            getMenuItemsUseCase(dateStr, eaterId, eating.id)
+            getMenuItemsUseCase(dateStr, menuTypeId, ageGroupId, eating.id)
                 .onSuccess { response ->
+                    Log.d(TAG, "loadMenuItems response: success=${response.success}, data.size=${response.data.size}")
+                    response.data.forEachIndexed { i, item ->
+                        Log.d(TAG, "  menuItem[$i]: id=${item.id}, name=${item.name}, dish_types_id=${item.dishTypesId}, price_g=${item.priceG}, price_t=${item.priceT}")
+                    }
                     val items = response.data
 
                     // Group by dish type
                     val grouped = items.groupBy { it.dishTypesId }
                     val dishTypesMap = dishTypes.associateBy { it.id }
 
+                    val savedKey = "${dateStr}_${eating.id}"
+                    val saved = savedSelections[savedKey]
                     menuSections = grouped.map { (typeId, typeItems) ->
                         val dishType = dishTypesMap[typeId]
                             ?: DishType(id = typeId, name = "Unknown($typeId)", ord = 0, required = 0)
+                        val defaultSelected = if (typeItems.size == 1) typeItems.first().id else null
+                        val restoredId = saved?.get(typeId)?.takeIf { menuId -> typeItems.any { it.id == menuId } }
                         DishTypeSection(
                             dishType = dishType,
                             items = typeItems,
-                            selectedItemId = if (typeItems.size == 1) typeItems.first().id else null
+                            selectedItemId = restoredId ?: defaultSelected
                         )
                     }.sortedBy { it.dishType.ord }
+
+                    // Load tableware (packaging / serving): date, menu_type_id, eating_id (no age_group)
+                    getTablewareUseCase(dateStr, menuTypeId, eating.id)
+                        .onSuccess { tablewareResponse ->
+                            Log.d(TAG, "loadMenuItems tableware response: success=${tablewareResponse.success}, data.size=${tablewareResponse.data.size}")
+                            tablewareResponse.data.forEachIndexed { i, tw ->
+                                Log.d(TAG, "  tableware[$i]: id=${tw.id}, name=${tw.name}, price_g=${tw.priceG}, price_t=${tw.priceT}")
+                            }
+                            tableware = tablewareResponse.data
+                            selectedTablewareIds = savedTablewareSelections[savedKey]?.toSet() ?: emptySet()
+                        }
+                        .onFailure { e -> Log.e(TAG, "loadMenuItems tableware response FAILED: ${e.message}", e) }
                 }
                 .onFailure { error ->
+                    val apiErr = error as? com.catering.asparagus.data.remote.ApiException
+                    Log.e(TAG, "loadMenuItems response FAILED: HTTP ${apiErr?.status?.value ?: "?"}, message=${error.message}", error)
+                    apiErr?.errorBody?.let { body ->
+                        Log.e(TAG, "  errorBody: message=${body.message}, errors=${body.errors}, error=${body.error}")
+                    }
                     menuSections = emptyList()
+                    tableware = emptyList()
+                    selectedTablewareIds = emptySet()
                     errorMessage = error.message
                 }
             isMenuLoading = false
+        }
+    }
+
+    fun toggleTableware(tablewareId: Int) {
+        selectedTablewareIds = if (tablewareId in selectedTablewareIds) {
+            selectedTablewareIds - tablewareId
+        } else {
+            selectedTablewareIds + tablewareId
         }
     }
 
@@ -260,6 +312,33 @@ class MenuViewModel @Inject constructor(
     /** Get measure name by id */
     fun getMeasureName(measuresId: Int): String {
         return dishMeasures.find { it.id == measuresId }?.name ?: ""
+    }
+
+    /**
+     * Saves current selection for (date, eating) and navigates to next:
+     * next meal tab if available, otherwise next day (first tab).
+     */
+    fun confirmSelectionAndGoNext() {
+        val date = selectedDate ?: return
+        val eating = selectedDishGroup ?: return
+        val dateStr = date.format(dateParser)
+        val key = "${dateStr}_${eating.id}"
+        val selection = menuSections.mapNotNull { section ->
+            section.selectedItemId?.let { section.dishType.id to it }
+        }.toMap().toMutableMap()
+        savedSelections[key] = selection
+        savedTablewareSelections[key] = selectedTablewareIds.toMutableSet()
+
+        val tabIndex = dishGroups.indexOf(eating)
+        if (tabIndex in 0 until dishGroups.lastIndex) {
+            selectedDishGroup = dishGroups[tabIndex + 1]
+        } else {
+            val dateIndex = activeDates.indexOf(date)
+            if (dateIndex in 0 until activeDates.lastIndex) {
+                selectedDate = activeDates[dateIndex + 1]
+                selectedDishGroup = dishGroups.firstOrNull()
+            }
+        }
     }
 
     val userName: String

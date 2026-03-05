@@ -153,4 +153,7 @@ object AppModule {
 
     @Provides
     fun provideGetMenuItemsUseCase(repo: AsparagusRepository) = GetMenuItemsUseCase(repo)
+
+    @Provides
+    fun provideGetTablewareUseCase(repo: AsparagusRepository) = GetTablewareUseCase(repo)
 }

@@ -17,6 +17,7 @@ class ApiService(
     private val eatersBaseUrl = "$baseUrl/eaters"
     private val dishBaseUrl = "$baseUrl/dish"
     private val menuBaseUrl = "$baseUrl/menu"
+    private val tablewareBaseUrl = "$baseUrl/tableware"
 
     suspend fun register(request: RegisterRequest): AuthResponse =
         post("$authBaseUrl/register", request)
@@ -61,8 +62,11 @@ class ApiService(
     suspend fun getDishMeasures(): DishMeasuresResponse =
         get("$dishBaseUrl/measures")
 
-    suspend fun getMenuItems(date: String, eaterId: Int, eatingId: Int): MenuItemsResponse =
-        get("$menuBaseUrl/$date/$eaterId/$eatingId")
+    suspend fun getMenuItems(date: String, menuTypeId: Int, ageGroupId: Int, eatingId: Int): MenuItemsResponse =
+        get("$menuBaseUrl/$date/$menuTypeId/$ageGroupId/$eatingId")
+
+    suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int): TablewareResponse =
+        get("$tablewareBaseUrl/$date/$menuTypeId/$eatingId")
 
     private suspend inline fun <reified T> get(url: String): T {
         val response = client.get(url)
@@ -89,8 +93,12 @@ class ApiService(
         }
         val error = runCatching { response.body<ErrorResponse>() }.getOrNull()
         val message = error?.error?.message ?: error?.message ?: "Server error: ${response.status.value}"
-        throw ApiException(response.status, message)
+        throw ApiException(response.status, message, error)
     }
 }
 
-class ApiException(val status: HttpStatusCode, override val message: String) : Exception(message)
+class ApiException(
+    val status: HttpStatusCode,
+    override val message: String,
+    val errorBody: ErrorResponse? = null
+) : Exception(message)

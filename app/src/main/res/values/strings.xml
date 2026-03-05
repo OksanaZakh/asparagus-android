@@ -124,8 +124,19 @@
     <string name="menu_composition">Склад: %1$s</string>
     <string name="menu_dish_image">Фото страви</string>
     <string name="menu_loading_dishes">Завантаження страв…</string>
+    <string name="menu_tableware_title">Пакування та сервірування</string>
+    <string name="menu_order_summary_selected">Обрано страв: %d</string>
+    <string name="menu_order_confirm">Підтвердити</string>
+    <string name="menu_per_complex">за комплекс</string>
+    <string name="menu_select_button">Обрати</string>
+    <string name="menu_next_button">Далі</string>
+    <string name="menu_packaging_label">пакування</string>
+    <string name="menu_tableware_included">Входить у вартість</string>
     <string name="management_coming_soon">Управління (скоро)</string>
     <string name="cart_coming_soon">Кошик (скоро)</string>
+    <string name="cart_empty">Кошик порожній. Оберіть страви в меню.</string>
+    <string name="cart_entry_date_meal">%1$s — %2$s</string>
+    <string name="cart_total">Разом: %1$.2f грн</string>
 
     <!-- Profile -->
     <string name="profile_title">Профіль</string>

@@ -60,6 +60,11 @@ class GetDishMeasuresUseCase(private val repo: AsparagusRepository) {
 }
 
 class GetMenuItemsUseCase(private val repo: AsparagusRepository) {
-    suspend operator fun invoke(date: String, eaterId: Int, eatingId: Int) =
-        repo.getMenuItems(date, eaterId, eatingId)
+    suspend operator fun invoke(date: String, menuTypeId: Int, ageGroupId: Int, eatingId: Int) =
+        repo.getMenuItems(date, menuTypeId, ageGroupId, eatingId)
+}
+
+class GetTablewareUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(date: String, menuTypeId: Int, eatingId: Int) =
+        repo.getTableware(date, menuTypeId, eatingId)
 }
