@@ -13,6 +13,7 @@ import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
 import com.catering.asparagus.domain.usecases.LogoutUseCase
+import com.catering.asparagus.domain.usecases.UnregisterUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
@@ -24,7 +25,8 @@ class ProfileViewModel @Inject constructor(
     private val getProfileUseCase: GetProfileUseCase,
     private val getEatersListUseCase: GetEatersListUseCase,
     private val getEaterGroupsUseCase: GetEaterGroupsUseCase,
-    private val logoutUseCase: LogoutUseCase
+    private val logoutUseCase: LogoutUseCase,
+    private val unregisterUseCase: UnregisterUseCase
 ) : ViewModel() {
 
     var userProfile by mutableStateOf<UserProfile?>(null)
@@ -32,6 +34,7 @@ class ProfileViewModel @Inject constructor(
     var groups by mutableStateOf<List<EaterGroup>>(emptyList())
     var isLoading by mutableStateOf(false)
     var isLogoutLoading by mutableStateOf(false)
+    var isUnregisterLoading by mutableStateOf(false)
     var errorMessage by mutableStateOf<String?>(null)
     var unreadMessagesCount by mutableStateOf(2)
 
@@ -90,6 +93,17 @@ class ProfileViewModel @Inject constructor(
             logoutUseCase()
                 .onFailure { error -> errorMessage = error.message }
             isLogoutLoading = false
+        }
+    }
+
+    fun unregister() {
+        viewModelScope.launch {
+            if (isUnregisterLoading) return@launch
+            isUnregisterLoading = true
+            errorMessage = null
+            unregisterUseCase()
+                .onFailure { error -> errorMessage = error.message }
+            isUnregisterLoading = false
         }
     }
 

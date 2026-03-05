@@ -7,17 +7,22 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.catering.asparagus.R
 import com.catering.asparagus.domain.models.EaterGroup
+import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.domain.models.CreateEaterRequest
 import com.catering.asparagus.domain.usecases.CreateEaterUseCase
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
+import com.catering.asparagus.domain.usecases.GetMenuTypesUseCase
 import com.catering.asparagus.ui.util.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+private const val DEFAULT_MENU_TYPE_NAME = "Основне"
+
 @HiltViewModel
 class ChildOnboardingViewModel @Inject constructor(
     private val getEaterGroupsUseCase: GetEaterGroupsUseCase,
+    private val getMenuTypesUseCase: GetMenuTypesUseCase,
     private val createEaterUseCase: CreateEaterUseCase
 ) : ViewModel() {
 
@@ -25,10 +30,18 @@ class ChildOnboardingViewModel @Inject constructor(
     var surname by mutableStateOf("")
     var patronymic by mutableStateOf("")
     var selectedGroupId by mutableStateOf<Int?>(null)
-    var bgl by mutableStateOf(false)
-    var vegan by mutableStateOf(false)
+    /** Selected optional menu type id; null = use default (Основне). Only one or none. */
+    var selectedMenuTypeId by mutableStateOf<Int?>(null)
 
     var groups by mutableStateOf<List<EaterGroup>>(emptyList())
+    /** All menu types from API. */
+    var menuTypes by mutableStateOf<List<MenuType>>(emptyList())
+    /** Menu types to show as checkboxes (all except "Основне"). */
+    val optionalMenuTypes: List<MenuType>
+        get() = menuTypes.filter { it.name != DEFAULT_MENU_TYPE_NAME }
+    /** Id of "Основне" type; used when no optional type is selected. */
+    val defaultMenuTypeId: Int?
+        get() = menuTypes.find { it.name == DEFAULT_MENU_TYPE_NAME }?.id
     var isLoading by mutableStateOf(false)
     var isSubmitting by mutableStateOf(false)
     var errorMessage by mutableStateOf<UiText?>(null)
@@ -43,7 +56,7 @@ class ChildOnboardingViewModel @Inject constructor(
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
-            
+
             getEaterGroupsUseCase()
                 .onSuccess { response ->
                     val availableGroups = response.data.filter { it.staff == 0 }
@@ -55,7 +68,15 @@ class ChildOnboardingViewModel @Inject constructor(
                 .onFailure { error ->
                     errorMessage = UiText.DynamicString(error.message ?: "")
                 }
-            
+
+            getMenuTypesUseCase()
+                .onSuccess { response ->
+                    menuTypes = response.data
+                }
+                .onFailure { error ->
+                    errorMessage = UiText.DynamicString(error.message ?: "")
+                }
+
             isLoading = false
         }
     }
@@ -71,12 +92,13 @@ class ChildOnboardingViewModel @Inject constructor(
                 return@launch
             }
 
+            val menuTypeId = selectedMenuTypeId ?: defaultMenuTypeId ?: 1
             val request = CreateEaterRequest(
-                name = name,
-                surname = surname,
-                patronymic = patronymic,
+                name = name.trim(),
+                surname = surname.trim(),
+                patronymic = patronymic.trim(),
                 eaterGroupId = selectedGroupId ?: 0,
-                menuTypesId = if (bgl) 1 else 0
+                menuTypesId = menuTypeId
             )
             
             createEaterUseCase(request)
@@ -96,20 +118,16 @@ class ChildOnboardingViewModel @Inject constructor(
         name = ""
         surname = ""
         patronymic = ""
-        bgl = false
-        vegan = false
+        selectedMenuTypeId = null
         nameError = null
         surnameError = null
         patronymicError = null
         groupError = null
     }
 
-    fun onBglChange(value: Boolean) {
-        bgl = value
-    }
-
-    fun onVeganChange(value: Boolean) {
-        vegan = value
+    /** Toggle optional menu type: if already selected, clear (Основне); otherwise select this one. */
+    fun onOptionalMenuTypeClick(typeId: Int) {
+        selectedMenuTypeId = if (selectedMenuTypeId == typeId) null else typeId
     }
 
     fun validateName() {
@@ -121,9 +139,8 @@ class ChildOnboardingViewModel @Inject constructor(
     }
 
     fun validatePatronymic() {
-        // Patronymic is optional in some contexts but here it seems required based on previous code
-        // Previous code: patronymicError = if (patronymic.isBlank()) "Будь ласка, введіть по-батькові" else null
-        patronymicError = if (patronymic.isBlank()) UiText.StringResource(R.string.onboarding_enter_patronymic_error) else null
+        // Patronymic is optional when creating a child; pass empty string if not filled.
+        patronymicError = null
     }
 
     fun validateGroup() {
@@ -138,5 +155,5 @@ class ChildOnboardingViewModel @Inject constructor(
     }
 
     val hasValidationErrors: Boolean
-        get() = nameError != null || surnameError != null || patronymicError != null || groupError != null
+        get() = nameError != null || surnameError != null || groupError != null
 }

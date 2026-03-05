@@ -25,6 +25,9 @@ interface AsparagusRepository {
     suspend fun getEatersList(): Result<EatersListResponse>
     suspend fun getEaterGroups(): Result<EaterGroupsResponse>
     suspend fun createEater(request: CreateEaterRequest): Result<EatersListResponse>
+    suspend fun updateEater(id: Int, request: UpdateEaterRequest): Result<EatersListResponse>
+    suspend fun deleteEater(id: Int): Result<Unit>
+    suspend fun unregister(): Result<Unit>
     suspend fun getDishGroups(): Result<DishGroupsResponse>
     suspend fun getMenuDates(): Result<MenuDatesResponse>
     suspend fun getMenuTypes(): Result<MenuTypesResponse>

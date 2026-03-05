@@ -39,6 +39,18 @@ class CreateEaterUseCase(private val repo: AsparagusRepository) {
     suspend operator fun invoke(request: CreateEaterRequest) = repo.createEater(request)
 }
 
+class UpdateEaterUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(id: Int, request: UpdateEaterRequest) = repo.updateEater(id, request)
+}
+
+class DeleteEaterUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(id: Int) = repo.deleteEater(id)
+}
+
+class UnregisterUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke() = repo.unregister()
+}
+
 class GetDishGroupsUseCase(private val repo: AsparagusRepository) {
     suspend operator fun invoke() = repo.getDishGroups()
 }

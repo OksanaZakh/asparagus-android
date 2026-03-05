@@ -21,9 +21,11 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.catering.asparagus.R
+import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.ui.components.AuthTextField
 import com.catering.asparagus.ui.theme.GreenPrimary
 import com.catering.asparagus.ui.viewmodel.ChildOnboardingViewModel
+import androidx.compose.foundation.clickable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,10 +74,9 @@ fun ChildOnboardingScreen(
                 viewModel.validateGroup()
             },
             groupError = viewModel.groupError?.asString(),
-            bgl = viewModel.bgl,
-            onBglChange = viewModel::onBglChange,
-            vegan = viewModel.vegan,
-            onVeganChange = viewModel::onVeganChange,
+            optionalMenuTypes = viewModel.optionalMenuTypes,
+            selectedMenuTypeId = viewModel.selectedMenuTypeId,
+            onOptionalMenuTypeClick = viewModel::onOptionalMenuTypeClick,
             isSubmitting = viewModel.isSubmitting,
             errorMessage = viewModel.errorMessage?.asString(),
             onCreateClick = { viewModel.createEater() },
@@ -111,10 +112,9 @@ private fun ChildOnboardingContent(
     selectedGroupId: Int?,
     onGroupSelected: (Int) -> Unit,
     groupError: String?,
-    bgl: Boolean,
-    onBglChange: (Boolean) -> Unit,
-    vegan: Boolean,
-    onVeganChange: (Boolean) -> Unit,
+    optionalMenuTypes: List<MenuType>,
+    selectedMenuTypeId: Int?,
+    onOptionalMenuTypeClick: (Int) -> Unit,
     isSubmitting: Boolean,
     errorMessage: String?,
     onCreateClick: () -> Unit,
@@ -225,7 +225,7 @@ private fun ChildOnboardingContent(
                 AuthTextField(
                     value = patronymic,
                     onValueChange = onPatronymicChange,
-                    label = stringResource(R.string.onboarding_patronymic) + " *",
+                    label = stringResource(R.string.onboarding_patronymic),
                     isError = patronymicError != null,
                     errorMessage = patronymicError,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
@@ -285,67 +285,48 @@ private fun ChildOnboardingContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // Dietary Preferences Card
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = Color.White),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-            shape = MaterialTheme.shapes.medium
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
+        // Menu type (optional types only; "Основне" is default when none selected)
+        if (optionalMenuTypes.isNotEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = MaterialTheme.shapes.medium
             ) {
-                // BGL Switch
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp)
                 ) {
                     Text(
-                        text = stringResource(R.string.onboarding_bgl),
-                        style = MaterialTheme.typography.bodyLarge
+                        text = stringResource(R.string.onboarding_menu_type_label),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    Switch(
-                        checked = bgl,
-                        onCheckedChange = onBglChange,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = GreenPrimary,
-                            uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                            uncheckedTrackColor = MaterialTheme.colorScheme.background,
-                            uncheckedBorderColor = MaterialTheme.colorScheme.outline
-                        )
-                    )
-                }
-                
-                HorizontalDivider(
-                    modifier = Modifier.padding(vertical = 12.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-                )
-
-                // Vegan Switch
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.onboarding_vegan),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Switch(
-                        checked = vegan,
-                        onCheckedChange = onVeganChange,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = GreenPrimary,
-                            uncheckedThumbColor = MaterialTheme.colorScheme.outline,
-                            uncheckedTrackColor = MaterialTheme.colorScheme.background,
-                            uncheckedBorderColor = MaterialTheme.colorScheme.outline
-                        )
-                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    optionalMenuTypes.forEach { menuType ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOptionalMenuTypeClick(menuType.id) }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = selectedMenuTypeId == menuType.id,
+                                onCheckedChange = { onOptionalMenuTypeClick(menuType.id) },
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = GreenPrimary,
+                                    uncheckedColor = MaterialTheme.colorScheme.outline
+                                )
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = menuType.name,
+                                style = MaterialTheme.typography.bodyLarge
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -355,7 +336,7 @@ private fun ChildOnboardingContent(
         // Create Button
         Button(
             onClick = onCreateClick,
-            enabled = !isSubmitting && selectedGroupId != null && name.isNotBlank() && surname.isNotBlank() && patronymic.isNotBlank(),
+            enabled = !isSubmitting && selectedGroupId != null && name.isNotBlank() && surname.isNotBlank(),
             modifier = Modifier
                 .fillMaxWidth()
                 .height(56.dp),
@@ -417,10 +398,12 @@ private fun ChildOnboardingScreenPreview() {
             selectedGroupId = null,
             onGroupSelected = {},
             groupError = null,
-            bgl = false,
-            onBglChange = {},
-            vegan = false,
-            onVeganChange = {},
+            optionalMenuTypes = listOf(
+                MenuType(2, "Без глютену/лактози", 0),
+                MenuType(3, "Веганське", 0)
+            ),
+            selectedMenuTypeId = null,
+            onOptionalMenuTypeClick = {},
             isSubmitting = false,
             errorMessage = null,
             onCreateClick = {},

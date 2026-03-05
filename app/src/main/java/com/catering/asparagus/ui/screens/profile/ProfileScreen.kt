@@ -59,6 +59,7 @@ fun ProfileScreen(
     var showTerms by remember { mutableStateOf(false) }
     var showPolicy by remember { mutableStateOf(false) }
     var showMenuExport by remember { mutableStateOf(false) }
+    var showUnregisterConfirm by remember { mutableStateOf(false) }
 
     if (showMenuExport) {
         ExportBottomSheet(
@@ -219,9 +220,38 @@ fun ProfileScreen(
                         textColor = MaterialTheme.colorScheme.error,
                         isLoading = viewModel.isLogoutLoading
                     ) { viewModel.logout() }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    ProfileMenuItem(
+                        title = stringResource(R.string.profile_delete_account),
+                        textColor = MaterialTheme.colorScheme.error,
+                        isLoading = viewModel.isUnregisterLoading
+                    ) { showUnregisterConfirm = true }
                 }
             }
         }
+    }
+
+    if (showUnregisterConfirm) {
+        AlertDialog(
+            onDismissRequest = { if (!viewModel.isUnregisterLoading) showUnregisterConfirm = false },
+            title = { Text(stringResource(R.string.profile_delete_account_confirm_title)) },
+            text = { Text(stringResource(R.string.profile_delete_account_confirm_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.unregister()
+                        showUnregisterConfirm = false
+                    }
+                ) {
+                    Text(stringResource(R.string.profile_delete_account), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showUnregisterConfirm = false }) {
+                    Text(stringResource(R.string.common_cancel), color = GreenPrimary)
+                }
+            }
+        )
     }
 }
 

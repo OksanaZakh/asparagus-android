@@ -1,0 +1,28 @@
+package com.catering.asparagus.ui.viewmodel
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.catering.asparagus.domain.usecases.GetSchoolInfoUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
+
+@HiltViewModel
+class ContactUsViewModel @Inject constructor(
+    private val getSchoolInfoUseCase: GetSchoolInfoUseCase
+) : ViewModel() {
+
+    private val _schoolPhone = MutableStateFlow<String?>(null)
+    val schoolPhone: StateFlow<String?> = _schoolPhone.asStateFlow()
+
+    fun loadSchoolPhone() {
+        viewModelScope.launch {
+            getSchoolInfoUseCase()
+                .onSuccess { _schoolPhone.value = it.data.phone }
+                .onFailure { _schoolPhone.value = null }
+        }
+    }
+}

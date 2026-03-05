@@ -10,6 +10,8 @@
     <string name="common_save">Зберегти</string>
     <string name="common_delete">Видалити</string>
     <string name="common_edit">Редагувати</string>
+    <string name="edit_child_delete_confirm_title">Видалити дитину?</string>
+    <string name="edit_child_delete_confirm_message">Цю дію не можна скасувати.</string>
     <string name="common_loading">Завантаження...</string>
     <string name="common_error">Помилка</string>
     <string name="common_unknown_error">Невідома помилка</string>
@@ -76,6 +78,7 @@
     <string name="onboarding_surname">Прізвище</string>
     <string name="onboarding_patronymic">По батькові</string>
     <string name="onboarding_group">Група</string>
+    <string name="onboarding_menu_type_label">Тип меню (за замовчуванням — Основне)</string>
     <string name="onboarding_bgl">Без глютену/ без лактози</string>
     <string name="onboarding_vegan">Веган</string>
     <string name="onboarding_create_button">Створити</string>
@@ -144,6 +147,9 @@
     <string name="profile_terms_of_service">Умови надання послуг</string>
     <string name="profile_notifications">Налаштування сповіщень</string>
     <string name="profile_logout">Вихід</string>
+    <string name="profile_delete_account">Видалити профіль</string>
+    <string name="profile_delete_account_confirm_title">Видалити профіль?</string>
+    <string name="profile_delete_account_confirm_message">Ваш профіль та всі пов\'язані дані будуть видалені. Цю дію не можна скасувати.</string>
     <string name="profile_transactions_title">Історія транзакцій</string>
     <string name="profile_balance_top_up">Поповнення балансу</string>
     <string name="profile_order_payment">Оплата замовлення</string>

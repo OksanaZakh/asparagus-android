@@ -47,6 +47,17 @@ class ApiService(
     suspend fun createEater(request: CreateEaterRequest): EatersListResponse =
         post("$eatersBaseUrl/create", request)
 
+    suspend fun updateEater(id: Int, request: UpdateEaterRequest): EatersListResponse =
+        post("$eatersBaseUrl/$id/update", request)
+
+    suspend fun deleteEater(id: Int) {
+        post<Unit>("$eatersBaseUrl/$id/delete", null)
+    }
+
+    suspend fun unregister() {
+        post<Unit>("$authBaseUrl/unregister", null)
+    }
+
     suspend fun getDishGroups(): DishGroupsResponse =
         get("$dishBaseUrl/groups")
 

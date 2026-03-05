@@ -87,9 +87,15 @@ data class SchoolInfoResponse(
 @Serializable
 data class SchoolInfo(
     val id: Int,
+    @SerialName("organization_id") val organizationId: Int? = null,
     val name: String,
     val code: String,
-    @SerialName("order_policy") val orderPolicy: String
+    val phone: String? = null,
+    @SerialName("order_policy") val orderPolicy: String,
+    @SerialName("price_policy") val pricePolicy: String? = null,
+    val pack: Int? = null,
+    @SerialName("created_at") val createdAt: String? = null,
+    @SerialName("updated_at") val updatedAt: String? = null
 )
 
 @Serializable
@@ -125,6 +131,15 @@ data class EaterGroup(
 
 @Serializable
 data class CreateEaterRequest(
+    val name: String,
+    val surname: String,
+    val patronymic: String,
+    @SerialName("eatergroup_id") val eaterGroupId: Int,
+    @SerialName("menu_types_id") val menuTypesId: Int
+)
+
+@Serializable
+data class UpdateEaterRequest(
     val name: String,
     val surname: String,
     val patronymic: String,

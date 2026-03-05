@@ -8,8 +8,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.catering.asparagus.domain.models.EaterGroup
+import com.catering.asparagus.domain.models.UpdateEaterRequest
+import com.catering.asparagus.domain.usecases.DeleteEaterUseCase
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase
+import com.catering.asparagus.domain.usecases.UpdateEaterUseCase
 import com.catering.asparagus.ui.navigation.EditChild
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
@@ -19,6 +22,8 @@ import javax.inject.Inject
 class EditChildViewModel @Inject constructor(
     private val getEatersListUseCase: GetEatersListUseCase,
     private val getEaterGroupsUseCase: GetEaterGroupsUseCase,
+    private val updateEaterUseCase: UpdateEaterUseCase,
+    private val deleteEaterUseCase: DeleteEaterUseCase,
     savedStateHandle: SavedStateHandle
 ) : ViewModel() {
 
@@ -34,6 +39,7 @@ class EditChildViewModel @Inject constructor(
     var groups by mutableStateOf<List<EaterGroup>>(emptyList())
     var isLoading by mutableStateOf(false)
     var isSubmitting by mutableStateOf(false)
+    var isDeleting by mutableStateOf(false)
     var errorMessage by mutableStateOf<String?>(null)
 
     // Validation states
@@ -70,7 +76,7 @@ class EditChildViewModel @Inject constructor(
                         patronymic = eater.patronymic.orEmpty()
                         selectedGroupId = eater.eaterGroupId
                         bgl = eater.menuTypesId == 1
-                        // vegan logic is unknown, keeping false for now
+                        vegan = eater.menuTypesId == 2
                     } else {
                         errorMessage = "Дитину не знайдено"
                     }
@@ -84,20 +90,39 @@ class EditChildViewModel @Inject constructor(
     }
 
     fun saveChild(onSuccess: () -> Unit) {
-         viewModelScope.launch {
+        viewModelScope.launch {
+            if (!validateAll()) return@launch
             isSubmitting = true
-            if (validateAll()) {
-                // TODO: Implement update logic
-                // For now just simulate success
-                onSuccess()
+            errorMessage = null
+            val groupId = selectedGroupId ?: return@launch.also { isSubmitting = false }
+            val menuTypesId = when {
+                vegan -> 2
+                bgl -> 1
+                else -> 0
             }
+            val request = UpdateEaterRequest(
+                name = name.trim(),
+                surname = surname.trim(),
+                patronymic = patronymic.trim(),
+                eaterGroupId = groupId,
+                menuTypesId = menuTypesId
+            )
+            updateEaterUseCase(childId, request)
+                .onSuccess { onSuccess() }
+                .onFailure { errorMessage = it.message ?: "Не вдалося зберегти зміни" }
             isSubmitting = false
         }
     }
 
     fun deleteChild(onSuccess: () -> Unit) {
-        // TODO: Implement delete logic
-        onSuccess()
+        viewModelScope.launch {
+            isDeleting = true
+            errorMessage = null
+            deleteEaterUseCase(childId)
+                .onSuccess { onSuccess() }
+                .onFailure { errorMessage = it.message ?: "Не вдалося видалити дитину" }
+            isDeleting = false
+        }
     }
 
     fun validateName() {

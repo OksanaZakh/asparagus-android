@@ -30,9 +30,11 @@ fun EditChildScreen(
 ) {
     val viewModel: EditChildViewModel = hiltViewModel()
 
+    var showDeleteConfirm by remember { mutableStateOf(false) }
     EditChildContent(
         isLoading = viewModel.isLoading,
         isSubmitting = viewModel.isSubmitting,
+        isDeleting = viewModel.isDeleting,
         name = viewModel.name,
         surname = viewModel.surname,
         patronymic = viewModel.patronymic,
@@ -41,13 +43,22 @@ fun EditChildScreen(
         bgl = viewModel.bgl,
         vegan = viewModel.vegan,
         errorMessage = viewModel.errorMessage,
+        showDeleteConfirm = showDeleteConfirm,
         onBack = onBack,
         onSave = { viewModel.saveChild(onSaveSuccess) },
-        onDelete = { viewModel.deleteChild(onSaveSuccess) },
-        onGroupSelected = { 
+        onDeleteClick = { showDeleteConfirm = true },
+        onDeleteConfirm = {
+            showDeleteConfirm = false
+            viewModel.deleteChild(onSaveSuccess)
+        },
+        onDeleteDismiss = { showDeleteConfirm = false },
+        onGroupSelected = {
             viewModel.selectedGroupId = it
             viewModel.validateGroup()
         },
+        onNameChange = { viewModel.name = it; viewModel.validateName() },
+        onSurnameChange = { viewModel.surname = it; viewModel.validateSurname() },
+        onPatronymicChange = { viewModel.patronymic = it; viewModel.validatePatronymic() },
         onBglChange = { viewModel.bgl = it },
         onVeganChange = { viewModel.vegan = it },
         onErrorDismiss = { viewModel.errorMessage = null }
@@ -59,6 +70,7 @@ fun EditChildScreen(
 private fun EditChildContent(
     isLoading: Boolean,
     isSubmitting: Boolean,
+    isDeleting: Boolean,
     name: String,
     surname: String,
     patronymic: String,
@@ -67,10 +79,16 @@ private fun EditChildContent(
     bgl: Boolean,
     vegan: Boolean,
     errorMessage: String?,
+    showDeleteConfirm: Boolean,
     onBack: () -> Unit,
     onSave: () -> Unit,
-    onDelete: () -> Unit,
+    onDeleteClick: () -> Unit,
+    onDeleteConfirm: () -> Unit,
+    onDeleteDismiss: () -> Unit,
     onGroupSelected: (Int) -> Unit,
+    onNameChange: (String) -> Unit,
+    onSurnameChange: (String) -> Unit,
+    onPatronymicChange: (String) -> Unit,
     onBglChange: (Boolean) -> Unit,
     onVeganChange: (Boolean) -> Unit,
     onErrorDismiss: () -> Unit
@@ -138,17 +156,31 @@ private fun EditChildContent(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                     ) {
-                        // Name (ReadOnly)
-                        InfoRow(text = name)
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-
-                        // Surname (ReadOnly)
-                        InfoRow(text = surname)
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-
-                        // Patronymic (ReadOnly)
-                        InfoRow(text = patronymic)
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = name,
+                            onValueChange = onNameChange,
+                            label = { Text(stringResource(R.string.onboarding_name)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = surname,
+                            onValueChange = onSurnameChange,
+                            label = { Text(stringResource(R.string.onboarding_surname)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = patronymic,
+                            onValueChange = onPatronymicChange,
+                            label = { Text(stringResource(R.string.onboarding_patronymic)) },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                        Spacer(modifier = Modifier.height(12.dp))
 
                         // Group Spinner (Editable)
                         var expanded by remember { mutableStateOf(false) }
@@ -251,30 +283,55 @@ private fun EditChildContent(
                 
                 // Delete Button
                 Button(
-                    onClick = onDelete,
+                    onClick = onDeleteClick,
+                    enabled = !isDeleting,
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
                     ),
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium
                 ) {
-                    Text(stringResource(R.string.common_delete))
+                    if (isDeleting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(24.dp),
+                            color = MaterialTheme.colorScheme.onError,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(stringResource(R.string.common_delete))
+                    }
                 }
             }
         }
-        
-        errorMessage?.let {
-            AlertDialog(
-                onDismissRequest = onErrorDismiss,
-                confirmButton = {
-                    TextButton(onClick = onErrorDismiss) {
-                        Text("OK")
-                    }
-                },
-                text = { Text(it) }
-            )
-        }
+    }
+    if (showDeleteConfirm) {
+        AlertDialog(
+            onDismissRequest = onDeleteDismiss,
+            title = { Text(stringResource(R.string.edit_child_delete_confirm_title)) },
+            text = { Text(stringResource(R.string.edit_child_delete_confirm_message)) },
+            confirmButton = {
+                TextButton(onClick = onDeleteConfirm) {
+                    Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = onDeleteDismiss) {
+                    Text(stringResource(R.string.common_cancel), color = GreenPrimary)
+                }
+            }
+        )
+    }
+    errorMessage?.let {
+        AlertDialog(
+            onDismissRequest = onErrorDismiss,
+            confirmButton = {
+                TextButton(onClick = onErrorDismiss) {
+                    Text(stringResource(R.string.common_ok))
+                }
+            },
+            text = { Text(it) }
+        )
     }
 }
 
@@ -338,6 +395,7 @@ fun EditChildScreenPreview() {
         EditChildContent(
             isLoading = false,
             isSubmitting = false,
+            isDeleting = false,
             name = "Anna",
             surname = "Zaharchenko",
             patronymic = "Dmytrivna",
@@ -349,10 +407,16 @@ fun EditChildScreenPreview() {
             bgl = true,
             vegan = false,
             errorMessage = null,
+            showDeleteConfirm = false,
             onBack = {},
             onSave = {},
-            onDelete = {},
+            onDeleteClick = {},
+            onDeleteConfirm = {},
+            onDeleteDismiss = {},
             onGroupSelected = {},
+            onNameChange = {},
+            onSurnameChange = {},
+            onPatronymicChange = {},
             onBglChange = {},
             onVeganChange = {},
             onErrorDismiss = {}

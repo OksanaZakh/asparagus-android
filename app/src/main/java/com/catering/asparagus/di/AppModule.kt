@@ -137,6 +137,15 @@ object AppModule {
     fun provideCreateEaterUseCase(repo: AsparagusRepository) = CreateEaterUseCase(repo)
 
     @Provides
+    fun provideUpdateEaterUseCase(repo: AsparagusRepository) = UpdateEaterUseCase(repo)
+
+    @Provides
+    fun provideDeleteEaterUseCase(repo: AsparagusRepository) = DeleteEaterUseCase(repo)
+
+    @Provides
+    fun provideUnregisterUseCase(repo: AsparagusRepository) = UnregisterUseCase(repo)
+
+    @Provides
     fun provideGetDishGroupsUseCase(repo: AsparagusRepository) = GetDishGroupsUseCase(repo)
 
     @Provides

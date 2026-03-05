@@ -55,8 +55,12 @@ class AsparagusRepositoryImpl(
         Result.success(response)
     }
 
-    override suspend fun logout(): Result<Unit> = safeApiCall {
-        apiService.logout()
+    override suspend fun logout(): Result<Unit> = withContext(ioDispatcher) {
+        try {
+            apiService.logout()
+        } catch (_: Exception) {
+            // Best effort: try to invalidate token on server; ignore errors
+        }
         sessionManager.clear()
         Result.success(Unit)
     }
@@ -146,6 +150,23 @@ class AsparagusRepositoryImpl(
         } else {
             Result.failure(IllegalStateException("Failed to create eater"))
         }
+    }
+
+    override suspend fun updateEater(id: Int, request: UpdateEaterRequest) = safeApiCall {
+        val response = apiService.updateEater(id, request)
+        if (response.success) Result.success(response)
+        else Result.failure(IllegalStateException("Failed to update eater"))
+    }
+
+    override suspend fun deleteEater(id: Int) = safeApiCall {
+        apiService.deleteEater(id)
+        Result.success(Unit)
+    }
+
+    override suspend fun unregister() = safeApiCall {
+        apiService.unregister()
+        sessionManager.clear()
+        Result.success(Unit)
     }
 
     override suspend fun getDishGroups() = safeApiCall {
