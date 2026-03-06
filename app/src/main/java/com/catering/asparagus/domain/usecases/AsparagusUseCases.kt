@@ -36,7 +36,7 @@ class GetEaterGroupsUseCase(private val repo: AsparagusRepository) {
 }
 
 class CreateEaterUseCase(private val repo: AsparagusRepository) {
-    suspend operator fun invoke(request: CreateEaterRequest) = repo.createEater(request)
+    suspend operator fun invoke(request: CreateEaterRequest, updateSession: Boolean = true) = repo.createEater(request, updateSession)
 }
 
 class UpdateEaterUseCase(private val repo: AsparagusRepository) {

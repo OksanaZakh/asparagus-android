@@ -81,7 +81,7 @@ class ChildOnboardingViewModel @Inject constructor(
         }
     }
 
-    fun createEater() {
+    fun createEater(updateSession: Boolean = true) {
         viewModelScope.launch {
             isSubmitting = true
             errorMessage = null
@@ -101,7 +101,7 @@ class ChildOnboardingViewModel @Inject constructor(
                 menuTypesId = menuTypeId
             )
 
-            createEaterUseCase(request)
+            createEaterUseCase(request, updateSession = updateSession)
                 .onSuccess {
                     showSuccessPrompt = true
                 }

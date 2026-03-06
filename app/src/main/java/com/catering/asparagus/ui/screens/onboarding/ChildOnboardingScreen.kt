@@ -78,7 +78,7 @@ fun ChildOnboardingScreen(
             onOptionalMenuTypeClick = viewModel::onOptionalMenuTypeClick,
             isSubmitting = viewModel.isSubmitting,
             errorMessage = viewModel.errorMessage?.asString(),
-            onCreateClick = { viewModel.createEater() },
+            onCreateClick = { viewModel.createEater(updateSession = (onBack == null)) },
             showSuccessPrompt = viewModel.showSuccessPrompt,
             onSuccessDismiss = { viewModel.showSuccessPrompt = false },
             onAddAnother = {
