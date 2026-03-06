@@ -8,6 +8,7 @@ import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.aead.AeadConfig
 import com.google.crypto.tink.integration.android.AndroidKeysetManager
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.*
 import java.util.Base64
@@ -29,6 +30,9 @@ class SessionManager(
             .keysetHandle
             .getPrimitive(Aead::class.java)
     }
+
+    /** In-memory token so the next request after login gets the token before DataStore flow emits. */
+    private val _tokenCache = MutableStateFlow<String?>(null)
 
     private object Keys {
         val TOKEN = stringPreferencesKey("auth_token")
@@ -53,9 +57,10 @@ class SessionManager(
         )
 
     suspend fun getToken(): String? {
+        _tokenCache.value?.let { return it }
         return context.dataStore.data.map { prefs ->
             prefs[Keys.TOKEN]?.decrypt()
-        }.firstOrNull()
+        }.firstOrNull()?.also { _tokenCache.value = it }
     }
 
     suspend fun updateSession(
@@ -64,6 +69,7 @@ class SessionManager(
         school: String? = null,
         onboarding: Boolean? = null
     ) {
+        if (token != null) _tokenCache.value = token
         context.dataStore.edit { prefs ->
             if (token != null) prefs[Keys.TOKEN] = token.encrypt()
             if (policy != null) prefs[Keys.POLICY] = policy.encrypt()
@@ -73,6 +79,7 @@ class SessionManager(
     }
 
     suspend fun clear() {
+        _tokenCache.value = null
         context.dataStore.edit { it.clear() }
     }
 

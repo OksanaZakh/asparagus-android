@@ -16,6 +16,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
 import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.auth.Auth
+import io.ktor.client.plugins.auth.providers.BearerAuthProvider
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
@@ -57,16 +58,22 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideAuthConfigHolder(): AuthConfigHolder = AuthConfigHolder()
+
+    @Provides
+    @Singleton
     fun provideHttpClient(
         json: Json,
         sessionManager: SessionManager,
-        scope: CoroutineScope
+        scope: CoroutineScope,
+        authConfigHolder: AuthConfigHolder
     ): HttpClient {
         return HttpClient(Android) {
             install(ContentNegotiation) {
                 json(json)
             }
             install(Auth) {
+                authConfigHolder.auth = this
                 bearer {
                     loadTokens {
                         sessionManager.getToken()?.let {
@@ -98,6 +105,18 @@ object AppModule {
 
     @Provides
     @Singleton
+    fun provideBearerTokenClearer(authConfigHolder: AuthConfigHolder): BearerTokenClearer =
+        object : BearerTokenClearer {
+            override fun clearBearerToken() {
+                authConfigHolder.auth?.providers
+                    ?.filterIsInstance<BearerAuthProvider>()
+                    ?.firstOrNull()
+                    ?.clearToken()
+            }
+        }
+
+    @Provides
+    @Singleton
     fun provideApiService(client: HttpClient): ApiService =
         ApiService(client, BuildConfig.BASE_URL)
 
@@ -106,8 +125,11 @@ object AppModule {
     fun provideAsparagusRepository(
         apiService: ApiService,
         sessionManager: SessionManager,
-        ioDispatcher: CoroutineDispatcher
-    ): AsparagusRepository = AsparagusRepositoryImpl(apiService, sessionManager, ioDispatcher)
+        ioDispatcher: CoroutineDispatcher,
+        bearerTokenClearer: BearerTokenClearer
+    ): AsparagusRepository = AsparagusRepositoryImpl(
+        apiService, sessionManager, ioDispatcher, bearerTokenClearer
+    )
 
     @Provides
     fun provideLoginUseCase(repo: AsparagusRepository) = LoginUseCase(repo)
@@ -165,4 +187,11 @@ object AppModule {
 
     @Provides
     fun provideGetTablewareUseCase(repo: AsparagusRepository) = GetTablewareUseCase(repo)
+}
+
+/**
+ * Holds the Auth plugin config so [BearerTokenClearer] can clear the Bearer provider's cache.
+ */
+class AuthConfigHolder {
+    var auth: Auth? = null
 }

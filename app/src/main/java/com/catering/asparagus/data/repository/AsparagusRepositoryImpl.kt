@@ -2,6 +2,7 @@ package com.catering.asparagus.data.repository
 
 import com.catering.asparagus.data.local.SessionManager
 import com.catering.asparagus.data.remote.ApiService
+import com.catering.asparagus.di.BearerTokenClearer
 import com.catering.asparagus.domain.models.*
 import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.repository.SessionState
@@ -12,7 +13,8 @@ import kotlinx.coroutines.withContext
 class AsparagusRepositoryImpl(
     private val apiService: ApiService,
     private val sessionManager: SessionManager,
-    private val ioDispatcher: CoroutineDispatcher
+    private val ioDispatcher: CoroutineDispatcher,
+    private val bearerTokenClearer: BearerTokenClearer
 ) : AsparagusRepository {
 
     // Now directly observing the persistent state
@@ -37,7 +39,8 @@ class AsparagusRepositoryImpl(
             // Temporarily save token AND role to make the next call authenticated
             // and to let NavGraph know we are a parent (so it can wait for onboarding check)
             sessionManager.updateSession(token = token, policy = role)
-            
+            bearerTokenClearer.clearBearerToken()
+
             needsOnboarding = try {
                 val eaters = apiService.getEatersList()
                 eaters.data.isEmpty()
@@ -52,6 +55,7 @@ class AsparagusRepositoryImpl(
             policy = role,
             onboarding = needsOnboarding
         )
+        bearerTokenClearer.clearBearerToken()
         Result.success(response)
     }
 
@@ -61,6 +65,7 @@ class AsparagusRepositoryImpl(
         } catch (_: Exception) {
             // Best effort: try to invalidate token on server; ignore errors
         }
+        bearerTokenClearer.clearBearerToken()
         sessionManager.clear()
         Result.success(Unit)
     }
