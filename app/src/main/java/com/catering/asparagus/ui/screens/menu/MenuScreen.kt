@@ -1,42 +1,34 @@
 package com.catering.asparagus.ui.screens.menu
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.catering.asparagus.domain.models.Eater
-import com.catering.asparagus.domain.models.MenuItem
-import com.catering.asparagus.domain.models.TablewareItem
-import com.catering.asparagus.ui.screens.home.CartEntry
-import com.catering.asparagus.ui.components.WelcomeCard
-import androidx.compose.ui.tooling.preview.Preview
-import com.catering.asparagus.ui.theme.AsparagusTheme
-import androidx.compose.ui.res.stringResource
 import com.catering.asparagus.R
-
+import com.catering.asparagus.domain.models.DishGroup
+import com.catering.asparagus.domain.models.Eater
+import com.catering.asparagus.ui.components.WelcomeCard
+import com.catering.asparagus.ui.screens.home.CartEntry
+import com.catering.asparagus.ui.theme.AsparagusTheme
 import java.time.LocalDate
-import java.time.format.TextStyle
 import java.util.Locale
 
 @Composable
@@ -54,10 +46,12 @@ fun MenuScreen(
     }
 
     if (showDetailed || viewModel.isAdmin) {
-        DetailedMenu(
-            title = if (viewModel.isAdmin) stringResource(R.string.menu_meal_selection) else stringResource(
-                R.string.menu_meal_selection
-            ) + " " + stringResource(R.string.menu_selection_for) + " ${selectedEater?.name.orEmpty()}",
+        val title = if (viewModel.isAdmin) stringResource(R.string.menu_meal_selection) else stringResource(
+            R.string.menu_meal_selection
+        ) + " " + stringResource(R.string.menu_selection_for) + " ${selectedEater?.name.orEmpty()}"
+
+        DetailedMenuContent(
+            title = title,
             viewModel = viewModel,
             onBack = { showDetailed = false },
             showBackButton = !viewModel.isAdmin,
@@ -67,10 +61,41 @@ fun MenuScreen(
         return
     }
 
+    MenuScreenContent(
+        padding = padding,
+        isLoading = viewModel.isLoading,
+        errorMessage = viewModel.errorMessage,
+        isParent = viewModel.isParent,
+        userName = viewModel.userName,
+        balance = viewModel.balance,
+        eaters = viewModel.eaters,
+        schoolName = viewModel.schoolName,
+        onAddChild = onAddChild,
+        onEaterClick = { eater ->
+            selectedEater = eater
+            viewModel.selectedEater = eater
+            showDetailed = true
+        }
+    )
+}
+
+@Composable
+fun MenuScreenContent(
+    padding: PaddingValues,
+    isLoading: Boolean,
+    errorMessage: String?,
+    isParent: Boolean,
+    userName: String,
+    balance: Double,
+    eaters: List<Eater>,
+    schoolName: String,
+    onAddChild: () -> Unit,
+    onEaterClick: (Eater) -> Unit
+) {
     Scaffold(
         modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
         floatingActionButton = {
-            if (viewModel.isParent) {
+            if (isParent) {
                 FloatingActionButton(
                     onClick = onAddChild,
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -92,34 +117,34 @@ fun MenuScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
-                if (viewModel.isLoading) {
+                if (isLoading) {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
             }
             item {
-                viewModel.errorMessage?.let {
+                errorMessage?.let {
                     Text(it, color = MaterialTheme.colorScheme.error)
                 }
             }
-            if (viewModel.isParent && viewModel.userName.isNotBlank()) {
+            if (isParent && userName.isNotBlank()) {
                 item {
                     WelcomeCard(
-                        userName = viewModel.userName,
-                        balance = viewModel.balance,
+                        userName = userName,
+                        balance = balance,
                         onTopUp = {}
                     )
                 }
             }
             item {
-                if (viewModel.isParent) {
+                if (isParent) {
                     Text(
                         stringResource(R.string.menu_children_title),
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
             }
-            if (viewModel.isParent) {
-                if (viewModel.eaters.isEmpty()) {
+            if (isParent) {
+                if (eaters.isEmpty()) {
                     item {
                         Text(
                             stringResource(R.string.menu_no_children),
@@ -127,117 +152,23 @@ fun MenuScreen(
                         )
                     }
                 } else {
-                    items(viewModel.eaters.size) { index ->
-                        val eater = viewModel.eaters[index]
+                    items(eaters.size) { index ->
+                        val eater = eaters[index]
                         EaterCard(
                             eater = eater,
-                            schoolName = viewModel.schoolName,
-                            onClick = {
-                                selectedEater = eater
-                                viewModel.selectedEater = eater
-                                showDetailed = true
-                            }
+                            schoolName = schoolName,
+                            onClick = { onEaterClick(eater) }
                         )
                     }
                 }
             }
-        }
-    }
-}
-
-
-@Composable
-private fun EaterCard(
-    eater: Eater,
-    schoolName: String,
-    onClick: () -> Unit
-) {
-    val isInactive = !eater.active
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .then(if (isInactive) Modifier.alpha(0.85f) else Modifier),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        shape = MaterialTheme.shapes.medium
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Avatar
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .background(
-                        if (isInactive) MaterialTheme.colorScheme.surfaceVariant
-                        else MaterialTheme.colorScheme.primary,
-                        CircleShape
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = eater.name.firstOrNull()?.toString()?.uppercase() ?: "",
-                    color = if (isInactive) MaterialTheme.colorScheme.onSurfaceVariant
-                    else MaterialTheme.colorScheme.onPrimary,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            // Info
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = eater.name,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    if (isInactive) {
-                        Text(
-                            text = "— ${stringResource(R.string.menu_eater_inactive)}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "${stringResource(R.string.menu_group_prefix)} ${eater.eaterGroupId}${if (schoolName.isNotBlank()) ", $schoolName" else ""}",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "${stringResource(R.string.menu_order_today_prefix)} ${stringResource(R.string.menu_order_today_none)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.width(8.dp))
-
-            // Chevron
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
-            )
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DetailedMenu(
+fun DetailedMenuContent(
     title: String,
     viewModel: MenuViewModel,
     onBack: () -> Unit,
@@ -562,323 +493,45 @@ private fun DetailedMenu(
     }
 }
 
-// --- Order summary bar (bottom) ---
+// --- Previews ---
 
+@Preview(showBackground = true)
 @Composable
-private fun OrderSummaryBar(
-    totalAmount: Double,
-    selectedItemsCount: Int,
-    canConfirm: Boolean,
-    onConfirm: () -> Unit,
-    onSkip: () -> Unit
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-        shadowElevation = 12.dp,
-        color = Color.White
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(20.dp)
-                .navigationBarsPadding(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Column {
-                Text(
-                    text = stringResource(R.string.menu_order_summary_selected, selectedItemsCount),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = "%.2f ${stringResource(R.string.menu_currency)}".format(totalAmount),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    onClick = onSkip,
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(stringResource(R.string.menu_next_button))
-                }
-                Button(
-                    onClick = onConfirm,
-                    enabled = canConfirm,
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
-                ) {
-                    Text(stringResource(R.string.menu_select_button))
-                }
-            }
-        }
-    }
-}
-
-// --- Tableware (packaging) card ---
-
-@Composable
-private fun TablewareCard(
-    tablewareItem: TablewareItem,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    val priceText = when {
-        tablewareItem.priceG > 0 -> "%.2f ${stringResource(R.string.menu_currency)}".format(
-            tablewareItem.priceG / 100
-        )
-
-        tablewareItem.priceT > 0 -> "%.2f ${stringResource(R.string.menu_currency)}".format(
-            tablewareItem.priceT / 100
-        )
-
-        else -> stringResource(R.string.menu_tableware_included)
-    }
-    val borderColor =
-        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-    val containerColor =
-        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.04f) else Color.White
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .border(
-                width = if (isSelected) 2.dp else 1.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(12.dp)
+fun MenuScreenContentParentPreview() {
+    AsparagusTheme {
+        MenuScreenContent(
+            padding = PaddingValues(0.dp),
+            isLoading = false,
+            errorMessage = null,
+            isParent = true,
+            userName = "Оксана",
+            balance = 250.50,
+            eaters = listOf(
+                Eater(1, "Anna", "Doe", "J", 3, 1, true),
+                Eater(2, "Ivan", "Doe", "J", 3, 1, false)
             ),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 2.dp else 0.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = tablewareItem.name.replaceFirstChar {
-                    if (it.isLowerCase()) it.titlecase(
-                        Locale.getDefault()
-                    ) else it.toString()
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = priceText,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                RadioButton(
-                    selected = isSelected,
-                    onClick = null
-                )
-            }
-        }
-    }
-}
-
-// --- Dish type section header ---
-
-@Composable
-private fun DishTypeSectionHeader(section: DishTypeSection) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = section.dishType.name,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurface
-        )
-        if (section.dishType.required == 1) {
-            Spacer(modifier = Modifier.width(6.dp))
-            Text(
-                text = "(${stringResource(R.string.menu_required)})",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-        if (section.items.size > 1) {
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = "— ${stringResource(R.string.menu_choose_one)}",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-    }
-}
-
-// --- Individual dish card ---
-
-@Composable
-private fun DishCard(
-    menuItem: MenuItem,
-    measureDisplay: String,
-    isSelectable: Boolean,
-    isSelected: Boolean,
-    isPricePerComplex: Boolean,
-    onClick: () -> Unit
-) {
-    val borderColor =
-        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-    val containerColor =
-        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.04f) else Color.White
-    val displayPrice = if (menuItem.priceG > 0) menuItem.priceG else menuItem.priceT
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(
-                if (isSelectable) Modifier
-                    .border(
-                        width = if (isSelected) 2.dp else 1.dp,
-                        color = borderColor,
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                    .clickable { onClick() }
-                else Modifier
-            ),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 2.dp else 0.dp)
-    ) {
-        Row(
-            modifier = Modifier.padding(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Box(modifier = Modifier.size(80.dp)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("\uD83C\uDF72", style = MaterialTheme.typography.headlineMedium)
-                }
-            }
-
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = menuItem.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                if (measureDisplay.isNotBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = measureDisplay,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                if (!menuItem.description.isNullOrBlank()) {
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        text = menuItem.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2
-                    )
-                }
-                if (!isPricePerComplex) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = "%.2f ${stringResource(R.string.menu_currency)}".format(displayPrice / 100),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                }
-            }
-
-            if (isSelectable) {
-                RadioButton(
-                    selected = isSelected,
-                    onClick = null
-                )
-            }
-        }
-    }
-}
-
-// --- Date chip ---
-
-@Composable
-private fun DateChip(
-    date: LocalDate,
-    isActive: Boolean,
-    isSelected: Boolean,
-    locale: Locale,
-    onClick: () -> Unit
-) {
-    val dayOfWeekText = remember(date, locale) {
-        date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
-            .replaceFirstChar { it.uppercase() }
-    }
-
-    val bgColor = when {
-        isSelected -> MaterialTheme.colorScheme.primary
-        isActive -> MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)
-        else -> Color.LightGray.copy(alpha = 0.3f)
-    }
-    val textColor = when {
-        isSelected -> MaterialTheme.colorScheme.onPrimary
-        isActive -> MaterialTheme.colorScheme.primary
-        else -> Color.Gray
-    }
-
-    Column(
-        modifier = Modifier
-            .width(64.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(bgColor)
-            .then(
-                if (isActive) Modifier.clickable { onClick() } else Modifier
-            )
-            .padding(vertical = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = dayOfWeekText,
-            style = MaterialTheme.typography.labelSmall,
-            color = textColor
-        )
-        Spacer(modifier = Modifier.height(2.dp))
-        Text(
-            text = date.dayOfMonth.toString(),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = textColor
+            schoolName = "Ліцей Ольгинський",
+            onAddChild = {},
+            onEaterClick = {}
         )
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-fun MenuScreenPreview() {
+fun MenuScreenContentAdminPreview() {
     AsparagusTheme {
-        Column(modifier = Modifier.padding(16.dp)) {
-            EaterCard(
-                eater = Eater(1, "Anna", "Doe", "J", 3, 1, true),
-                schoolName = "Ліцей Ольгинський",
-                onClick = {}
-            )
-        }
+        MenuScreenContent(
+            padding = PaddingValues(0.dp),
+            isLoading = false,
+            errorMessage = null,
+            isParent = false,
+            userName = "Admin",
+            balance = 0.0,
+            eaters = emptyList(),
+            schoolName = "Ліцей Ольгинський",
+            onAddChild = {},
+            onEaterClick = {}
+        )
     }
 }
