@@ -7,8 +7,10 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.RestaurantMenu
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.catering.asparagus.R
 import com.catering.asparagus.ui.screens.menu.MenuScreen
 import com.catering.asparagus.ui.screens.profile.ProfileScreen
 import com.catering.asparagus.ui.screens.splash.SessionViewModel
@@ -64,11 +66,11 @@ fun HomeScreen(
                                 tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                             ) 
                         },
-                        label = { 
+                        label = {
                             Text(
-                                text = tab.label,
+                                text = stringResource(tab.labelResId),
                                 color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                            ) 
+                            )
                         },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.primary,
@@ -104,11 +106,11 @@ fun HomeScreen(
     }
 }
 
-enum class HomeTab(val label: String) {
-    Menu("Меню"),
-    Management("Управління"),
-    Cart("Кошик"),
-    Profile("Профіль");
+enum class HomeTab(@androidx.annotation.StringRes val labelResId: Int) {
+    Menu(R.string.nav_menu),
+    Management(R.string.nav_management),
+    Cart(R.string.nav_cart),
+    Profile(R.string.nav_profile);
 
     @Composable
     fun icon(): ImageVector = when (this) {

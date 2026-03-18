@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.catering.asparagus.R
 import androidx.lifecycle.viewModelScope
 import com.catering.asparagus.domain.models.Eater
 import com.catering.asparagus.domain.models.EaterGroup
@@ -44,12 +45,12 @@ class ProfileViewModel @Inject constructor(
     val transactions: List<Transaction>
         get() = listOf(
             Transaction(
-                title = "Поповнення балансу",
+                titleResId = R.string.profile_balance_top_up,
                 date = LocalDateTime.of(2026, 1, 21, 14, 46),
                 amount = 500.0
             ),
             Transaction(
-                title = "Оплата замовлення",
+                titleResId = R.string.profile_order_payment,
                 date = LocalDateTime.of(2026, 1, 24, 14, 46),
                 amount = -120.0
             )
@@ -112,14 +113,7 @@ class ProfileViewModel @Inject constructor(
 }
 
 data class Transaction(
-    val title: String,
+    @androidx.annotation.StringRes val titleResId: Int,
     val date: LocalDateTime,
     val amount: Double
-) {
-    val amountText: String
-        get() {
-            val value = String.format("%.2f", kotlin.math.abs(amount))
-            val sign = if (amount >= 0) "+" else "-"
-            return "$sign$value грн"
-        }
-}
+)

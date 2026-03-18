@@ -1,5 +1,6 @@
 package com.catering.asparagus.ui.screens.profile
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -7,6 +8,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
+import com.catering.asparagus.R
 import com.catering.asparagus.domain.models.EaterGroup
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.domain.models.UpdateEaterRequest
@@ -16,14 +18,15 @@ import com.catering.asparagus.domain.usecases.GetEatersListUseCase
 import com.catering.asparagus.domain.usecases.GetMenuTypesUseCase
 import com.catering.asparagus.domain.usecases.UpdateEaterUseCase
 import com.catering.asparagus.ui.navigation.EditChild
+import com.catering.asparagus.ui.util.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-private const val DEFAULT_MENU_TYPE_NAME = "Основне"
-
 @HiltViewModel
 class EditChildViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val getEatersListUseCase: GetEatersListUseCase,
     private val getEaterGroupsUseCase: GetEaterGroupsUseCase,
     private val getMenuTypesUseCase: GetMenuTypesUseCase,
@@ -34,29 +37,32 @@ class EditChildViewModel @Inject constructor(
 
     private val childId: Int = savedStateHandle.toRoute<EditChild>().childId
 
+    private val defaultMenuTypeName: String
+        get() = context.getString(R.string.edit_child_default_menu_type_name)
+
     var name by mutableStateOf("")
     var surname by mutableStateOf("")
     var patronymic by mutableStateOf("")
     var selectedGroupId by mutableStateOf<Int?>(null)
-    /** Selected optional menu type id; null = use default (Основне). */
+
     var selectedMenuTypeId by mutableStateOf<Int?>(null)
 
     var groups by mutableStateOf<List<EaterGroup>>(emptyList())
     var menuTypes by mutableStateOf<List<MenuType>>(emptyList())
     val optionalMenuTypes: List<MenuType>
-        get() = menuTypes.filter { it.name != DEFAULT_MENU_TYPE_NAME }
+        get() = menuTypes.filter { it.name != defaultMenuTypeName }
     val defaultMenuTypeId: Int?
-        get() = menuTypes.find { it.name == DEFAULT_MENU_TYPE_NAME }?.id
+        get() = menuTypes.find { it.name == defaultMenuTypeName }?.id
     var isLoading by mutableStateOf(false)
     var isSubmitting by mutableStateOf(false)
     var isDeleting by mutableStateOf(false)
-    var errorMessage by mutableStateOf<String?>(null)
+    var errorMessage by mutableStateOf<UiText?>(null)
 
     // Validation states
-    var nameError by mutableStateOf<String?>(null)
-    var surnameError by mutableStateOf<String?>(null)
-    var patronymicError by mutableStateOf<String?>(null)
-    var groupError by mutableStateOf<String?>(null)
+    var nameError by mutableStateOf<UiText?>(null)
+    var surnameError by mutableStateOf<UiText?>(null)
+    var patronymicError by mutableStateOf<UiText?>(null)
+    var groupError by mutableStateOf<UiText?>(null)
 
     init {
         loadData()
@@ -72,7 +78,7 @@ class EditChildViewModel @Inject constructor(
                     groups = response.data.filter { it.staff == 0 }
                 }
                 .onFailure {
-                    errorMessage = "Не вдалося завантажити групи"
+                    errorMessage = UiText.StringResource(R.string.edit_child_error_load_groups)
                 }
 
             getMenuTypesUseCase()
@@ -85,16 +91,16 @@ class EditChildViewModel @Inject constructor(
                     if (eater != null) {
                         name = eater.name
                         surname = eater.surname
-                        patronymic = eater.patronymic.orEmpty()
+                        patronymic = eater.patronymic
                         selectedGroupId = eater.eaterGroupId
-                        val defaultId = menuTypes.find { it.name == DEFAULT_MENU_TYPE_NAME }?.id
+                        val defaultId = menuTypes.find { it.name == defaultMenuTypeName }?.id
                         selectedMenuTypeId = if (eater.menuTypesId == defaultId) null else eater.menuTypesId
                     } else {
-                        errorMessage = "Дитину не знайдено"
+                        errorMessage = UiText.StringResource(R.string.edit_child_error_child_not_found)
                     }
                 }
                 .onFailure {
-                    errorMessage = "Не вдалося завантажити дані дитини"
+                    errorMessage = UiText.StringResource(R.string.edit_child_error_load_data)
                 }
 
             isLoading = false
@@ -121,7 +127,10 @@ class EditChildViewModel @Inject constructor(
             )
             updateEaterUseCase(childId, request)
                 .onSuccess { onSuccess() }
-                .onFailure { errorMessage = it.message ?: "Не вдалося зберегти зміни" }
+                .onFailure {
+                    errorMessage = it.message?.let { UiText.DynamicString(it) }
+                        ?: UiText.StringResource(R.string.edit_child_error_save_failed)
+                }
             isSubmitting = false
         }
     }
@@ -132,17 +141,20 @@ class EditChildViewModel @Inject constructor(
             errorMessage = null
             deleteEaterUseCase(childId)
                 .onSuccess { onSuccess() }
-                .onFailure { errorMessage = it.message ?: "Не вдалося видалити дитину" }
+                .onFailure {
+                    errorMessage = it.message?.let { UiText.DynamicString(it) }
+                        ?: UiText.StringResource(R.string.edit_child_error_delete_failed)
+                }
             isDeleting = false
         }
     }
 
     fun validateName() {
-        nameError = if (name.isBlank()) "Будь ласка, введіть ім'я" else null
+        nameError = if (name.isBlank()) UiText.StringResource(R.string.edit_child_enter_name_error) else null
     }
 
     fun validateSurname() {
-        surnameError = if (surname.isBlank()) "Будь ласка, введіть прізвище" else null
+        surnameError = if (surname.isBlank()) UiText.StringResource(R.string.edit_child_enter_surname_error) else null
     }
 
     fun validatePatronymic() {
@@ -150,7 +162,7 @@ class EditChildViewModel @Inject constructor(
     }
 
     fun validateGroup() {
-        groupError = if (selectedGroupId == null) "Будь ласка, оберіть групу" else null
+        groupError = if (selectedGroupId == null) UiText.StringResource(R.string.edit_child_select_group_error) else null
     }
 
     fun validateAll(): Boolean {

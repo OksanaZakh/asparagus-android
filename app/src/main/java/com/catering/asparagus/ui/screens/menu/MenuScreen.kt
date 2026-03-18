@@ -13,13 +13,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.outlined.Circle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -153,11 +152,13 @@ private fun EaterCard(
     schoolName: String,
     onClick: () -> Unit
 ) {
+    val isInactive = !eater.active
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() },
-        colors = CardDefaults.cardColors(containerColor = androidx.compose.ui.graphics.Color.White),
+            .clickable { onClick() }
+            .then(if (isInactive) Modifier.alpha(0.85f) else Modifier),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
         shape = MaterialTheme.shapes.medium
     ) {
@@ -171,12 +172,17 @@ private fun EaterCard(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape),
+                    .background(
+                        if (isInactive) MaterialTheme.colorScheme.surfaceVariant
+                        else MaterialTheme.colorScheme.primary,
+                        CircleShape
+                    ),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = eater.name.firstOrNull()?.toString()?.uppercase() ?: "",
-                    color = MaterialTheme.colorScheme.onPrimary,
+                    color = if (isInactive) MaterialTheme.colorScheme.onSurfaceVariant
+                    else MaterialTheme.colorScheme.onPrimary,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -186,11 +192,23 @@ private fun EaterCard(
 
             // Info
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = eater.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = eater.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    if (isInactive) {
+                        Text(
+                            text = "— ${stringResource(R.string.menu_eater_inactive)}",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = "${stringResource(R.string.menu_group_prefix)} ${eater.eaterGroupId}${if (schoolName.isNotBlank()) ", $schoolName" else ""}",
@@ -257,15 +275,20 @@ private fun DetailedMenu(
         }
     }
 
-    // Reload menu items when user changes date, tab, or eater
+    // Load menu once: parent by eater, admin in loadAll()
+    val selectedEater = viewModel.selectedEater
+    LaunchedEffect(selectedEater) {
+        if (viewModel.isParent && selectedEater != null) {
+            viewModel.loadMenuParents(selectedEater.id)
+        }
+    }
+
+    // When date or meal tab changes: refresh from cached menu data (no extra request)
     val selectedDate = viewModel.selectedDate
     val selectedDishGroup = viewModel.selectedDishGroup
-    val selectedEater = viewModel.selectedEater
-    val userProfile = viewModel.userProfile
-
-    LaunchedEffect(selectedDate, selectedDishGroup, selectedEater) {
-        if (selectedDate != null && selectedDishGroup != null && selectedEater != null) {
-            viewModel.loadMenuItems()
+    LaunchedEffect(selectedDate, selectedDishGroup) {
+        if (viewModel.parentsMenuData != null) {
+            viewModel.refreshCurrentSelection()
         }
     }
 
@@ -288,6 +311,8 @@ private fun DetailedMenu(
     val canConfirm = remember(viewModel.menuSections) {
         viewModel.menuSections.all { it.selectedItemId != null }
     }
+
+    val isEaterInactive = viewModel.selectedEater?.active == false
 
     fun addCurrentToCartAndGoNext() {
         val date = viewModel.selectedDate ?: return
@@ -342,7 +367,7 @@ private fun DetailedMenu(
             )
         },
         bottomBar = {
-            if (viewModel.menuSections.isNotEmpty()) {
+            if (viewModel.menuSections.isNotEmpty() && !isEaterInactive) {
                 Box(modifier = Modifier.padding(bottom = bottomPadding / 2)) {
                     OrderSummaryBar(
                         totalAmount = totalSumUah,
@@ -361,6 +386,20 @@ private fun DetailedMenu(
                 .fillMaxSize()
                 .padding(innerPadding)
         ) {
+            if (isEaterInactive) {
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.errorContainer,
+                    shadowElevation = 0.dp
+                ) {
+                    Text(
+                        text = stringResource(R.string.menu_ordering_disabled_inactive),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.padding(16.dp)
+                    )
+                }
+            }
             // --- Horizontal date selector ---
             if (displayDates.isNotEmpty()) {
                 Row(
@@ -477,11 +516,13 @@ private fun DetailedMenu(
                                 items = section.items,
                                 key = { "dish_${it.id}" }
                             ) { menuItem ->
-                                val isSelectable = section.items.size > 1
+                                val isSelectable = section.items.size > 1 && !isEaterInactive
                                 val isSelected = section.selectedItemId == menuItem.id
+                                val measureDisplay = menuItem.weight?.takeIf { it.isNotBlank() }
+                                    ?: "${menuItem.cnt} ${viewModel.getMeasureName(menuItem.measuresId)}".trim()
                                 DishCard(
                                     menuItem = menuItem,
-                                    measureName = viewModel.getMeasureName(menuItem.measuresId),
+                                    measureDisplay = measureDisplay,
                                     isSelectable = isSelectable,
                                     isSelected = isSelected,
                                     isPricePerComplex = viewModel.isPricePerComplex,
@@ -510,7 +551,7 @@ private fun DetailedMenu(
                                 TablewareCard(
                                     tablewareItem = tablewareItem,
                                     isSelected = tablewareItem.id in viewModel.selectedTablewareIds,
-                                    onClick = { viewModel.toggleTableware(tablewareItem.id) }
+                                    onClick = { if (!isEaterInactive) viewModel.toggleTableware(tablewareItem.id) }
                                 )
                             }
                         }
@@ -683,7 +724,7 @@ private fun DishTypeSectionHeader(section: DishTypeSection) {
 @Composable
 private fun DishCard(
     menuItem: MenuItem,
-    measureName: String,
+    measureDisplay: String,
     isSelectable: Boolean,
     isSelected: Boolean,
     isPricePerComplex: Boolean,
@@ -737,12 +778,14 @@ private fun DishCard(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "${menuItem.cnt} $measureName",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                if (measureDisplay.isNotBlank()) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = measureDisplay,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
                 if (!menuItem.description.isNullOrBlank()) {
                     Spacer(modifier = Modifier.height(4.dp))
@@ -832,7 +875,7 @@ fun MenuScreenPreview() {
     AsparagusTheme {
         Column(modifier = Modifier.padding(16.dp)) {
             EaterCard(
-                eater = Eater(1, "Anna", "Doe", "J", 1, 1, 3),
+                eater = Eater(1, "Anna", "Doe", "J", 3, 1, true),
                 schoolName = "Ліцей Ольгинський",
                 onClick = {}
             )

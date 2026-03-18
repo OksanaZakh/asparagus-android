@@ -45,7 +45,7 @@ fun ChildOnboardingScreen(
                     title = { Text("") },
                     navigationIcon = {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Назад")
+                            Icon(Icons.Default.ArrowBack, contentDescription = stringResource(R.string.common_back))
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(

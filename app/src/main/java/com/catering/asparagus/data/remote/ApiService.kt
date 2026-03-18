@@ -1,22 +1,27 @@
 package com.catering.asparagus.data.remote
 
+import android.content.Context
+import com.catering.asparagus.R
 import com.catering.asparagus.domain.models.*
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.*
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 
 class ApiService(
     private val client: HttpClient,
-    private val baseUrl: String
+    private val baseUrl: String,
+    private val context: Context
 ) {
     private val authBaseUrl = "$baseUrl/auth"
     private val schoolBaseUrl = "$baseUrl/school"
     private val eatersBaseUrl = "$baseUrl/eaters"
     private val dishBaseUrl = "$baseUrl/dish"
     private val menuBaseUrl = "$baseUrl/menu"
+    private val menuV2BaseUrl = baseUrl.replace("/v1", "/v2") + "/menu"
     private val tablewareBaseUrl = "$baseUrl/tableware"
 
     suspend fun register(request: RegisterRequest): AuthResponse =
@@ -55,7 +60,10 @@ class ApiService(
     }
 
     suspend fun unregister() {
-        post<Unit>("$authBaseUrl/unregister", null)
+        val response = client.post("$authBaseUrl/unregister") {
+            header(HttpHeaders.Accept, "application/json")
+        }
+        return handleResponse(response)
     }
 
     suspend fun getDishGroups(): DishGroupsResponse =
@@ -76,6 +84,13 @@ class ApiService(
     suspend fun getMenuItems(date: String, menuTypeId: Int, ageGroupId: Int, eatingId: Int): MenuItemsResponse =
         get("$menuBaseUrl/$date/$menuTypeId/$ageGroupId/$eatingId")
 
+    suspend fun getMenuParents(eaterId: Int): MenuParentsResponse =
+        get("$menuV2BaseUrl/parents/$eaterId")
+
+    /** Single request for admin menu (same structure as parents). */
+    suspend fun getMenuAdmin(): MenuParentsResponse =
+        get("$menuV2BaseUrl/admin")
+
     suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int): TablewareResponse =
         get("$tablewareBaseUrl/$date/$menuTypeId/$eatingId")
 
@@ -84,12 +99,17 @@ class ApiService(
         return handleResponse(response)
     }
 
-    private suspend inline fun <reified T> post(url: String, body: Any?): T {
+    private suspend inline fun <reified T> post(
+        url: String,
+        body: Any?,
+        crossinline builder: HttpRequestBuilder.() -> Unit = {}
+    ): T {
         val response = client.post(url) {
             contentType(ContentType.Application.Json)
             if (body != null) {
                 setBody(body)
             }
+            builder()
         }
         return handleResponse(response)
     }
@@ -103,7 +123,7 @@ class ApiService(
             return response.body()
         }
         val error = runCatching { response.body<ErrorResponse>() }.getOrNull()
-        val message = error?.error?.message ?: error?.message ?: "Server error: ${response.status.value}"
+        val message = error?.error?.message ?: error?.message ?: context.getString(R.string.error_server, response.status.value)
         throw ApiException(response.status, message, error)
     }
 }

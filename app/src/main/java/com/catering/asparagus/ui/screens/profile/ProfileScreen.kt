@@ -328,7 +328,7 @@ private fun TransactionsCard(transactions: List<Transaction>) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        "250.00 грн",
+                        stringResource(R.string.profile_balance_format, 250.0, stringResource(R.string.menu_currency)),
                         style = MaterialTheme.typography.headlineMedium,
                         color = GreenPrimary,
                         fontWeight = FontWeight.Bold
@@ -353,12 +353,18 @@ private fun TransactionsCard(transactions: List<Transaction>) {
             Spacer(modifier = Modifier.height(16.dp))
             
             transactions.forEachIndexed { index, tx ->
+                val amountStr = stringResource(
+                    R.string.profile_transaction_amount,
+                    if (tx.amount >= 0) "+" else "-",
+                    kotlin.math.abs(tx.amount),
+                    stringResource(R.string.menu_currency)
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column {
-                        Text(tx.title, style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(tx.titleResId), style = MaterialTheme.typography.bodyLarge)
                         Text(
                             tx.date.format(formatter),
                             style = MaterialTheme.typography.bodySmall,
@@ -366,7 +372,7 @@ private fun TransactionsCard(transactions: List<Transaction>) {
                         )
                     }
                     Text(
-                        tx.amountText,
+                        amountStr,
                         style = MaterialTheme.typography.bodyLarge,
                         color = if (tx.amount > 0) GreenPrimary else MaterialTheme.colorScheme.error,
                         fontWeight = FontWeight.Bold
@@ -412,7 +418,7 @@ private fun EatersCard(
                     fontWeight = FontWeight.Bold
                 )
                 IconButton(onClick = onAddChild) {
-                    Icon(Icons.Default.Add, contentDescription = "Add")
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.profile_add_child_content_description))
                 }
             }
             
@@ -440,7 +446,19 @@ private fun EatersCard(
                     Spacer(modifier = Modifier.width(12.dp))
                     
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(eater.name, style = MaterialTheme.typography.bodyLarge)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(eater.name, style = MaterialTheme.typography.bodyLarge)
+                            if (!eater.active) {
+                                Text(
+                                    stringResource(R.string.menu_eater_inactive),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
                         Text(
                             groupNameProvider(eater.eaterGroupId),
                             style = MaterialTheme.typography.bodySmall,

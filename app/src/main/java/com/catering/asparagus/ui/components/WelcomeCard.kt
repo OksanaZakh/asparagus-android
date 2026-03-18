@@ -9,7 +9,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.catering.asparagus.R
 import com.catering.asparagus.ui.theme.GreenDark
 import com.catering.asparagus.ui.theme.GreenMid
 
@@ -28,13 +30,13 @@ fun WelcomeCard(
     ) {
         Column {
             Text(
-                text = "Вітаю, $userName",
+                text = stringResource(R.string.welcome_greeting, userName),
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = "Баланс: ${String.format("%.2f", balance)} грн",
+                text = stringResource(R.string.welcome_balance, balance),
                 color = Color.White,
                 style = MaterialTheme.typography.bodyMedium
             )
@@ -43,7 +45,7 @@ fun WelcomeCard(
             onClick = onTopUp,
             colors = ButtonDefaults.buttonColors(containerColor = GreenDark)
         ) {
-            Text("Поповнити", color = Color.White)
+            Text(stringResource(R.string.menu_top_up), color = Color.White)
         }
     }
 }

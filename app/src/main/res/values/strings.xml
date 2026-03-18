@@ -12,6 +12,15 @@
     <string name="common_edit">Редагувати</string>
     <string name="edit_child_delete_confirm_title">Видалити дитину?</string>
     <string name="edit_child_delete_confirm_message">Цю дію не можна скасувати.</string>
+    <string name="edit_child_error_load_groups">Не вдалося завантажити групи</string>
+    <string name="edit_child_error_child_not_found">Дитину не знайдено</string>
+    <string name="edit_child_error_load_data">Не вдалося завантажити дані дитини</string>
+    <string name="edit_child_error_save_failed">Не вдалося зберегти зміни</string>
+    <string name="edit_child_error_delete_failed">Не вдалося видалити дитину</string>
+    <string name="edit_child_enter_name_error">Будь ласка, введіть ім\'я</string>
+    <string name="edit_child_enter_surname_error">Будь ласка, введіть прізвище</string>
+    <string name="edit_child_select_group_error">Будь ласка, оберіть групу</string>
+    <string name="edit_child_default_menu_type_name">Основне</string>
     <string name="common_loading">Завантаження...</string>
     <string name="common_error">Помилка</string>
     <string name="common_unknown_error">Невідома помилка</string>
@@ -135,6 +144,8 @@
     <string name="menu_next_button">Далі</string>
     <string name="menu_packaging_label">пакування</string>
     <string name="menu_tableware_included">Входить у вартість</string>
+    <string name="menu_eater_inactive">Не активний</string>
+    <string name="menu_ordering_disabled_inactive">Замовлення неможливе — їдок не активний</string>
     <string name="management_coming_soon">Управління (скоро)</string>
     <string name="cart_coming_soon">Кошик (скоро)</string>
     <string name="cart_empty">Кошик порожній. Оберіть страви в меню.</string>
@@ -153,6 +164,8 @@
     <string name="profile_transactions_title">Історія транзакцій</string>
     <string name="profile_balance_top_up">Поповнення балансу</string>
     <string name="profile_order_payment">Оплата замовлення</string>
+    <string name="profile_transaction_amount">%1$s%2$.2f %3$s</string>
+    <string name="profile_balance_format">%1$.2f %2$s</string>
     <string name="profile_who_is_eating">Хто харчується</string>
     <string name="profile_current_balance">Поточний баланс</string>
     <string name="profile_menu_title">Меню</string>
@@ -177,4 +190,24 @@
     <string name="auth_error_invalid_credentials">Пароль чи пошта введені невірно. Спробуйте ще!</string>
     <string name="auth_info">Інформація</string>
     <string name="auth_feature_later">Функція відновлення пароля буде реалізована пізніше</string>
+
+    <!-- Welcome / Home -->
+    <string name="welcome_greeting">Вітаю, %1$s</string>
+    <string name="welcome_balance">Баланс: %1$.2f грн</string>
+
+    <!-- Messages (sample / list) -->
+    <string name="messages_sample_new_menu_title">Нове меню</string>
+    <string name="messages_sample_new_menu_desc">Доступне нове меню на наступний тиждень. Будь ласка, ознайомтесь та зробіть замовлення.</string>
+    <string name="messages_sample_payment_title">Необхідно здійснити оплату</string>
+    <string name="messages_sample_payment_desc">Ваш баланс низький. Будь ласка, поповніть рахунок для продовження замовлень.</string>
+    <string name="messages_sample_welcome_title">Підтвердження реєстрації</string>
+    <string name="messages_sample_welcome_desc">Вітаємо у нашому сервісі!</string>
+
+    <!-- Profile add child button (a11y) -->
+    <string name="profile_add_child_content_description">Додати дитину</string>
+
+    <!-- Fallback / errors (data layer) -->
+    <string name="error_unknown_dish_type">Невідомий тип страви</string>
+    <string name="error_unknown_dish_type_id">Невідомий тип страви (%1$d)</string>
+    <string name="error_server">Помилка сервера: %1$d</string>
 </resources>

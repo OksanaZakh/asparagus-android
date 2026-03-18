@@ -109,10 +109,10 @@ data class Eater(
     val id: Int,
     val name: String,
     val surname: String,
-    val patronymic: String? = null,
+    val patronymic: String = "",
+    @SerialName("eatergroup_id") val eaterGroupId: Int,
     @SerialName("menu_types_id") val menuTypesId: Int,
-    @SerialName("user_id") val userId: Int,
-    @SerialName("eatergroup_id") val eaterGroupId: Int
+    val active: Boolean = true
 )
 
 @Serializable
@@ -235,7 +235,9 @@ data class MenuItem(
     @SerialName("price_g") val priceG: Double = 0.0,
     /** Price (e.g. in kopiykas or UAH). If non-zero: price per dish group; meal price = sum of selected groups. */
     @SerialName("price_t") val priceT: Double = 0.0,
-    @SerialName("img_url") val imgUrl: String? = null
+    @SerialName("img_url") val imgUrl: String? = null,
+    /** Optional weight string from API v2 (e.g. "100 г"). When set, UI can show this instead of cnt + measure. */
+    val weight: String? = null
 )
 
 // --- Tableware (packaging / serving for a specific date/eater/eating) ---
@@ -252,4 +254,99 @@ data class TablewareItem(
     val name: String,
     @SerialName("price_g") val priceG: Double = 0.0,
     @SerialName("price_t") val priceT: Double = 0.0
+)
+
+
+@Serializable
+data class MenuParentsResponse(
+    val success: Boolean,
+    val data: MenuParentsData
+)
+
+@Serializable
+data class MenuParentsData(
+    val eater: MenuParentsEater,
+    @SerialName("age_groups") val ageGroups: List<MenuParentsAgeGroup> = emptyList(),
+    @SerialName("menu_types") val menuTypes: List<MenuParentsMenuType> = emptyList(),
+    @SerialName("dish_groups") val dishGroups: List<MenuParentsDishGroup> = emptyList(),
+    @SerialName("dish_types") val dishTypes: List<MenuParentsDishType> = emptyList(),
+    val measures: List<MenuParentsMeasure> = emptyList(),
+    val days: List<MenuDay>
+)
+
+@Serializable
+data class MenuParentsEater(
+    val id: Int,
+    val name: String,
+    val surname: String = "",
+    val patronymic: String = "",
+    @SerialName("age_group_id") val ageGroupId: Int,
+    @SerialName("menu_type_id") val menuTypeId: Int,
+    @SerialName("school_name") val schoolName: String = "",
+    @SerialName("eater_group_id") val eaterGroupId: Int = 0,
+    @SerialName("eater_group_name") val eaterGroupName: String = ""
+)
+
+@Serializable
+data class MenuParentsAgeGroup(
+    val id: Int,
+    val name: String,
+    val staff: Int = 0
+)
+
+@Serializable
+data class MenuParentsMenuType(
+    val id: Int,
+    val name: String
+)
+
+@Serializable
+data class MenuParentsDishGroup(
+    val id: Int,
+    val name: String
+)
+
+@Serializable
+data class MenuParentsDishType(
+    val id: Int,
+    val name: String,
+    val required: Int = 0
+)
+
+@Serializable
+data class MenuParentsMeasure(
+    val id: Int,
+    val name: String
+)
+
+@Serializable
+data class MenuDay(
+    val date: String,
+    val eatings: List<MenuDayEating> = emptyList()
+)
+
+@Serializable
+data class MenuDayEating(
+    @SerialName("eating_id") val eatingId: Int,
+    val price: Int,
+    val deadline: String? = null,
+    @SerialName("dish_types") val dishTypes: List<MenuDayDishType> = emptyList()
+)
+
+@Serializable
+data class MenuDayDishType(
+    @SerialName("dish_type_id") val dishTypeId: Int,
+    val items: List<MenuDayItem> = emptyList(),
+    val price: Int = 0
+)
+
+@Serializable
+data class MenuDayItem(
+    val id: Int,
+    val name: String,
+    val description: String = "",
+    val count: Int = 0,
+    @SerialName("measure_id") val measureId: Int = 0,
+    @SerialName("img_url") val imgUrl: String? = null,
+    val ordered: Boolean = false
 )

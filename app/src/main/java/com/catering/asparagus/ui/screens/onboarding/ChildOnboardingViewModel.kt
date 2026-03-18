@@ -13,18 +13,22 @@ import com.catering.asparagus.domain.usecases.CreateEaterUseCase
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetMenuTypesUseCase
 import com.catering.asparagus.ui.util.UiText
+import android.content.Context
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-private const val DEFAULT_MENU_TYPE_NAME = "Основне"
-
 @HiltViewModel
 class ChildOnboardingViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val getEaterGroupsUseCase: GetEaterGroupsUseCase,
     private val getMenuTypesUseCase: GetMenuTypesUseCase,
     private val createEaterUseCase: CreateEaterUseCase
 ) : ViewModel() {
+
+    private val defaultMenuTypeName: String
+        get() = context.getString(R.string.edit_child_default_menu_type_name)
 
     var name by mutableStateOf("")
     var surname by mutableStateOf("")
@@ -36,12 +40,12 @@ class ChildOnboardingViewModel @Inject constructor(
     var groups by mutableStateOf<List<EaterGroup>>(emptyList())
     /** All menu types from API. */
     var menuTypes by mutableStateOf<List<MenuType>>(emptyList())
-    /** Menu types to show as checkboxes (all except "Основне"). */
+    /** Menu types to show as checkboxes (all except default). */
     val optionalMenuTypes: List<MenuType>
-        get() = menuTypes.filter { it.name != DEFAULT_MENU_TYPE_NAME }
-    /** Id of "Основне" type; used when no optional type is selected. */
+        get() = menuTypes.filter { it.name != defaultMenuTypeName }
+    /** Id of default type; used when no optional type is selected. */
     val defaultMenuTypeId: Int?
-        get() = menuTypes.find { it.name == DEFAULT_MENU_TYPE_NAME }?.id
+        get() = menuTypes.find { it.name == defaultMenuTypeName }?.id
     var isLoading by mutableStateOf(false)
     var isSubmitting by mutableStateOf(false)
     var errorMessage by mutableStateOf<UiText?>(null)

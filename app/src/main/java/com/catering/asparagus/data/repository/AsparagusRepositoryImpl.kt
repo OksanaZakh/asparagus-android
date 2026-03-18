@@ -170,8 +170,13 @@ class AsparagusRepositoryImpl(
         Result.success(Unit)
     }
 
-    override suspend fun unregister() = safeApiCall {
-        apiService.unregister()
+    override suspend fun unregister() = withContext(ioDispatcher) {
+        try {
+            apiService.unregister()
+        } catch (_: Exception) {
+            // Best effort: try to invalidate on server; proceed with local clear
+        }
+        bearerTokenClearer.clearBearerToken()
         sessionManager.clear()
         Result.success(Unit)
     }
@@ -204,6 +209,16 @@ class AsparagusRepositoryImpl(
     override suspend fun getMenuItems(date: String, menuTypeId: Int, ageGroupId: Int, eatingId: Int) = safeApiCall {
         val response = apiService.getMenuItems(date, menuTypeId, ageGroupId, eatingId)
         if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get menu items"))
+    }
+
+    override suspend fun getMenuParents(eaterId: Int) = safeApiCall {
+        val response = apiService.getMenuParents(eaterId)
+        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get menu parents"))
+    }
+
+    override suspend fun getMenuAdmin() = safeApiCall {
+        val response = apiService.getMenuAdmin()
+        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get admin menu"))
     }
 
     override suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int) = safeApiCall {

@@ -33,21 +33,21 @@ fun MessagesScreen(
 ) {
     val messages = listOf(
         MessageItem(
-            title = "Нове меню",
+            title = stringResource(R.string.messages_sample_new_menu_title),
             date = "26.01.2026",
-            description = "Доступне нове меню на наступний тиждень. Будь ласка, ознайомтесь та зробіть замовлення.",
+            description = stringResource(R.string.messages_sample_new_menu_desc),
             isUnread = true
         ),
         MessageItem(
-            title = "Необхідно здійснити оплату",
+            title = stringResource(R.string.messages_sample_payment_title),
             date = "25.01.2026",
-            description = "Ваш баланс низький. Будь ласка, поповніть рахунок для продовження замовлень.",
+            description = stringResource(R.string.messages_sample_payment_desc),
             isUnread = true
         ),
         MessageItem(
-            title = "Підтвердження реєстрації",
+            title = stringResource(R.string.messages_sample_welcome_title),
             date = "20.01.2026",
-            description = "Вітаємо у нашому сервісі!",
+            description = stringResource(R.string.messages_sample_welcome_desc),
             isUnread = false
         )
     )

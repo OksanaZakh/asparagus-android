@@ -117,8 +117,10 @@ object AppModule {
 
     @Provides
     @Singleton
-    fun provideApiService(client: HttpClient): ApiService =
-        ApiService(client, BuildConfig.BASE_URL)
+    fun provideApiService(
+        @ApplicationContext context: Context,
+        client: HttpClient
+    ): ApiService = ApiService(client, BuildConfig.BASE_URL, context)
 
     @Provides
     @Singleton
@@ -184,6 +186,12 @@ object AppModule {
 
     @Provides
     fun provideGetMenuItemsUseCase(repo: AsparagusRepository) = GetMenuItemsUseCase(repo)
+
+    @Provides
+    fun provideGetMenuParentsUseCase(repo: AsparagusRepository) = GetMenuParentsUseCase(repo)
+
+    @Provides
+    fun provideGetMenuAdminUseCase(repo: AsparagusRepository) = GetMenuAdminUseCase(repo)
 
     @Provides
     fun provideGetTablewareUseCase(repo: AsparagusRepository) = GetTablewareUseCase(repo)

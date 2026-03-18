@@ -1,31 +1,32 @@
 package com.catering.asparagus.ui.screens.menu
 
+import android.content.Context
 import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.catering.asparagus.R
 import com.catering.asparagus.domain.models.DishGroup
 import com.catering.asparagus.domain.models.DishMeasure
 import com.catering.asparagus.domain.models.DishType
 import com.catering.asparagus.domain.models.Eater
 import com.catering.asparagus.domain.models.MenuItem
+import com.catering.asparagus.domain.models.MenuDayItem
+import com.catering.asparagus.domain.models.MenuParentsData
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.domain.models.TablewareItem
 import com.catering.asparagus.domain.models.UserProfile
 import com.catering.asparagus.domain.repository.AsparagusRepository
-import com.catering.asparagus.domain.usecases.GetDishGroupsUseCase
-import com.catering.asparagus.domain.usecases.GetDishMeasuresUseCase
-import com.catering.asparagus.domain.usecases.GetDishTypesUseCase
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase
-import com.catering.asparagus.domain.usecases.GetMenuDatesUseCase
-import com.catering.asparagus.domain.usecases.GetMenuItemsUseCase
-import com.catering.asparagus.domain.usecases.GetMenuTypesUseCase
+import com.catering.asparagus.domain.usecases.GetMenuAdminUseCase
+import com.catering.asparagus.domain.usecases.GetMenuParentsUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
 import com.catering.asparagus.domain.usecases.GetSchoolInfoUseCase
 import com.catering.asparagus.domain.usecases.GetTablewareUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -45,16 +46,13 @@ data class DishTypeSection(
 
 @HiltViewModel
 class MenuViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val asparagusRepository: AsparagusRepository,
     private val getProfileUseCase: GetProfileUseCase,
     private val getEatersListUseCase: GetEatersListUseCase,
     private val getSchoolInfoUseCase: GetSchoolInfoUseCase,
-    private val getDishGroupsUseCase: GetDishGroupsUseCase,
-    private val getMenuDatesUseCase: GetMenuDatesUseCase,
-    private val getMenuTypesUseCase: GetMenuTypesUseCase,
-    private val getDishTypesUseCase: GetDishTypesUseCase,
-    private val getDishMeasuresUseCase: GetDishMeasuresUseCase,
-    private val getMenuItemsUseCase: GetMenuItemsUseCase,
+    private val getMenuAdminUseCase: GetMenuAdminUseCase,
+    private val getMenuParentsUseCase: GetMenuParentsUseCase,
     private val getTablewareUseCase: GetTablewareUseCase
 ) : ViewModel() {
 
@@ -114,6 +112,10 @@ class MenuViewModel @Inject constructor(
     var selectedTablewareIds by mutableStateOf(setOf<Int>())
         private set
 
+    /** Cached response from GET /api/v2/menu/parents/{eater_id} (parent flow). When set, menu is derived from this. */
+    var parentsMenuData by mutableStateOf<MenuParentsData?>(null)
+        private set
+
     private val dateParser = DateTimeFormatter.ISO_LOCAL_DATE // yyyy-MM-dd
 
     /** True when all items in current menu have the same price_g > 0 (price per complex). */
@@ -136,6 +138,7 @@ class MenuViewModel @Inject constructor(
             if (isLoading) return@launch
             isLoading = true
             errorMessage = null
+            parentsMenuData = null
 
             if (asparagusRepository.sessionFlow.value.orderPolicy == null) {
                 getSchoolInfoUseCase()
@@ -143,48 +146,6 @@ class MenuViewModel @Inject constructor(
 
             orderPolicy = asparagusRepository.sessionFlow.value.orderPolicy
             schoolName = asparagusRepository.sessionFlow.value.schoolName.orEmpty()
-
-            getDishGroupsUseCase()
-                .onSuccess { response ->
-                    dishGroups = response.data.sortedBy { it.ord }
-                    if (selectedDishGroup == null && dishGroups.isNotEmpty()) {
-                        selectedDishGroup = dishGroups.first()
-                    }
-                }
-                .onFailure { error ->
-                    errorMessage = error.message
-                }
-
-            getMenuDatesUseCase()
-                .onSuccess { response ->
-                    activeDates = response.data
-                        .mapNotNull { runCatching { LocalDate.parse(it, dateParser) }.getOrNull() }
-                        .sorted()
-                    if (selectedDate == null && activeDates.isNotEmpty()) {
-                        selectedDate = activeDates.first()
-                    }
-                }
-                .onFailure { error ->
-                    errorMessage = error.message
-                }
-
-            getMenuTypesUseCase()
-                .onSuccess { response ->
-                    menuTypes = response.data
-                }
-                .onFailure { error -> Log.e(TAG, "menuTypes FAILED: ${error.message}") }
-
-            getDishTypesUseCase()
-                .onSuccess { response ->
-                    dishTypes = response.data
-                }
-                .onFailure { error -> Log.e(TAG, "dishTypes FAILED: ${error.message}") }
-
-            getDishMeasuresUseCase()
-                .onSuccess { response ->
-                    dishMeasures = response.data
-                }
-                .onFailure { error -> Log.e(TAG, "dishMeasures FAILED: ${error.message}") }
 
             getProfileUseCase()
                 .onSuccess { response ->
@@ -206,66 +167,146 @@ class MenuViewModel @Inject constructor(
                     errorMessage = error.message
                 }
 
+            // Admin flow: single request (same structure as parents)
+            if (orderPolicy == "admin") {
+                val adminResult = getMenuAdminUseCase()
+                if (adminResult.isSuccess) {
+                    val response = adminResult.getOrNull()!!
+                    parentsMenuData = response.data
+                    schoolName = response.data.eater.schoolName.ifBlank { schoolName }
+                    applyParentsMenuData()
+                    applyMenuSectionsForCurrentSelection()
+                } else {
+                    val error = adminResult.exceptionOrNull()
+                    Log.e(TAG, "loadMenuAdmin FAILED: ${error?.message}", error as? Exception)
+                    errorMessage = error?.message
+                    menuSections = emptyList()
+                    tableware = emptyList()
+                }
+            }
+
             isLoading = false
-            loadMenuItems()
         }
     }
 
-    fun loadMenuItems() {
-        val date = selectedDate ?: return
-        val eater = selectedEater ?: return
-        val eating = selectedDishGroup ?: return
-
+    /**
+     * Single request for parent menu: GET /api/v2/menu/parents/{eater_id}.
+     * Fills activeDates, dishGroups, menuSections (and tableware for current selection).
+     */
+    fun loadMenuParents(eaterId: Int) {
         viewModelScope.launch {
             isMenuLoading = true
-            tableware = emptyList()
-            selectedTablewareIds = emptySet()
-            val dateStr = date.format(dateParser)
-            val menuTypeId = eater.menuTypesId
-            val ageGroupId = eater.eaterGroupId
-            Log.d(TAG, "loadMenuItems: GET /menu/$dateStr/$menuTypeId/$ageGroupId/${eating.id} (menu_type_id=$menuTypeId, age_group_id=$ageGroupId, eating_id=${eating.id})")
-
-            getMenuItemsUseCase(dateStr, menuTypeId, ageGroupId, eating.id)
+            errorMessage = null
+            getMenuParentsUseCase(eaterId)
                 .onSuccess { response ->
-                    Log.d(TAG, "loadMenuItems response: success=${response.success}, data.size=${response.data.size}")
-                    val items = response.data
-
-                    val grouped = items.groupBy { it.dishTypesId }
-                    val dishTypesMap = dishTypes.associateBy { it.id }
-
-                    val savedKey = "${dateStr}_${eating.id}"
-                    val saved = savedSelections[savedKey]
-                    menuSections = grouped.map { (typeId, typeItems) ->
-                        val dishType = dishTypesMap[typeId]
-                            ?: DishType(id = typeId, name = "Unknown($typeId)", ord = 0, required = 0)
-                        val defaultSelected = if (typeItems.size == 1) typeItems.first().id else null
-                        val restoredId = saved?.get(typeId)?.takeIf { menuId -> typeItems.any { it.id == menuId } }
-                        DishTypeSection(
-                            dishType = dishType,
-                            items = typeItems,
-                            selectedItemId = restoredId ?: defaultSelected
-                        )
-                    }.sortedBy { it.dishType.ord }
-
-                    getTablewareUseCase(dateStr, menuTypeId, eating.id)
-                        .onSuccess { tablewareResponse ->
-                            Log.d(TAG, "loadMenuItems tableware response: success=${tablewareResponse.success}, data.size=${tablewareResponse.data.size}")
-                            tableware = tablewareResponse.data
-                            selectedTablewareIds = savedTablewareSelections[savedKey]?.toSet() ?: emptySet()
-                        }
-                        .onFailure { e -> Log.e(TAG, "loadMenuItems tableware response FAILED: ${e.message}", e) }
+                    parentsMenuData = response.data
+                    schoolName = response.data.eater.schoolName.ifBlank { schoolName }
+                    applyParentsMenuData()
+                    applyMenuSectionsForCurrentSelection()
                 }
                 .onFailure { error ->
-                    val apiErr = error as? com.catering.asparagus.data.remote.ApiException
-                    Log.e(TAG, "loadMenuItems response FAILED: HTTP ${apiErr?.status?.value ?: "?"}, message=${error.message}", error)
+                    Log.e(TAG, "loadMenuParents FAILED: ${error.message}", error as? Exception)
+                    errorMessage = error.message
                     menuSections = emptyList()
                     tableware = emptyList()
-                    selectedTablewareIds = emptySet()
-                    errorMessage = error.message
                 }
             isMenuLoading = false
         }
     }
+
+    private fun applyParentsMenuData() {
+        val data = parentsMenuData ?: return
+        activeDates = data.days
+            .mapNotNull { runCatching { LocalDate.parse(it.date, dateParser) }.getOrNull() }
+            .sorted()
+        if (selectedDate == null && activeDates.isNotEmpty()) {
+            selectedDate = activeDates.first()
+        }
+        dishGroups = data.dishGroups.mapIndexed { index, g ->
+            DishGroup(id = g.id, name = g.name, ord = index)
+        }
+        if (selectedDishGroup == null && dishGroups.isNotEmpty()) {
+            selectedDishGroup = dishGroups.first()
+        }
+        dishTypes = data.dishTypes.mapIndexed { index, t ->
+            DishType(id = t.id, name = t.name, ord = index, required = t.required)
+        }
+        dishMeasures = data.measures.map { DishMeasure(id = it.id, name = it.name) }
+        menuTypes = data.menuTypes.mapIndexed { index, m ->
+            MenuType(id = m.id, name = m.name, ord = index)
+        }
+    }
+
+    /**
+     * Derives menuSections (and loads tableware) from [parentsMenuData] for current [selectedDate] and [selectedDishGroup].
+     */
+    fun refreshCurrentSelection() {
+        if (parentsMenuData == null) return
+        viewModelScope.launch {
+            isMenuLoading = true
+            applyMenuSectionsForCurrentSelection()
+            isMenuLoading = false
+        }
+    }
+
+    private suspend fun applyMenuSectionsForCurrentSelection() {
+        val data = parentsMenuData ?: return
+        val date = selectedDate ?: return
+        val meal = selectedDishGroup ?: return
+        val dateStr = date.format(dateParser)
+        val day = data.days.find { it.date == dateStr } ?: run {
+            menuSections = emptyList()
+            tableware = emptyList()
+            selectedTablewareIds = emptySet()
+            return
+        }
+        val dayEating = day.eatings.find { it.eatingId == meal.id } ?: run {
+            menuSections = emptyList()
+            tableware = emptyList()
+            selectedTablewareIds = emptySet()
+            return
+        }
+        val dishTypesMap = data.dishTypes.associateBy { it.id }
+        val savedKey = "${dateStr}_${meal.id}"
+        val saved = savedSelections[savedKey]
+        val eatingPriceKopiykas = dayEating.price
+        menuSections = dayEating.dishTypes.mapIndexed { index, secDto ->
+            val dishTypeInfo = dishTypesMap[secDto.dishTypeId]
+            val dishType = DishType(
+                id = secDto.dishTypeId,
+                name = dishTypeInfo?.name ?: context.getString(R.string.error_unknown_dish_type),
+                ord = index,
+                required = dishTypeInfo?.required ?: 0
+            )
+            val items = secDto.items.map { toMenuItem(it, secDto.dishTypeId, eatingPriceKopiykas) }
+            val defaultSelected = if (items.size == 1) items.first().id else null
+            val fromOrdered = secDto.items.find { it.ordered }?.id
+            val restoredId = saved?.get(secDto.dishTypeId)?.takeIf { id -> items.any { it.id == id } }
+            val selectedId = restoredId ?: fromOrdered ?: defaultSelected
+            DishTypeSection(dishType = dishType, items = items, selectedItemId = selectedId)
+        }.sortedBy { it.dishType.ord }
+        tableware = emptyList()
+        selectedTablewareIds = emptySet()
+        getTablewareUseCase(dateStr, data.eater.menuTypeId, meal.id)
+            .onSuccess { tablewareResponse ->
+                tableware = tablewareResponse.data
+                selectedTablewareIds = savedTablewareSelections[savedKey]?.toSet() ?: emptySet()
+            }
+            .onFailure { e -> Log.e(TAG, "getTableware FAILED: ${e.message}", e as? Exception) }
+    }
+
+    private fun toMenuItem(dto: MenuDayItem, dishTypeId: Int, eatingPriceKopiykas: Int): MenuItem = MenuItem(
+        id = dto.id,
+        name = dto.name,
+        description = dto.description.takeIf { it.isNotBlank() },
+        dishTypesId = dishTypeId,
+        measuresId = dto.measureId,
+        cnt = dto.count.coerceAtLeast(1),
+        priceG = eatingPriceKopiykas.toDouble(),
+        priceT = 0.0,
+        imgUrl = dto.imgUrl,
+        weight = null
+    )
 
     fun toggleTableware(tablewareId: Int) {
         selectedTablewareIds = if (tablewareId in selectedTablewareIds) {

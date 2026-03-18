@@ -25,6 +25,7 @@ import com.catering.asparagus.domain.models.EaterGroup
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.ui.theme.AsparagusTheme
 import com.catering.asparagus.ui.theme.GreenPrimary
+import com.catering.asparagus.ui.util.UiText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -82,7 +83,7 @@ private fun EditChildContent(
     optionalMenuTypes: List<MenuType>,
     selectedMenuTypeId: Int?,
     onOptionalMenuTypeClick: (Int) -> Unit,
-    errorMessage: String?,
+    errorMessage: UiText?,
     showDeleteConfirm: Boolean,
     onBack: () -> Unit,
     onSave: () -> Unit,
@@ -312,7 +313,7 @@ private fun EditChildContent(
             }
         )
     }
-    errorMessage?.let {
+    errorMessage?.let { msg ->
         AlertDialog(
             onDismissRequest = onErrorDismiss,
             confirmButton = {
@@ -320,7 +321,7 @@ private fun EditChildContent(
                     Text(stringResource(R.string.common_ok))
                 }
             },
-            text = { Text(it) }
+            text = { Text(msg.asString()) }
         )
     }
 }
