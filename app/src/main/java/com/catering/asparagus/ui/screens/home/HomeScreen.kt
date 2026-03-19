@@ -1,5 +1,8 @@
 package com.catering.asparagus.ui.screens.home
 
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.material.icons.Icons
@@ -16,6 +19,7 @@ import com.catering.asparagus.ui.screens.profile.ProfileScreen
 import com.catering.asparagus.ui.screens.splash.SessionViewModel
 
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -29,6 +33,7 @@ fun HomeScreen(
 ) {
     val sessionViewModel: SessionViewModel = hiltViewModel()
     val sessionState by sessionViewModel.sessionState.collectAsState()
+    val context = LocalContext.current
 
     val tabs = remember(sessionState.isAdmin) {
         buildList {
@@ -43,6 +48,23 @@ fun HomeScreen(
 
     var selectedTab by rememberSaveable { mutableStateOf(HomeTab.Menu) }
     var cartEntries by remember { mutableStateOf(listOf<CartEntry>()) }
+
+    val onTopUpBalance: () -> Unit = {
+        val url = context.getString(R.string.balance_top_up_url).trim()
+        if (url.isNotEmpty()) {
+            runCatching {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }
+        } else if (selectedTab != HomeTab.Profile) {
+            selectedTab = HomeTab.Profile
+        } else {
+            Toast.makeText(
+                context,
+                context.getString(R.string.balance_top_up_no_url_toast),
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -89,10 +111,18 @@ fun HomeScreen(
             HomeTab.Menu -> MenuScreen(
                 padding = padding,
                 onAddChild = onAddChild,
-                onAddToCart = { cartEntries = cartEntries + it }
+                cartEntries = cartEntries,
+                onAddToCart = { cartEntries = cartEntries + it },
+                onTopUpBalance = onTopUpBalance
             )
             HomeTab.Management -> ManagementScreen(padding)
-            HomeTab.Cart -> CartScreen(padding = padding, cartEntries = cartEntries)
+            HomeTab.Cart -> CartScreen(
+                padding = padding,
+                cartEntries = cartEntries,
+                onClearCart = { cartEntries = emptyList() },
+                onRemoveEntry = { lineId -> cartEntries = cartEntries.filter { it.lineId != lineId } },
+                onTopUpBalance = onTopUpBalance
+            )
             HomeTab.Profile -> ProfileScreen(
                 padding,
                 onAddChild,
@@ -100,7 +130,8 @@ fun HomeScreen(
                 onInvoicesClick,
                 onServiceActsClick,
                 onMessagesClick,
-                onContactUsClick
+                onContactUsClick,
+                onTopUpBalance = onTopUpBalance
             )
         }
     }

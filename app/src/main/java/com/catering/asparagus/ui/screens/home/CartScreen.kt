@@ -1,19 +1,26 @@
 package com.catering.asparagus.ui.screens.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import com.catering.asparagus.R
 import com.catering.asparagus.ui.theme.AsparagusTheme
+import com.catering.asparagus.ui.theme.GreenMid
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -22,40 +29,155 @@ private val dateFormat = DateTimeFormatter.ofPattern("d MMM", Locale("uk", "UA")
 @Composable
 fun CartScreen(
     padding: PaddingValues,
-    cartEntries: List<CartEntry>
+    cartEntries: List<CartEntry>,
+    onClearCart: () -> Unit = {},
+    onRemoveEntry: (String) -> Unit = {},
+    onTopUpBalance: () -> Unit = {}
 ) {
-    if (cartEntries.isEmpty()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .padding(24.dp),
-            contentAlignment = androidx.compose.ui.Alignment.Center
-        ) {
-            Text(
-                text = stringResource(R.string.cart_empty),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-        return
+    val viewModel: CartViewModel = hiltViewModel()
+    val uiState by viewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        viewModel.loadBalance()
     }
 
-    LazyColumn(
+    LaunchedEffect(uiState.orderSuccess) {
+        if (uiState.orderSuccess) {
+            onClearCart()
+            viewModel.loadBalance()
+            viewModel.resetSuccessState()
+        }
+    }
+
+    val totalSum = cartEntries.sumOf { it.totalUah }
+    val entriesByEater = cartEntries.groupBy { it.eaterName }
+
+    Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(padding),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+            .padding(padding)
+            .padding(top = 32.dp)
     ) {
-        items(cartEntries, key = { "${it.date}_${it.eatingName}" }) { entry ->
-            CartEntryCard(entry = entry)
+        CartBalanceSummary(
+            balance = uiState.balance,
+            totalSum = totalSum,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+        )
+
+        if (uiState.isLoading) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        }
+
+        uiState.errorMessage?.let { error ->
+            Text(
+                text = error,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(16.dp)
+            )
+        }
+
+        if (cartEntries.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .padding(24.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.cart_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else {
+            LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                entriesByEater.forEach { (eaterName, entries) ->
+                    val headerKey = "cart_header_${entries.first().eaterId}_$eaterName"
+                    item(key = headerKey) {
+                        Text(
+                            text = eaterName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    }
+                    items(entries, key = { it.lineId }) { entry ->
+                        CartEntryCard(
+                            entry = entry,
+                            onRemove = { onRemoveEntry(entry.lineId) }
+                        )
+                    }
+                }
+            }
+        }
+
+        if (cartEntries.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(16.dp)
+            ) {
+                if (uiState.balance >= totalSum) {
+                    Button(
+                        onClick = { viewModel.placeOrder(cartEntries, onOrderSuccess = onClearCart) },
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = !uiState.isLoading
+                    ) {
+                        Text(text = stringResource(R.string.menu_order_create_button))
+                    }
+                } else {
+                    Button(
+                        onClick = onTopUpBalance,
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Text(text = stringResource(R.string.cart_top_up_balance))
+                    }
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun CartEntryCard(entry: CartEntry) {
+private fun CartBalanceSummary(
+    balance: Double,
+    totalSum: Double,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .background(GreenMid, MaterialTheme.shapes.medium)
+            .padding(16.dp)
+    ) {
+        Text(
+            text = stringResource(R.string.welcome_balance, balance),
+            color = Color.White,
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.cart_total_to_pay, totalSum),
+            color = Color.White,
+            style = MaterialTheme.typography.titleMedium
+        )
+    }
+}
+
+@Composable
+private fun CartEntryCard(
+    entry: CartEntry,
+    onRemove: () -> Unit
+) {
     val dateStr = entry.date.format(dateFormat)
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -63,40 +185,56 @@ private fun CartEntryCard(entry: CartEntry) {
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top
         ) {
-            Text(
-                text = stringResource(R.string.cart_entry_date_meal, dateStr, entry.eatingName),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            entry.dishNames.forEach { name ->
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "• $name",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = stringResource(R.string.cart_entry_date_meal, dateStr, entry.eatingName),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
-            }
-            if (entry.tablewareNames.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(4.dp))
-                entry.tablewareNames.forEach { name ->
+                Spacer(modifier = Modifier.height(8.dp))
+                entry.dishNames.forEach { name ->
                     Text(
-                        text = "• $name",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        text = stringResource(R.string.cart_list_bullet, name),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                 }
+                if (entry.tablewareNames.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    entry.tablewareNames.forEach { name ->
+                        Text(
+                            text = stringResource(R.string.cart_list_bullet, name),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.cart_total, entry.totalUah),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = stringResource(R.string.cart_total, entry.totalUah),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary
-            )
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.padding(start = 4.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = stringResource(R.string.cart_remove_line_content_desc),
+                    tint = MaterialTheme.colorScheme.error
+                )
+            }
         }
     }
 }
@@ -109,11 +247,15 @@ fun CartScreenPreview() {
             padding = PaddingValues(0.dp),
             cartEntries = listOf(
                 CartEntry(
+                    eaterId = 1,
+                    eaterName = "Іван",
+                    eatingId = 1,
                     date = java.time.LocalDate.of(2026, 3, 2),
                     eatingName = "Сніданок",
                     dishNames = listOf("Каша рисова", "Чай"),
                     tablewareNames = listOf("виделка", "ложка"),
-                    totalUah = 72.50
+                    totalUah = 72.50,
+                    menuPointIds = listOf(1, 2)
                 )
             )
         )

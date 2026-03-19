@@ -34,7 +34,9 @@ import java.util.Locale
 fun MenuScreen(
     padding: PaddingValues,
     onAddChild: () -> Unit,
-    onAddToCart: (CartEntry) -> Unit = {}
+    cartEntries: List<CartEntry> = emptyList(),
+    onAddToCart: (CartEntry) -> Unit = {},
+    onTopUpBalance: () -> Unit = {}
 ) {
     val viewModel: MenuViewModel = hiltViewModel()
     var selectedEater by remember { mutableStateOf<Eater?>(null) }
@@ -56,6 +58,7 @@ fun MenuScreen(
             onBack = { showDetailed = false },
             showBackButton = !viewModel.isAdmin,
             padding = padding,
+            cartEntries = cartEntries,
             onAddToCart = onAddToCart
         )
         return
@@ -71,6 +74,8 @@ fun MenuScreen(
         eaters = viewModel.eaters,
         schoolName = viewModel.schoolName,
         onAddChild = onAddChild,
+        onTopUpBalance = onTopUpBalance,
+        groupNameProvider = viewModel::groupName,
         onEaterClick = { eater ->
             selectedEater = eater
             viewModel.selectedEater = eater
@@ -90,6 +95,8 @@ fun MenuScreenContent(
     eaters: List<Eater>,
     schoolName: String,
     onAddChild: () -> Unit,
+    onTopUpBalance: () -> Unit = {},
+    groupNameProvider: (Int) -> String = { "" },
     onEaterClick: (Eater) -> Unit
 ) {
     Scaffold(
@@ -135,7 +142,7 @@ fun MenuScreenContent(
                     WelcomeCard(
                         userName = userName,
                         balance = balance,
-                        onTopUp = {}
+                        onTopUp = onTopUpBalance
                     )
                 }
             }
@@ -160,6 +167,7 @@ fun MenuScreenContent(
                         val eater = eaters[index]
                         EaterCard(
                             eater = eater,
+                            groupNameFromApi = groupNameProvider(eater.eaterGroupId),
                             schoolName = schoolName,
                             onClick = { onEaterClick(eater) }
                         )
@@ -178,6 +186,7 @@ fun DetailedMenuContent(
     onBack: () -> Unit,
     showBackButton: Boolean,
     padding: PaddingValues,
+    cartEntries: List<CartEntry> = emptyList(),
     onAddToCart: (CartEntry) -> Unit = {}
 ) {
     val ukLocale = remember { Locale("uk", "UA") }
@@ -253,20 +262,36 @@ fun DetailedMenuContent(
     val isCurrentOrdered = viewModel.isCurrentEatingOrdered
     val orderedEatingIds = viewModel.orderedEatingIds
 
+    val eaterIdForCart = viewModel.selectedEater?.id ?: 0
+    val isMealAlreadyInCart = remember(cartEntries, selectedDate, selectedDishGroup, eaterIdForCart) {
+        val date = selectedDate ?: return@remember false
+        val eating = selectedDishGroup ?: return@remember false
+        cartEntries.any { it.eaterId == eaterIdForCart && it.date == date && it.eatingId == eating.id }
+    }
+    val canPlaceOrder = !isCurrentOrdered && !isMealAlreadyInCart
+
     fun addCurrentToCartAndGoNext() {
+        if (!canPlaceOrder) return
         val date = viewModel.selectedDate ?: return
         val eating = viewModel.selectedDishGroup ?: return
+        val eaterId = viewModel.selectedEater?.id ?: 0
+        val eaterName = viewModel.selectedEater?.name ?: "Admin"
         val dishNames = selectedDishes.map { it.name }
         val tablewareNames = viewModel.tableware
             .filter { it.id in viewModel.selectedTablewareIds }
             .map { it.name.replaceFirstChar { c -> if (c.isLowerCase()) c.titlecase(Locale.getDefault()) else c.toString() } }
+        val menuPointIds = selectedDishes.map { it.id } + viewModel.selectedTablewareIds.toList()
         onAddToCart(
             CartEntry(
+                eaterId = eaterId,
+                eaterName = eaterName,
+                eatingId = eating.id,
                 date = date,
                 eatingName = eating.name,
                 dishNames = dishNames,
                 tablewareNames = tablewareNames,
-                totalUah = totalSumUah
+                totalUah = totalSumUah,
+                menuPointIds = menuPointIds
             )
         )
         viewModel.confirmSelectionAndGoNext()
@@ -314,6 +339,8 @@ fun DetailedMenuContent(
                         canConfirm = canConfirm,
                         isOrdered = isCurrentOrdered,
                         canModifyOrder = canModify,
+                        canPlaceOrder = canPlaceOrder,
+                        isMealAlreadyInCart = isMealAlreadyInCart,
                         onConfirm = { addCurrentToCartAndGoNext() },
                         onSkip = { addCurrentToCartAndGoNext() }
                     )
@@ -551,6 +578,7 @@ fun MenuScreenContentParentPreview() {
             ),
             schoolName = "Ліцей Ольгинський",
             onAddChild = {},
+            groupNameProvider = { "1-А" },
             onEaterClick = {}
         )
     }
@@ -570,6 +598,7 @@ fun MenuScreenContentAdminPreview() {
             eaters = emptyList(),
             schoolName = "Ліцей Ольгинський",
             onAddChild = {},
+            groupNameProvider = { "" },
             onEaterClick = {}
         )
     }

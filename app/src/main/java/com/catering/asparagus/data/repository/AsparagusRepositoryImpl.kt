@@ -230,4 +230,9 @@ class AsparagusRepositoryImpl(
         val response = apiService.getParentsBalance()
         if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get parents balance"))
     }
+
+    override suspend fun createOrder(request: OrderRequest) = safeApiCall {
+        val response = apiService.createOrder(request)
+        if (response.success) Result.success(response) else Result.failure(IllegalStateException(response.message ?: "Failed to create order"))
+    }
 }

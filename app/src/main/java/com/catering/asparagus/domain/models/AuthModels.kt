@@ -361,3 +361,20 @@ data class ParentsBalanceResponse(
     val success: Boolean,
     val data: ParentsBalanceData
 )
+
+@Serializable
+data class OrderRequestItem(
+    @SerialName("menu_point_id") val menuPointId: Int
+)
+
+@Serializable
+data class OrderRequest(
+    @SerialName("eater_id") val eaterId: Int,
+    val items: List<OrderRequestItem>
+)
+
+@Serializable
+data class OrderResponse(
+    val success: Boolean,
+    val message: String? = null
+)

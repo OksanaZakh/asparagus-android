@@ -160,9 +160,17 @@
     <string name="menu_status_ordered">Замовлено</string>
     <string name="management_coming_soon">Управління (скоро)</string>
     <string name="cart_coming_soon">Кошик (скоро)</string>
-    <string name="cart_empty">Кошик порожній. Оберіть страви в меню.</string>
+    <string name="cart_empty">Кошик порожній. \nОберіть страви в меню.</string>
     <string name="cart_entry_date_meal">%1$s — %2$s</string>
     <string name="cart_total">Разом: %1$.2f грн</string>
+    <string name="cart_meal_already_in_cart">Вже в кошику</string>
+    <string name="cart_total_to_pay">До сплати: %1$.2f грн</string>
+    <string name="cart_top_up_balance">Поповнити баланс</string>
+    <string name="cart_remove_line_content_desc">Видалити з кошика</string>
+    <string name="cart_list_bullet">• %1$s</string>
+    <!-- Set to your payment page HTTPS URL; if empty, «Поповнити» opens the Profile tab instead. -->
+    <string name="balance_top_up_url" translatable="false"></string>
+    <string name="balance_top_up_no_url_toast">Для поповнення зверніться до закладу або додайте посилання в налаштуваннях застосунку.</string>
 
     <!-- Profile -->
     <string name="profile_title">Профіль</string>

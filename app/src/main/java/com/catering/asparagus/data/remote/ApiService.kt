@@ -98,6 +98,10 @@ class ApiService(
     suspend fun getParentsBalance(): ParentsBalanceResponse =
         get("$orderBaseUrl/parents-balance")
 
+    /** Parent order: POST /api/v1/order/parents with eater_id + menu_point_id items. */
+    suspend fun createOrder(request: OrderRequest): OrderResponse =
+        post("$orderBaseUrl/parents", request)
+
     private suspend inline fun <reified T> get(url: String): T {
         val response = client.get(url)
         return handleResponse(response)

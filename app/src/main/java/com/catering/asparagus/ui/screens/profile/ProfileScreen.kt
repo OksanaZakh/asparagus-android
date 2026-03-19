@@ -46,7 +46,8 @@ fun ProfileScreen(
     onInvoicesClick: () -> Unit,
     onServiceActsClick: () -> Unit,
     onMessagesClick: () -> Unit,
-    onContactUsClick: () -> Unit
+    onContactUsClick: () -> Unit,
+    onTopUpBalance: () -> Unit = {}
 ) {
     val viewModel: ProfileViewModel = hiltViewModel()
 
@@ -111,7 +112,8 @@ fun ProfileScreen(
             TransactionsCard(
                 balanceUah = viewModel.balanceUah,
                 transactions = viewModel.transactions,
-                showBalanceBlock = !viewModel.isAdmin
+                showBalanceBlock = !viewModel.isAdmin,
+                onTopUpBalance = onTopUpBalance
             )
         }
 
@@ -310,7 +312,8 @@ private fun ProfileInfoCard(profile: UserProfile) {
 private fun TransactionsCard(
     balanceUah: Double,
     transactions: List<Transaction>,
-    showBalanceBlock: Boolean
+    showBalanceBlock: Boolean,
+    onTopUpBalance: () -> Unit
 ) {
     val formatter = remember {
         DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale("uk", "UA"))
@@ -350,7 +353,7 @@ private fun TransactionsCard(
                         )
                     }
                     Button(
-                        onClick = { /* TODO */ },
+                        onClick = onTopUpBalance,
                         colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary),
                         shape = MaterialTheme.shapes.extraLarge,
                         contentPadding = PaddingValues(horizontal = 24.dp)

@@ -12,6 +12,7 @@ import com.catering.asparagus.domain.models.DishGroup
 import com.catering.asparagus.domain.models.DishMeasure
 import com.catering.asparagus.domain.models.DishType
 import com.catering.asparagus.domain.models.Eater
+import com.catering.asparagus.domain.models.EaterGroup
 import com.catering.asparagus.domain.models.MenuItem
 import com.catering.asparagus.domain.models.MenuDayItem
 import com.catering.asparagus.domain.models.MenuParentsData
@@ -19,6 +20,7 @@ import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.domain.models.TablewareItem
 import com.catering.asparagus.domain.models.UserProfile
 import com.catering.asparagus.domain.repository.AsparagusRepository
+import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase
 import com.catering.asparagus.domain.usecases.GetMenuAdminUseCase
 import com.catering.asparagus.domain.usecases.GetMenuParentsUseCase
@@ -53,6 +55,7 @@ class MenuViewModel @Inject constructor(
     private val asparagusRepository: AsparagusRepository,
     private val getProfileUseCase: GetProfileUseCase,
     private val getEatersListUseCase: GetEatersListUseCase,
+    private val getEaterGroupsUseCase: GetEaterGroupsUseCase,
     private val getSchoolInfoUseCase: GetSchoolInfoUseCase,
     private val getMenuAdminUseCase: GetMenuAdminUseCase,
     private val getMenuParentsUseCase: GetMenuParentsUseCase,
@@ -63,6 +66,9 @@ class MenuViewModel @Inject constructor(
     var userProfile by mutableStateOf<UserProfile?>(null)
     var balance by mutableStateOf(0.0)
     var eaters by mutableStateOf<List<Eater>>(emptyList())
+    /** Eater groups from GET /school/eater-groups (names for cards). */
+    var eaterGroups by mutableStateOf<List<EaterGroup>>(emptyList())
+        private set
     var isLoading by mutableStateOf(false)
     var errorMessage by mutableStateOf<String?>(null)
     var orderPolicy by mutableStateOf<String?>(null)
@@ -190,6 +196,15 @@ class MenuViewModel @Inject constructor(
                 }
 
             if (orderPolicy == "parent") {
+                getEaterGroupsUseCase()
+                    .onSuccess { response ->
+                        if (response.success) {
+                            eaterGroups = response.data
+                        }
+                    }
+                    .onFailure { error ->
+                        Log.e(TAG, "getEaterGroups FAILED: ${error.message}")
+                    }
                 getParentsBalanceUseCase()
                     .onSuccess { response ->
                         balance = response.data.balance / 100.0
@@ -407,6 +422,9 @@ class MenuViewModel @Inject constructor(
         Log.w(TAG, "Could not parse deadline: $raw")
         return null
     }
+
+    fun groupName(eaterGroupId: Int): String =
+        eaterGroups.firstOrNull { it.id == eaterGroupId }?.name.orEmpty()
 
     val userName: String
         get() = userProfile?.name.orEmpty()

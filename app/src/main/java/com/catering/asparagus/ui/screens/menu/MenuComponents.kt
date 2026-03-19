@@ -45,6 +45,8 @@ import java.util.Locale
 @Composable
 fun EaterCard(
     eater: Eater,
+    /** Group name from GET eater-groups; if blank, falls back to «Група» + id. */
+    groupNameFromApi: String,
     schoolName: String,
     onClick: () -> Unit
 ) {
@@ -106,17 +108,21 @@ fun EaterCard(
                     }
                 }
                 Spacer(modifier = Modifier.height(4.dp))
+                val groupLine = groupNameFromApi.trim().ifBlank {
+                    "${stringResource(R.string.menu_group_prefix)} ${eater.eaterGroupId}"
+                }
                 Text(
-                    text = "${stringResource(R.string.menu_group_prefix)} ${eater.eaterGroupId}${if (schoolName.isNotBlank()) ", $schoolName" else ""}",
+                    text = buildString {
+                        append(groupLine)
+                        if (schoolName.isNotBlank()) {
+                            append(", ")
+                            append(schoolName)
+                        }
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "${stringResource(R.string.menu_order_today_prefix)} ${stringResource(R.string.menu_order_today_none)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
             }
 
             Spacer(modifier = Modifier.width(8.dp))
@@ -138,12 +144,17 @@ fun OrderSummaryBar(
     canConfirm: Boolean,
     isOrdered: Boolean,
     canModifyOrder: Boolean,
+    /** When false, primary and "next" actions are disabled (e.g. meal already ordered or already in cart). */
+    canPlaceOrder: Boolean,
+    /** True if this date/meal/eater is already represented in the cart (for button label). */
+    isMealAlreadyInCart: Boolean = false,
     onConfirm: () -> Unit,
     onSkip: () -> Unit
 ) {
     val confirmText = when {
         !canModifyOrder -> stringResource(R.string.menu_next_button)
-        isOrdered -> stringResource(R.string.menu_order_edit_button)
+        isOrdered -> stringResource(R.string.menu_status_ordered)
+        isMealAlreadyInCart -> stringResource(R.string.cart_meal_already_in_cart)
         else -> stringResource(R.string.menu_order_create_button)
     }
 
@@ -173,16 +184,18 @@ fun OrderSummaryBar(
                     color = MaterialTheme.colorScheme.primary
                 )
             }
+            val actionsEnabled = canConfirm && canModifyOrder && canPlaceOrder
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(
                     onClick = onSkip,
+                    enabled = actionsEnabled,
                     shape = RoundedCornerShape(12.dp)
                 ) {
                     Text(stringResource(R.string.menu_next_button))
                 }
                 Button(
                     onClick = onConfirm,
-                    enabled = canConfirm && canModifyOrder,
+                    enabled = actionsEnabled,
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
                 ) {
@@ -567,11 +580,13 @@ fun EaterCardPreview() {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             EaterCard(
                 eater = Eater(1, "Anna", "Doe", "J", 3, 1, true),
+                groupNameFromApi = "1-А",
                 schoolName = "Ліцей Ольгинський",
                 onClick = {}
             )
             EaterCard(
                 eater = Eater(2, "Ivan", "Doe", "J", 3, 1, false),
+                groupNameFromApi = "1-Б",
                 schoolName = "Ліцей Ольгинський",
                 onClick = {}
             )
@@ -590,6 +605,7 @@ fun OrderSummaryBarPreview() {
                 canConfirm = true,
                 isOrdered = false,
                 canModifyOrder = true,
+                canPlaceOrder = true,
                 onConfirm = {},
                 onSkip = {}
             )
@@ -599,6 +615,7 @@ fun OrderSummaryBarPreview() {
                 canConfirm = true,
                 isOrdered = true,
                 canModifyOrder = true,
+                canPlaceOrder = false,
                 onConfirm = {},
                 onSkip = {}
             )
@@ -608,6 +625,7 @@ fun OrderSummaryBarPreview() {
                 canConfirm = false,
                 isOrdered = false,
                 canModifyOrder = false,
+                canPlaceOrder = false,
                 onConfirm = {},
                 onSkip = {}
             )
