@@ -12,6 +12,7 @@ import com.catering.asparagus.domain.models.UserProfile
 import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase
+import com.catering.asparagus.domain.usecases.GetParentsBalanceUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
 import com.catering.asparagus.domain.usecases.LogoutUseCase
 import com.catering.asparagus.domain.usecases.UnregisterUseCase
@@ -26,11 +27,13 @@ class ProfileViewModel @Inject constructor(
     private val getProfileUseCase: GetProfileUseCase,
     private val getEatersListUseCase: GetEatersListUseCase,
     private val getEaterGroupsUseCase: GetEaterGroupsUseCase,
+    private val getParentsBalanceUseCase: GetParentsBalanceUseCase,
     private val logoutUseCase: LogoutUseCase,
     private val unregisterUseCase: UnregisterUseCase
 ) : ViewModel() {
 
     var userProfile by mutableStateOf<UserProfile?>(null)
+    var balanceUah by mutableStateOf(0.0)
     var eaters by mutableStateOf<List<Eater>>(emptyList())
     var groups by mutableStateOf<List<EaterGroup>>(emptyList())
     var isLoading by mutableStateOf(false)
@@ -41,6 +44,9 @@ class ProfileViewModel @Inject constructor(
 
     val isAdmin: Boolean
         get() = asparagusRepository.sessionFlow.value.orderPolicy == "admin"
+
+    private val isParent: Boolean
+        get() = asparagusRepository.sessionFlow.value.orderPolicy == "parent"
 
     val transactions: List<Transaction>
         get() = listOf(
@@ -75,6 +81,14 @@ class ProfileViewModel @Inject constructor(
                         getEaterGroupsUseCase()
                             .onSuccess { groupsResponse -> groups = groupsResponse.data }
                             .onFailure { error -> errorMessage = error.message }
+                    }
+                    if (isParent) {
+                        launch {
+                            getParentsBalanceUseCase()
+                                .onSuccess { response ->
+                                    balanceUah = response.data.balance / 100.0
+                                }
+                        }
                     }
                 }
                 .onFailure { error ->

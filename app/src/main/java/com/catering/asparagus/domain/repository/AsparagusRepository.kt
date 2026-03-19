@@ -37,4 +37,5 @@ interface AsparagusRepository {
     suspend fun getMenuParents(eaterId: Int): Result<MenuParentsResponse>
     suspend fun getMenuAdmin(): Result<MenuParentsResponse>
     suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int): Result<TablewareResponse>
+    suspend fun getParentsBalance(): Result<ParentsBalanceResponse>
 }

@@ -22,6 +22,7 @@ import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase
 import com.catering.asparagus.domain.usecases.GetMenuAdminUseCase
 import com.catering.asparagus.domain.usecases.GetMenuParentsUseCase
+import com.catering.asparagus.domain.usecases.GetParentsBalanceUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
 import com.catering.asparagus.domain.usecases.GetSchoolInfoUseCase
 import com.catering.asparagus.domain.usecases.GetTablewareUseCase
@@ -29,7 +30,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeParseException
 import javax.inject.Inject
 
 private const val TAG = "MenuViewModel"
@@ -53,11 +56,12 @@ class MenuViewModel @Inject constructor(
     private val getSchoolInfoUseCase: GetSchoolInfoUseCase,
     private val getMenuAdminUseCase: GetMenuAdminUseCase,
     private val getMenuParentsUseCase: GetMenuParentsUseCase,
-    private val getTablewareUseCase: GetTablewareUseCase
+    private val getTablewareUseCase: GetTablewareUseCase,
+    private val getParentsBalanceUseCase: GetParentsBalanceUseCase
 ) : ViewModel() {
 
     var userProfile by mutableStateOf<UserProfile?>(null)
-    var balance by mutableStateOf(250.0)
+    var balance by mutableStateOf(0.0)
     var eaters by mutableStateOf<List<Eater>>(emptyList())
     var isLoading by mutableStateOf(false)
     var errorMessage by mutableStateOf<String?>(null)
@@ -116,6 +120,24 @@ class MenuViewModel @Inject constructor(
     var parentsMenuData by mutableStateOf<MenuParentsData?>(null)
         private set
 
+    /** Parsed deadline for the currently selected eating */
+    var currentEatingDeadline by mutableStateOf<LocalDateTime?>(null)
+        private set
+
+    /** Whether the current eating has at least one ordered item */
+    var isCurrentEatingOrdered by mutableStateOf(false)
+        private set
+
+    /** Set of eating IDs that have at least one ordered item for the current date */
+    var orderedEatingIds by mutableStateOf(setOf<Int>())
+        private set
+
+    val isDeadlinePassed: Boolean
+        get() = currentEatingDeadline?.let { LocalDateTime.now().isAfter(it) } ?: false
+
+    val canModifyOrder: Boolean
+        get() = !isDeadlinePassed && selectedEater?.active != false
+
     private val dateParser = DateTimeFormatter.ISO_LOCAL_DATE // yyyy-MM-dd
 
     /** True when all items in current menu have the same price_g > 0 (price per complex). */
@@ -166,6 +188,16 @@ class MenuViewModel @Inject constructor(
                 .onFailure { error ->
                     errorMessage = error.message
                 }
+
+            if (orderPolicy == "parent") {
+                getParentsBalanceUseCase()
+                    .onSuccess { response ->
+                        balance = response.data.balance / 100.0
+                    }
+                    .onFailure { error ->
+                        Log.e(TAG, "getParentsBalance FAILED: ${error.message}")
+                    }
+            }
 
             // Admin flow: single request (same structure as parents)
             if (orderPolicy == "admin") {
@@ -266,6 +298,14 @@ class MenuViewModel @Inject constructor(
             selectedTablewareIds = emptySet()
             return
         }
+        isCurrentEatingOrdered = dayEating.dishTypes.any { dt -> dt.items.any { it.ordered } }
+        currentEatingDeadline = dayEating.deadline?.let { parseDeadline(it) }
+
+        orderedEatingIds = day.eatings
+            .filter { eating -> eating.dishTypes.any { dt -> dt.items.any { it.ordered } } }
+            .map { it.eatingId }
+            .toSet()
+
         val dishTypesMap = data.dishTypes.associateBy { it.id }
         val savedKey = "${dateStr}_${meal.id}"
         val saved = savedSelections[savedKey]
@@ -351,6 +391,21 @@ class MenuViewModel @Inject constructor(
                 selectedDishGroup = dishGroups.firstOrNull()
             }
         }
+    }
+
+    private fun parseDeadline(raw: String): LocalDateTime? {
+        val formats = listOf(
+            DateTimeFormatter.ISO_LOCAL_DATE_TIME,
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"),
+            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
+        )
+        for (fmt in formats) {
+            try {
+                return LocalDateTime.parse(raw, fmt)
+            } catch (_: DateTimeParseException) { /* try next */ }
+        }
+        Log.w(TAG, "Could not parse deadline: $raw")
+        return null
     }
 
     val userName: String

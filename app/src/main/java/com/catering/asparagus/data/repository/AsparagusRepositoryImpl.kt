@@ -225,4 +225,9 @@ class AsparagusRepositoryImpl(
         val response = apiService.getTableware(date, menuTypeId, eatingId)
         if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get tableware"))
     }
+
+    override suspend fun getParentsBalance() = safeApiCall {
+        val response = apiService.getParentsBalance()
+        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get parents balance"))
+    }
 }

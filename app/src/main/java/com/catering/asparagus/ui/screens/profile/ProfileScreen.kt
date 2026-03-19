@@ -107,7 +107,13 @@ fun ProfileScreen(
             item { ProfileInfoCard(profile) }
         }
 
-        item { TransactionsCard(viewModel.transactions) }
+        item {
+            TransactionsCard(
+                balanceUah = viewModel.balanceUah,
+                transactions = viewModel.transactions,
+                showBalanceBlock = !viewModel.isAdmin
+            )
+        }
 
         if (viewModel.eaters.isNotEmpty()) {
             item {
@@ -151,7 +157,7 @@ fun ProfileScreen(
                             title = stringResource(R.string.profile_invoices),
                             textColor = MaterialTheme.colorScheme.onSurface
                         ) { onInvoicesClick() }
-                        HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        HorizontalDivider(color = Color(0xFFEEEEEE))
                         ProfileMenuItem(
                             title = stringResource(R.string.profile_acts),
                             textColor = MaterialTheme.colorScheme.onSurface
@@ -175,7 +181,7 @@ fun ProfileScreen(
                         textColor = MaterialTheme.colorScheme.onSurface,
                         badgeCount = viewModel.unreadMessagesCount
                     ) { onMessagesClick() }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    HorizontalDivider(color = Color(0xFFEEEEEE))
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_contact_us),
                         textColor = MaterialTheme.colorScheme.onSurface
@@ -197,28 +203,28 @@ fun ProfileScreen(
                         title = stringResource(R.string.profile_change_password),
                         textColor = MaterialTheme.colorScheme.onSurface
                     ) {}
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    HorizontalDivider(color = Color(0xFFEEEEEE))
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_terms_of_service),
                         textColor = MaterialTheme.colorScheme.onSurface
                     ) { showTerms = true }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    HorizontalDivider(color = Color(0xFFEEEEEE))
                     ProfileMenuItem(
                         title = stringResource(R.string.auth_policy_title),
                         textColor = MaterialTheme.colorScheme.onSurface
                     ) { showPolicy = true }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    HorizontalDivider(color = Color(0xFFEEEEEE))
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_notifications),
                         textColor = MaterialTheme.colorScheme.onSurface
                     ) {}
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    HorizontalDivider(color = Color(0xFFEEEEEE))
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_logout),
                         textColor = MaterialTheme.colorScheme.error,
                         isLoading = viewModel.isLogoutLoading
                     ) { viewModel.logout() }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                    HorizontalDivider(color = Color(0xFFEEEEEE))
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_delete_account),
                         textColor = MaterialTheme.colorScheme.error,
@@ -301,7 +307,11 @@ private fun ProfileInfoCard(profile: UserProfile) {
 }
 
 @Composable
-private fun TransactionsCard(transactions: List<Transaction>) {
+private fun TransactionsCard(
+    balanceUah: Double,
+    transactions: List<Transaction>,
+    showBalanceBlock: Boolean
+) {
     val formatter = remember {
         DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale("uk", "UA"))
     }
@@ -316,35 +326,41 @@ private fun TransactionsCard(transactions: List<Transaction>) {
                 .fillMaxWidth()
                 .padding(16.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column {
-                    Text(
-                        stringResource(R.string.profile_current_balance),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        stringResource(R.string.profile_balance_format, 250.0, stringResource(R.string.menu_currency)),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = GreenPrimary,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Button(
-                    onClick = { /* TODO */ },
-                    colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary),
-                    shape = MaterialTheme.shapes.extraLarge,
-                    contentPadding = PaddingValues(horizontal = 24.dp)
+            if (showBalanceBlock) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(stringResource(R.string.menu_top_up))
+                    Column {
+                        Text(
+                            stringResource(R.string.profile_current_balance),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            stringResource(
+                                R.string.profile_balance_format,
+                                balanceUah,
+                                stringResource(R.string.menu_currency)
+                            ),
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = GreenPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    Button(
+                        onClick = { /* TODO */ },
+                        colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary),
+                        shape = MaterialTheme.shapes.extraLarge,
+                        contentPadding = PaddingValues(horizontal = 24.dp)
+                    ) {
+                        Text(stringResource(R.string.menu_top_up))
+                    }
                 }
-            }
 
-            Spacer(modifier = Modifier.height(24.dp))
+                Spacer(modifier = Modifier.height(24.dp))
+            }
             Text(
                 stringResource(R.string.profile_transactions_title),
                 style = MaterialTheme.typography.titleSmall,
@@ -433,13 +449,14 @@ private fun EatersCard(
                         modifier = Modifier
                             .size(40.dp)
                             .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.surfaceVariant), // Lighter background for avatar
+                            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = eater.name.firstOrNull()?.toString()?.uppercase() ?: "",
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                     

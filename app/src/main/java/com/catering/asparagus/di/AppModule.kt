@@ -195,6 +195,9 @@ object AppModule {
 
     @Provides
     fun provideGetTablewareUseCase(repo: AsparagusRepository) = GetTablewareUseCase(repo)
+
+    @Provides
+    fun provideGetParentsBalanceUseCase(repo: AsparagusRepository) = GetParentsBalanceUseCase(repo)
 }
 
 /**

@@ -23,6 +23,7 @@ class ApiService(
     private val menuBaseUrl = "$baseUrl/menu"
     private val menuV2BaseUrl = baseUrl.replace("/v1", "/v2") + "/menu"
     private val tablewareBaseUrl = "$baseUrl/tableware"
+    private val orderBaseUrl = "$baseUrl/order"
 
     suspend fun register(request: RegisterRequest): AuthResponse =
         post("$authBaseUrl/register", request)
@@ -93,6 +94,9 @@ class ApiService(
 
     suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int): TablewareResponse =
         get("$tablewareBaseUrl/$date/$menuTypeId/$eatingId")
+
+    suspend fun getParentsBalance(): ParentsBalanceResponse =
+        get("$orderBaseUrl/parents-balance")
 
     private suspend inline fun <reified T> get(url: String): T {
         val response = client.get(url)

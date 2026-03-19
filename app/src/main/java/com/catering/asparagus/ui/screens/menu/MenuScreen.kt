@@ -20,15 +20,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.catering.asparagus.R
-import com.catering.asparagus.domain.models.DishGroup
 import com.catering.asparagus.domain.models.Eater
 import com.catering.asparagus.ui.components.WelcomeCard
 import com.catering.asparagus.ui.screens.home.CartEntry
 import com.catering.asparagus.ui.theme.AsparagusTheme
-import java.time.LocalDate
 import java.util.Locale
 
 @Composable
@@ -46,9 +45,10 @@ fun MenuScreen(
     }
 
     if (showDetailed || viewModel.isAdmin) {
-        val title = if (viewModel.isAdmin) stringResource(R.string.menu_meal_selection) else stringResource(
-            R.string.menu_meal_selection
-        ) + " " + stringResource(R.string.menu_selection_for) + " ${selectedEater?.name.orEmpty()}"
+        val title =
+            if (viewModel.isAdmin) stringResource(R.string.menu_meal_selection) else stringResource(
+                R.string.menu_meal_selection
+            ) + " " + stringResource(R.string.menu_selection_for) + " ${selectedEater?.name.orEmpty()}"
 
         DetailedMenuContent(
             title = title,
@@ -112,7 +112,11 @@ fun MenuScreenContent(
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(innerPadding),
+                .padding(
+                    top = innerPadding.calculateTopPadding(),
+                    start = innerPadding.calculateStartPadding(LayoutDirection.Ltr),
+                    end = innerPadding.calculateEndPadding(LayoutDirection.Ltr)
+                ),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -244,6 +248,10 @@ fun DetailedMenuContent(
     }
 
     val isEaterInactive = viewModel.selectedEater?.active == false
+    val canModify = viewModel.canModifyOrder
+    val isDeadlinePassed = viewModel.isDeadlinePassed
+    val isCurrentOrdered = viewModel.isCurrentEatingOrdered
+    val orderedEatingIds = viewModel.orderedEatingIds
 
     fun addCurrentToCartAndGoNext() {
         val date = viewModel.selectedDate ?: return
@@ -304,6 +312,8 @@ fun DetailedMenuContent(
                         totalAmount = totalSumUah,
                         selectedItemsCount = selectedCount,
                         canConfirm = canConfirm,
+                        isOrdered = isCurrentOrdered,
+                        canModifyOrder = canModify,
                         onConfirm = { addCurrentToCartAndGoNext() },
                         onSkip = { addCurrentToCartAndGoNext() }
                     )
@@ -372,16 +382,30 @@ fun DetailedMenuContent(
                 ) {
                     viewModel.dishGroups.forEach { group ->
                         val isSelected = viewModel.selectedDishGroup == group
+                        val isGroupOrdered = group.id in orderedEatingIds
                         Tab(
                             selected = isSelected,
                             onClick = { viewModel.selectedDishGroup = group },
                             text = {
-                                Text(
-                                    text = group.name,
-                                    color = if (isSelected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = group.name,
+                                        color = if (isSelected) MaterialTheme.colorScheme.primary
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                    if (isGroupOrdered) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(8.dp)
+                                                .clip(CircleShape)
+                                                .background(MaterialTheme.colorScheme.primary)
+                                        )
+                                    }
+                                }
                             }
                         )
                     }
@@ -389,6 +413,16 @@ fun DetailedMenuContent(
                 HorizontalDivider(
                     thickness = 1.dp,
                     color = MaterialTheme.colorScheme.outlineVariant
+                )
+            }
+
+            // --- Eating status banner ---
+            if (viewModel.menuSections.isNotEmpty() && !isEaterInactive) {
+                Spacer(modifier = Modifier.height(8.dp))
+                EatingStatusBanner(
+                    isOrdered = isCurrentOrdered,
+                    isDeadlinePassed = isDeadlinePassed,
+                    deadlineAt = viewModel.currentEatingDeadline
                 )
             }
 
@@ -447,7 +481,8 @@ fun DetailedMenuContent(
                                 items = section.items,
                                 key = { "dish_${it.id}" }
                             ) { menuItem ->
-                                val isSelectable = section.items.size > 1 && !isEaterInactive
+                                val isSelectable =
+                                    section.items.size > 1 && !isEaterInactive && canModify
                                 val isSelected = section.selectedItemId == menuItem.id
                                 val measureDisplay = menuItem.weight?.takeIf { it.isNotBlank() }
                                     ?: "${menuItem.cnt} ${viewModel.getMeasureName(menuItem.measuresId)}".trim()
@@ -482,7 +517,11 @@ fun DetailedMenuContent(
                                 TablewareCard(
                                     tablewareItem = tablewareItem,
                                     isSelected = tablewareItem.id in viewModel.selectedTablewareIds,
-                                    onClick = { if (!isEaterInactive) viewModel.toggleTableware(tablewareItem.id) }
+                                    onClick = {
+                                        if (canModify) viewModel.toggleTableware(
+                                            tablewareItem.id
+                                        )
+                                    }
                                 )
                             }
                         }

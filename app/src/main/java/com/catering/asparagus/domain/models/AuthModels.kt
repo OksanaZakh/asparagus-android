@@ -350,3 +350,14 @@ data class MenuDayItem(
     @SerialName("img_url") val imgUrl: String? = null,
     val ordered: Boolean = false
 )
+
+@Serializable
+data class ParentsBalanceData(
+    val balance: Int
+)
+
+@Serializable
+data class ParentsBalanceResponse(
+    val success: Boolean,
+    val data: ParentsBalanceData
+)

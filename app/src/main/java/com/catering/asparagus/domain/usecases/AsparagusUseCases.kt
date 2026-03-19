@@ -88,3 +88,7 @@ class GetTablewareUseCase(private val repo: AsparagusRepository) {
     suspend operator fun invoke(date: String, menuTypeId: Int, eatingId: Int) =
         repo.getTableware(date, menuTypeId, eatingId)
 }
+
+class GetParentsBalanceUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke() = repo.getParentsBalance()
+}

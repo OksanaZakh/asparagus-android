@@ -1,5 +1,7 @@
 package com.catering.asparagus.ui.screens.menu
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -7,15 +9,22 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -27,6 +36,9 @@ import com.catering.asparagus.domain.models.MenuItem
 import com.catering.asparagus.domain.models.TablewareItem
 import com.catering.asparagus.ui.theme.AsparagusTheme
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -57,7 +69,7 @@ fun EaterCard(
                 modifier = Modifier
                     .size(48.dp)
                     .background(
-                        if (isInactive) MaterialTheme.colorScheme.surfaceVariant
+                        if (isInactive) Color(0xFFE0E0E0)
                         else MaterialTheme.colorScheme.primary,
                         CircleShape
                     ),
@@ -124,9 +136,17 @@ fun OrderSummaryBar(
     totalAmount: Double,
     selectedItemsCount: Int,
     canConfirm: Boolean,
+    isOrdered: Boolean,
+    canModifyOrder: Boolean,
     onConfirm: () -> Unit,
     onSkip: () -> Unit
 ) {
+    val confirmText = when {
+        !canModifyOrder -> stringResource(R.string.menu_next_button)
+        isOrdered -> stringResource(R.string.menu_order_edit_button)
+        else -> stringResource(R.string.menu_order_create_button)
+    }
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
@@ -162,11 +182,11 @@ fun OrderSummaryBar(
                 }
                 Button(
                     onClick = onConfirm,
-                    enabled = canConfirm,
+                    enabled = canConfirm && canModifyOrder,
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
                 ) {
-                    Text(stringResource(R.string.menu_select_button))
+                    Text(confirmText)
                 }
             }
         }
@@ -195,15 +215,14 @@ fun TablewareCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
-            .border(
-                width = if (isSelected) 2.dp else 1.dp,
-                color = borderColor,
-                shape = RoundedCornerShape(12.dp)
-            ),
+            .clickable { onClick() },
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 2.dp else 0.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(
+            width = if (isSelected) 2.dp else 1.dp,
+            color = borderColor
+        )
     ) {
         Row(
             modifier = Modifier
@@ -277,28 +296,34 @@ fun DishCard(
     isPricePerComplex: Boolean,
     onClick: () -> Unit
 ) {
-    val borderColor =
-        if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-    val containerColor =
-        if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.04f) else Color.White
+    val isRequiredFixed = !isSelectable && isSelected
+    
+    val borderColor = when {
+        isRequiredFixed -> Color(0xFF90CAF9) // Blue accent
+        isSelected -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.outlineVariant
+    }
+    
+    val containerColor = when {
+        isRequiredFixed -> Color(0xFFF0F7FF) // Very light blue
+        isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.04f)
+        else -> Color.White
+    }
+    
+    val borderWidth = if (isSelected && !isRequiredFixed) 2.dp else 1.dp
     val displayPrice = if (menuItem.priceG > 0) menuItem.priceG else menuItem.priceT
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .then(
-                if (isSelectable) Modifier
-                    .border(
-                        width = if (isSelected) 2.dp else 1.dp,
-                        color = borderColor,
-                        shape = RoundedCornerShape(16.dp)
-                    )
-                    .clickable { onClick() }
+                if (isSelectable) Modifier.clickable { onClick() }
                 else Modifier
             ),
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (isSelected) 2.dp else 0.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        border = androidx.compose.foundation.BorderStroke(borderWidth, borderColor)
     ) {
         Row(
             modifier = Modifier.padding(12.dp),
@@ -309,7 +334,7 @@ fun DishCard(
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                        .background(Color(0xFFF5F5F5)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text("\uD83C\uDF72", style = MaterialTheme.typography.headlineMedium)
@@ -360,6 +385,125 @@ fun DishCard(
                     onClick = null
                 )
             }
+        }
+    }
+}
+
+enum class EatingStatus {
+    ORDERED_EDITABLE,
+    NOT_ORDERED_OPEN,
+    ORDERED_LOCKED,
+    NOT_ORDERED_LOCKED,
+    NO_DEADLINE
+}
+
+@Composable
+private fun formatDeadlineWhenPhrase(deadlineAt: LocalDateTime): String {
+    val timeStr = remember(deadlineAt) {
+        deadlineAt.format(DateTimeFormatter.ofPattern("HH:mm"))
+    }
+    val deadlineDate = deadlineAt.toLocalDate()
+    val today = LocalDate.now()
+    val tomorrow = today.plusDays(1)
+    val dateStr = remember(deadlineDate) {
+        deadlineDate.format(DateTimeFormatter.ofPattern("dd.MM.yyyy"))
+    }
+    return when (deadlineDate) {
+        today -> stringResource(R.string.menu_deadline_when_today, timeStr)
+        tomorrow -> stringResource(R.string.menu_deadline_when_tomorrow, timeStr)
+        else -> stringResource(R.string.menu_deadline_when_other, dateStr, timeStr)
+    }
+}
+
+@Composable
+fun EatingStatusBanner(
+    isOrdered: Boolean,
+    isDeadlinePassed: Boolean,
+    deadlineAt: LocalDateTime?,
+    modifier: Modifier = Modifier
+) {
+    val status = when {
+        deadlineAt == null -> EatingStatus.NO_DEADLINE
+        isDeadlinePassed && isOrdered -> EatingStatus.ORDERED_LOCKED
+        isDeadlinePassed && !isOrdered -> EatingStatus.NOT_ORDERED_LOCKED
+        isOrdered -> EatingStatus.ORDERED_EDITABLE
+        else -> EatingStatus.NOT_ORDERED_OPEN
+    }
+
+    val whenPhrase = if (deadlineAt != null) {
+        formatDeadlineWhenPhrase(deadlineAt)
+    } else {
+        ""
+    }
+
+    val containerColor: Color
+    val contentColor: Color
+    val icon: ImageVector
+    val text: String
+
+    when (status) {
+        EatingStatus.ORDERED_EDITABLE -> {
+            containerColor = Color(0xFFE8F5E9)
+            contentColor = Color(0xFF2E7D32)
+            icon = Icons.Default.EditNote
+            text = stringResource(R.string.menu_deadline_ordered_editable, whenPhrase)
+        }
+        EatingStatus.NOT_ORDERED_OPEN -> {
+            containerColor = Color(0xFFFFF8E1)
+            contentColor = Color(0xFFF57F17)
+            icon = Icons.Default.Schedule
+            text = stringResource(R.string.menu_deadline_not_ordered, whenPhrase)
+        }
+        EatingStatus.ORDERED_LOCKED -> {
+            containerColor = Color(0xFFE8F5E9)
+            contentColor = Color(0xFF558B2F)
+            icon = Icons.Default.Lock
+            text = stringResource(R.string.menu_deadline_ordered_locked)
+        }
+        EatingStatus.NOT_ORDERED_LOCKED -> {
+            containerColor = Color(0xFFFFEBEE)
+            contentColor = Color(0xFFC62828)
+            icon = Icons.Outlined.ErrorOutline
+            text = stringResource(R.string.menu_deadline_not_ordered_locked)
+        }
+        EatingStatus.NO_DEADLINE -> {
+            containerColor = Color(0xFFE8F5E9)
+            contentColor = Color(0xFF2E7D32)
+            icon = Icons.Default.CheckCircle
+            text = stringResource(R.string.menu_deadline_no_limit)
+        }
+    }
+
+    val animatedContainerColor by animateColorAsState(
+        targetValue = containerColor,
+        animationSpec = tween(300),
+        label = "bannerBg"
+    )
+
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        shape = RoundedCornerShape(12.dp),
+        color = animatedContainerColor
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(20.dp)
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                color = contentColor,
+                fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }
@@ -444,6 +588,17 @@ fun OrderSummaryBarPreview() {
                 totalAmount = 150.50,
                 selectedItemsCount = 3,
                 canConfirm = true,
+                isOrdered = false,
+                canModifyOrder = true,
+                onConfirm = {},
+                onSkip = {}
+            )
+            OrderSummaryBar(
+                totalAmount = 150.50,
+                selectedItemsCount = 3,
+                canConfirm = true,
+                isOrdered = true,
+                canModifyOrder = true,
                 onConfirm = {},
                 onSkip = {}
             )
@@ -451,9 +606,29 @@ fun OrderSummaryBarPreview() {
                 totalAmount = 0.0,
                 selectedItemsCount = 0,
                 canConfirm = false,
+                isOrdered = false,
+                canModifyOrder = false,
                 onConfirm = {},
                 onSkip = {}
             )
+        }
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+fun EatingStatusBannerPreview() {
+    val todayAt10 = LocalDateTime.of(LocalDate.now(), LocalTime.of(10, 0))
+    AsparagusTheme {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            EatingStatusBanner(isOrdered = true, isDeadlinePassed = false, deadlineAt = todayAt10)
+            EatingStatusBanner(isOrdered = false, isDeadlinePassed = false, deadlineAt = todayAt10)
+            EatingStatusBanner(isOrdered = true, isDeadlinePassed = true, deadlineAt = todayAt10)
+            EatingStatusBanner(isOrdered = false, isDeadlinePassed = true, deadlineAt = todayAt10)
+            EatingStatusBanner(isOrdered = false, isDeadlinePassed = false, deadlineAt = null)
         }
     }
 }
