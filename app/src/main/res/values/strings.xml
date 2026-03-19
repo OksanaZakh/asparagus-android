@@ -155,6 +155,11 @@
     <string name="menu_deadline_not_ordered_locked">Не замовлено • Дедлайн минув</string>
     <string name="menu_deadline_no_limit">Без обмеження часу</string>
     <string name="menu_order_edit_button">Змінити</string>
+    <string name="menu_order_modify_button">Змінити замовлення</string>
+    <string name="menu_order_cancel_confirm_title">Скасувати поточне замовлення?</string>
+    <string name="menu_order_cancel_confirm_body">Воно буде зняте для цього прийому їжі. Після цього ви зможете зібрати кошик і оформити замовлення знову до дедлайну.</string>
+    <string name="menu_order_cancel_confirm_primary">Скасувати й оформити знову</string>
+    <string name="menu_order_cancel_success">Замовлення скасовано. Додайте страви до кошика й підтвердіть замовлення.</string>
     <string name="menu_order_create_button">Замовити</string>
     <string name="menu_order_locked">Заблоковано</string>
     <string name="menu_status_ordered">Замовлено</string>

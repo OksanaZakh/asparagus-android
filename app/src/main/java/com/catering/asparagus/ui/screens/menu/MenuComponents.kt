@@ -148,6 +148,10 @@ fun OrderSummaryBar(
     canPlaceOrder: Boolean,
     /** True if this date/meal/eater is already represented in the cart (for button label). */
     isMealAlreadyInCart: Boolean = false,
+    /** Ordered meal, deadline not passed — show cancel+reorder flow (parent only). */
+    canEditOrder: Boolean = false,
+    isCancellingOrder: Boolean = false,
+    onEditOrder: () -> Unit = {},
     onConfirm: () -> Unit,
     onSkip: () -> Unit
 ) {
@@ -171,7 +175,7 @@ fun OrderSummaryBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = stringResource(R.string.menu_order_summary_selected, selectedItemsCount),
                     style = MaterialTheme.typography.bodyMedium,
@@ -185,21 +189,40 @@ fun OrderSummaryBar(
                 )
             }
             val actionsEnabled = canConfirm && canModifyOrder && canPlaceOrder
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(
-                    onClick = onSkip,
-                    enabled = actionsEnabled,
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Text(stringResource(R.string.menu_next_button))
-                }
+            if (canEditOrder) {
                 Button(
-                    onClick = onConfirm,
-                    enabled = actionsEnabled,
+                    onClick = onEditOrder,
+                    enabled = !isCancellingOrder,
                     shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
                 ) {
-                    Text(confirmText)
+                    if (isCancellingOrder) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Text(stringResource(R.string.menu_order_modify_button))
+                    }
+                }
+            } else {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(
+                        onClick = onSkip,
+                        enabled = actionsEnabled,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(stringResource(R.string.menu_next_button))
+                    }
+                    Button(
+                        onClick = onConfirm,
+                        enabled = actionsEnabled,
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                    ) {
+                        Text(confirmText)
+                    }
                 }
             }
         }
@@ -616,6 +639,8 @@ fun OrderSummaryBarPreview() {
                 isOrdered = true,
                 canModifyOrder = true,
                 canPlaceOrder = false,
+                canEditOrder = true,
+                onEditOrder = {},
                 onConfirm = {},
                 onSkip = {}
             )

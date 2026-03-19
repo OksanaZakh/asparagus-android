@@ -16,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -29,6 +30,7 @@ import com.catering.asparagus.ui.components.WelcomeCard
 import com.catering.asparagus.ui.screens.home.CartEntry
 import com.catering.asparagus.ui.theme.AsparagusTheme
 import java.util.Locale
+import kotlinx.coroutines.launch
 
 @Composable
 fun MenuScreen(
@@ -191,6 +193,10 @@ fun DetailedMenuContent(
 ) {
     val ukLocale = remember { Locale("uk", "UA") }
     val bottomPadding = padding.calculateBottomPadding()
+    val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    var showCancelOrderDialog by remember { mutableStateOf(false) }
 
     // Build a range of dates for the horizontal scroller
     val activeDates = viewModel.activeDates
@@ -269,6 +275,8 @@ fun DetailedMenuContent(
         cartEntries.any { it.eaterId == eaterIdForCart && it.date == date && it.eatingId == eating.id }
     }
     val canPlaceOrder = !isCurrentOrdered && !isMealAlreadyInCart
+    val canEditOrder =
+        isCurrentOrdered && canModify && viewModel.isParent && !isEaterInactive
 
     fun addCurrentToCartAndGoNext() {
         if (!canPlaceOrder) return
@@ -297,7 +305,58 @@ fun DetailedMenuContent(
         viewModel.confirmSelectionAndGoNext()
     }
 
+    if (showCancelOrderDialog) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!viewModel.isCancellingOrder) showCancelOrderDialog = false
+            },
+            title = {
+                Text(text = stringResource(R.string.menu_order_cancel_confirm_title))
+            },
+            text = {
+                Text(text = stringResource(R.string.menu_order_cancel_confirm_body))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.cancelCurrentMealOrder { result ->
+                            result
+                                .onSuccess {
+                                    showCancelOrderDialog = false
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            message = context.getString(R.string.menu_order_cancel_success)
+                                        )
+                                    }
+                                }
+                                .onFailure { e ->
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar(
+                                            message = e.message
+                                                ?: context.getString(R.string.common_unknown_error)
+                                        )
+                                    }
+                                }
+                        }
+                    },
+                    enabled = !viewModel.isCancellingOrder
+                ) {
+                    Text(stringResource(R.string.menu_order_cancel_confirm_primary))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showCancelOrderDialog = false },
+                    enabled = !viewModel.isCancellingOrder
+                ) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+        )
+    }
+
     Scaffold(
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
@@ -341,6 +400,9 @@ fun DetailedMenuContent(
                         canModifyOrder = canModify,
                         canPlaceOrder = canPlaceOrder,
                         isMealAlreadyInCart = isMealAlreadyInCart,
+                        canEditOrder = canEditOrder,
+                        isCancellingOrder = viewModel.isCancellingOrder,
+                        onEditOrder = { showCancelOrderDialog = true },
                         onConfirm = { addCurrentToCartAndGoNext() },
                         onSkip = { addCurrentToCartAndGoNext() }
                     )

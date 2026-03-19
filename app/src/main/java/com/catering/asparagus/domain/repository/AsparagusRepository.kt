@@ -39,4 +39,5 @@ interface AsparagusRepository {
     suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int): Result<TablewareResponse>
     suspend fun getParentsBalance(): Result<ParentsBalanceResponse>
     suspend fun createOrder(request: OrderRequest): Result<OrderResponse>
+    suspend fun parentsCancelOrder(request: ParentsCancelOrderRequest): Result<ParentsCancelOrderResponse>
 }

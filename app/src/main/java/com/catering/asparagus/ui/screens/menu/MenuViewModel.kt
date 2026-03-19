@@ -17,12 +17,15 @@ import com.catering.asparagus.domain.models.MenuItem
 import com.catering.asparagus.domain.models.MenuDayItem
 import com.catering.asparagus.domain.models.MenuParentsData
 import com.catering.asparagus.domain.models.MenuType
+import com.catering.asparagus.domain.models.ParentsCancelOrderItem
+import com.catering.asparagus.domain.models.ParentsCancelOrderRequest
 import com.catering.asparagus.domain.models.TablewareItem
 import com.catering.asparagus.domain.models.UserProfile
 import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase
 import com.catering.asparagus.domain.usecases.GetMenuAdminUseCase
+import com.catering.asparagus.domain.usecases.CancelParentsOrderUseCase
 import com.catering.asparagus.domain.usecases.GetMenuParentsUseCase
 import com.catering.asparagus.domain.usecases.GetParentsBalanceUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
@@ -60,7 +63,8 @@ class MenuViewModel @Inject constructor(
     private val getMenuAdminUseCase: GetMenuAdminUseCase,
     private val getMenuParentsUseCase: GetMenuParentsUseCase,
     private val getTablewareUseCase: GetTablewareUseCase,
-    private val getParentsBalanceUseCase: GetParentsBalanceUseCase
+    private val getParentsBalanceUseCase: GetParentsBalanceUseCase,
+    private val cancelParentsOrderUseCase: CancelParentsOrderUseCase
 ) : ViewModel() {
 
     var userProfile by mutableStateOf<UserProfile?>(null)
@@ -106,6 +110,10 @@ class MenuViewModel @Inject constructor(
 
     /** Whether menu items are currently loading */
     var isMenuLoading by mutableStateOf(false)
+        private set
+
+    /** Cancelling order via parents-cancel + reload */
+    var isCancellingOrder by mutableStateOf(false)
         private set
 
     /** Tableware (packaging / serving) for current date/eater/eating */
@@ -383,6 +391,75 @@ class MenuViewModel @Inject constructor(
 
     fun getMeasureName(measuresId: Int): String {
         return dishMeasures.find { it.id == measuresId }?.name ?: ""
+    }
+
+    /**
+     * Keeps current dish/tableware picks so after cancel+reload the same lines stay selected for editing.
+     */
+    private fun persistCurrentSelectionsToSaved() {
+        val date = selectedDate ?: return
+        val eating = selectedDishGroup ?: return
+        val dateStr = date.format(dateParser)
+        val key = "${dateStr}_${eating.id}"
+        val selection = menuSections.mapNotNull { section ->
+            section.selectedItemId?.let { section.dishType.id to it }
+        }.toMap().toMutableMap()
+        savedSelections[key] = selection
+        savedTablewareSelections[key] = selectedTablewareIds.toMutableSet()
+    }
+
+    /**
+     * Parent flow: cancel order for current date + eating (deadline must not have passed — enforced by UI).
+     * Reloads menu so [isCurrentEatingOrdered] updates and user can add to cart again.
+     */
+    fun cancelCurrentMealOrder(onFinished: (Result<Unit>) -> Unit) {
+        val eaterId = selectedEater?.id
+        val date = selectedDate
+        val eating = selectedDishGroup
+        if (eaterId == null || date == null || eating == null) {
+            onFinished(Result.failure(IllegalStateException(context.getString(R.string.common_unknown_error))))
+            return
+        }
+        if (!isParent) {
+            onFinished(Result.failure(IllegalStateException(context.getString(R.string.common_unknown_error))))
+            return
+        }
+        persistCurrentSelectionsToSaved()
+        val dateStr = date.format(dateParser)
+        val request = ParentsCancelOrderRequest(
+            eaterId = eaterId,
+            items = listOf(ParentsCancelOrderItem(date = dateStr, eatingId = eating.id))
+        )
+        viewModelScope.launch {
+            isCancellingOrder = true
+            errorMessage = null
+            cancelParentsOrderUseCase(request)
+                .onSuccess {
+                    getMenuParentsUseCase(eaterId)
+                        .onSuccess { response ->
+                            parentsMenuData = response.data
+                            schoolName = response.data.eater.schoolName.ifBlank { schoolName }
+                            applyParentsMenuData()
+                            applyMenuSectionsForCurrentSelection()
+                            getParentsBalanceUseCase()
+                                .onSuccess { b -> balance = b.data.balance / 100.0 }
+                            isCancellingOrder = false
+                            onFinished(Result.success(Unit))
+                        }
+                        .onFailure { e ->
+                            Log.e(TAG, "reload after cancel FAILED: ${e.message}", e as? Exception)
+                            isCancellingOrder = false
+                            errorMessage = e.message
+                            onFinished(Result.failure(e))
+                        }
+                }
+                .onFailure { e ->
+                    Log.e(TAG, "parentsCancelOrder FAILED: ${e.message}", e as? Exception)
+                    isCancellingOrder = false
+                    errorMessage = e.message
+                    onFinished(Result.failure(e))
+                }
+        }
     }
 
     fun confirmSelectionAndGoNext() {

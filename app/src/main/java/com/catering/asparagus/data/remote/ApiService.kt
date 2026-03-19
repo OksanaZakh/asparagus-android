@@ -102,6 +102,10 @@ class ApiService(
     suspend fun createOrder(request: OrderRequest): OrderResponse =
         post("$orderBaseUrl/parents", request)
 
+    /** Cancel parent orders before deadline: POST /api/v1/order/parents-cancel */
+    suspend fun parentsCancelOrder(request: ParentsCancelOrderRequest): ParentsCancelOrderResponse =
+        post("$orderBaseUrl/parents-cancel", request)
+
     private suspend inline fun <reified T> get(url: String): T {
         val response = client.get(url)
         return handleResponse(response)

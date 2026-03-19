@@ -378,3 +378,28 @@ data class OrderResponse(
     val success: Boolean,
     val message: String? = null
 )
+
+/** POST /api/v1/order/parents-cancel — cancel parent orders for given date/meal slots. */
+@Serializable
+data class ParentsCancelOrderItem(
+    val date: String,
+    @SerialName("eating_id") val eatingId: Int
+)
+
+@Serializable
+data class ParentsCancelOrderRequest(
+    @SerialName("eater_id") val eaterId: Int,
+    val items: List<ParentsCancelOrderItem>
+)
+
+@Serializable
+data class ParentsCancelOrderData(
+    val message: String
+)
+
+@Serializable
+data class ParentsCancelOrderResponse(
+    val success: Boolean,
+    val data: ParentsCancelOrderData? = null,
+    val message: String? = null
+)
