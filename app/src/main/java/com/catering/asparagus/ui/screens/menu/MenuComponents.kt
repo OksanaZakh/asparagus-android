@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +36,8 @@ import com.catering.asparagus.domain.models.Eater
 import com.catering.asparagus.domain.models.MenuItem
 import com.catering.asparagus.domain.models.TablewareItem
 import com.catering.asparagus.ui.theme.AsparagusTheme
+import com.catering.asparagus.ui.util.dishImageAbsoluteUrl
+import coil.compose.SubcomposeAsyncImage
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -366,6 +369,7 @@ fun DishCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(modifier = Modifier.size(80.dp)) {
+                val imageUrl = remember(menuItem.imgUrl) { dishImageAbsoluteUrl(menuItem.imgUrl) }
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -373,7 +377,25 @@ fun DishCard(
                         .background(Color(0xFFF5F5F5)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("\uD83C\uDF72", style = MaterialTheme.typography.headlineMedium)
+                    if (imageUrl != null) {
+                        SubcomposeAsyncImage(
+                            model = imageUrl,
+                            contentDescription = stringResource(
+                                R.string.menu_dish_image_a11y,
+                                menuItem.name
+                            ),
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop,
+                            loading = {
+                                Text("\uD83C\uDF72", style = MaterialTheme.typography.headlineMedium)
+                            },
+                            error = {
+                                Text("\uD83C\uDF72", style = MaterialTheme.typography.headlineMedium)
+                            }
+                        )
+                    } else {
+                        Text("\uD83C\uDF72", style = MaterialTheme.typography.headlineMedium)
+                    }
                 }
             }
 

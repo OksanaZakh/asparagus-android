@@ -135,6 +135,7 @@
     <string name="menu_choose_one">Оберіть одну страву</string>
     <string name="menu_composition">Склад: %1$s</string>
     <string name="menu_dish_image">Фото страви</string>
+    <string name="menu_dish_image_a11y">Фото страви: %1$s</string>
     <string name="menu_loading_dishes">Завантаження страв…</string>
     <string name="menu_tableware_title">Пакування та сервірування</string>
     <string name="menu_order_summary_selected">Обрано страв: %d</string>
