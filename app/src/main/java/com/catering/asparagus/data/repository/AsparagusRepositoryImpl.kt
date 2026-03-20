@@ -221,6 +221,15 @@ class AsparagusRepositoryImpl(
         if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get admin menu"))
     }
 
+    override suspend fun getMenuSchoolAdmin() = safeApiCall {
+        val response = apiService.getMenuSchoolAdmin()
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException("Failed to get school admin menu"))
+        }
+    }
+
     override suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int) = safeApiCall {
         val response = apiService.getTableware(date, menuTypeId, eatingId)
         if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get tableware"))

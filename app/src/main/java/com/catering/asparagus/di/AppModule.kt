@@ -194,6 +194,9 @@ object AppModule {
     fun provideGetMenuAdminUseCase(repo: AsparagusRepository) = GetMenuAdminUseCase(repo)
 
     @Provides
+    fun provideGetMenuSchoolAdminUseCase(repo: AsparagusRepository) = GetMenuSchoolAdminUseCase(repo)
+
+    @Provides
     fun provideGetTablewareUseCase(repo: AsparagusRepository) = GetTablewareUseCase(repo)
 
     @Provides

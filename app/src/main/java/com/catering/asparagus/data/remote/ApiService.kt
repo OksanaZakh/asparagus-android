@@ -92,6 +92,10 @@ class ApiService(
     suspend fun getMenuAdmin(): MenuParentsResponse =
         get("$menuV2BaseUrl/admin")
 
+    /** Single request for school menu for admin role: GET /api/v2/menu/school. */
+    suspend fun getMenuSchoolAdmin(): MenuSchoolAdminResponse =
+        get("$menuV2BaseUrl/school")
+
     suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int): TablewareResponse =
         get("$tablewareBaseUrl/$date/$menuTypeId/$eatingId")
 

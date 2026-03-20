@@ -84,6 +84,10 @@ class GetMenuAdminUseCase(private val repo: AsparagusRepository) {
     suspend operator fun invoke() = repo.getMenuAdmin()
 }
 
+class GetMenuSchoolAdminUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke() = repo.getMenuSchoolAdmin()
+}
+
 class GetTablewareUseCase(private val repo: AsparagusRepository) {
     suspend operator fun invoke(date: String, menuTypeId: Int, eatingId: Int) =
         repo.getTableware(date, menuTypeId, eatingId)

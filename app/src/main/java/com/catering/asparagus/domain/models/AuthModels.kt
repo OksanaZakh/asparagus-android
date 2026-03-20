@@ -352,6 +352,57 @@ data class MenuDayItem(
 )
 
 @Serializable
+data class MenuSchoolAdminResponse(
+    val success: Boolean,
+    val data: MenuSchoolAdminData
+)
+
+@Serializable
+data class MenuSchoolAdminData(
+    @SerialName("age_groups") val ageGroups: List<MenuParentsAgeGroup> = emptyList(),
+    @SerialName("menu_types") val menuTypes: List<MenuParentsMenuType> = emptyList(),
+    @SerialName("dish_groups") val dishGroups: List<MenuParentsDishGroup> = emptyList(),
+    @SerialName("dish_types") val dishTypes: List<MenuParentsDishType> = emptyList(),
+    val measures: List<MenuParentsMeasure> = emptyList(),
+    val days: List<MenuSchoolAdminDay> = emptyList()
+)
+
+@Serializable
+data class MenuSchoolAdminDay(
+    val date: String,
+    val eatings: List<MenuSchoolAdminEating> = emptyList()
+)
+
+@Serializable
+data class MenuSchoolAdminEating(
+    @SerialName("eating_id") val eatingId: Int,
+    val deadline: String? = null,
+    @SerialName("menu_types") val menuTypes: List<MenuSchoolAdminMenuType> = emptyList()
+)
+
+@Serializable
+data class MenuSchoolAdminMenuType(
+    @SerialName("menu_type_id") val menuTypeId: Int,
+    @SerialName("age_groups") val ageGroups: List<MenuSchoolAdminAgeGroup> = emptyList(),
+    val tableware: List<MenuSchoolAdminTableware> = emptyList()
+)
+
+@Serializable
+data class MenuSchoolAdminAgeGroup(
+    @SerialName("age_group_id") val ageGroupId: Int,
+    val price: Int = 0,
+    @SerialName("dish_types") val dishTypes: List<MenuDayDishType> = emptyList()
+)
+
+@Serializable
+data class MenuSchoolAdminTableware(
+    val id: Int,
+    @SerialName("tableware_id") val tablewareId: Int,
+    val name: String,
+    val ordered: Int = 0
+)
+
+@Serializable
 data class ParentsBalanceData(
     val balance: Int
 )
