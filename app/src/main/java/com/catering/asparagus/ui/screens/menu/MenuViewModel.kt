@@ -16,6 +16,8 @@ import com.catering.asparagus.domain.models.EaterGroup
 import com.catering.asparagus.domain.models.MenuItem
 import com.catering.asparagus.domain.models.MenuDayItem
 import com.catering.asparagus.domain.models.MenuParentsData
+import com.catering.asparagus.domain.models.MenuSchoolAdminData
+import com.catering.asparagus.domain.models.MenuSchoolAdminItem
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.domain.models.ParentsCancelOrderItem
 import com.catering.asparagus.domain.models.ParentsCancelOrderRequest
@@ -24,7 +26,7 @@ import com.catering.asparagus.domain.models.UserProfile
 import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase
-import com.catering.asparagus.domain.usecases.GetMenuAdminUseCase
+import com.catering.asparagus.domain.usecases.GetMenuSchoolAdminUseCase
 import com.catering.asparagus.domain.usecases.CancelParentsOrderUseCase
 import com.catering.asparagus.domain.usecases.GetMenuParentsUseCase
 import com.catering.asparagus.domain.usecases.GetParentsBalanceUseCase
@@ -60,7 +62,7 @@ class MenuViewModel @Inject constructor(
     private val getEatersListUseCase: GetEatersListUseCase,
     private val getEaterGroupsUseCase: GetEaterGroupsUseCase,
     private val getSchoolInfoUseCase: GetSchoolInfoUseCase,
-    private val getMenuAdminUseCase: GetMenuAdminUseCase,
+    private val getMenuSchoolAdminUseCase: GetMenuSchoolAdminUseCase,
     private val getMenuParentsUseCase: GetMenuParentsUseCase,
     private val getTablewareUseCase: GetTablewareUseCase,
     private val getParentsBalanceUseCase: GetParentsBalanceUseCase,
@@ -130,9 +132,41 @@ class MenuViewModel @Inject constructor(
     var selectedTablewareIds by mutableStateOf(setOf<Int>())
         private set
 
+    /** Per-item quantity for admin flow (unlimited same dish orders). */
+    var adminItemQuantities by mutableStateOf<Map<Int, Int>>(emptyMap())
+        private set
+
     /** Cached response from GET /api/v2/menu/parents/{eater_id} (parent flow). When set, menu is derived from this. */
     var parentsMenuData by mutableStateOf<MenuParentsData?>(null)
         private set
+    /** Cached response from GET /api/v2/menu/school (admin flow). */
+    var adminMenuData by mutableStateOf<MenuSchoolAdminData?>(null)
+        private set
+    /** Current menu type for admin school menu. */
+    var selectedAdminMenuTypeId by mutableStateOf<Int?>(null)
+        private set
+    /** Current age group for admin school menu. */
+    var selectedAdminAgeGroupId by mutableStateOf<Int?>(null)
+        private set
+
+    /**
+     * Admin must pick age group / menu type when the school exposes more than one option.
+     * [AdminMenuSetupPhase.READY] means the calendar and meal tabs are shown.
+     */
+    var adminSetupPhase by mutableStateOf(AdminMenuSetupPhase.READY)
+        private set
+
+    /**
+     * When [adminSetupPhase] is [AdminMenuSetupPhase.READY], admin can return to the age/menu-type wizard
+     * if the school exposes more than one age group or menu type.
+     */
+    val adminCanShowBackFromMenu: Boolean
+        get() {
+            if (!isAdmin) return false
+            val data = adminMenuData ?: return false
+            if (adminSetupPhase != AdminMenuSetupPhase.READY) return false
+            return initialAdminSetupPhase(data.ageGroups.size, data.menuTypes.size) != AdminMenuSetupPhase.READY
+        }
 
     /** Parsed deadline for the currently selected eating */
     var currentEatingDeadline by mutableStateOf<LocalDateTime?>(null)
@@ -175,6 +209,7 @@ class MenuViewModel @Inject constructor(
             isLoading = true
             errorMessage = null
             parentsMenuData = null
+            adminMenuData = null
 
             if (asparagusRepository.sessionFlow.value.orderPolicy == null) {
                 getSchoolInfoUseCase()
@@ -222,21 +257,22 @@ class MenuViewModel @Inject constructor(
                     }
             }
 
-            // Admin flow: single request (same structure as parents)
+            // Admin flow: single request from /api/v2/menu/school
             if (orderPolicy == "admin") {
-                val adminResult = getMenuAdminUseCase()
+                val adminResult = getMenuSchoolAdminUseCase()
                 if (adminResult.isSuccess) {
                     val response = adminResult.getOrNull()!!
-                    parentsMenuData = response.data
-                    schoolName = response.data.eater.schoolName.ifBlank { schoolName }
-                    applyParentsMenuData()
+                    adminMenuData = response.data
+                    applyAdminSelectionFromLoadedData(response.data)
+                    applyAdminMenuData()
                     applyMenuSectionsForCurrentSelection()
                 } else {
                     val error = adminResult.exceptionOrNull()
-                    Log.e(TAG, "loadMenuAdmin FAILED: ${error?.message}", error as? Exception)
+                    Log.e(TAG, "loadMenuSchoolAdmin FAILED: ${error?.message}", error as? Exception)
                     errorMessage = error?.message
                     menuSections = emptyList()
                     tableware = emptyList()
+                    adminSetupPhase = AdminMenuSetupPhase.READY
                 }
             }
 
@@ -296,7 +332,7 @@ class MenuViewModel @Inject constructor(
      * Derives menuSections (and loads tableware) from [parentsMenuData] for current [selectedDate] and [selectedDishGroup].
      */
     fun refreshCurrentSelection() {
-        if (parentsMenuData == null) return
+        if (parentsMenuData == null && adminMenuData == null) return
         viewModelScope.launch {
             isMenuLoading = true
             applyMenuSectionsForCurrentSelection()
@@ -305,6 +341,10 @@ class MenuViewModel @Inject constructor(
     }
 
     private suspend fun applyMenuSectionsForCurrentSelection() {
+        if (isAdmin && adminMenuData != null) {
+            applyAdminMenuSectionsForCurrentSelection()
+            return
+        }
         val data = parentsMenuData ?: return
         val date = selectedDate ?: return
         val meal = selectedDishGroup ?: return
@@ -313,12 +353,14 @@ class MenuViewModel @Inject constructor(
             menuSections = emptyList()
             tableware = emptyList()
             selectedTablewareIds = emptySet()
+            adminItemQuantities = emptyMap()
             return
         }
         val dayEating = day.eatings.find { it.eatingId == meal.id } ?: run {
             menuSections = emptyList()
             tableware = emptyList()
             selectedTablewareIds = emptySet()
+            adminItemQuantities = emptyMap()
             return
         }
         isCurrentEatingOrdered = dayEating.dishTypes.any { dt -> dt.items.any { it.ordered } }
@@ -348,6 +390,17 @@ class MenuViewModel @Inject constructor(
             val selectedId = restoredId ?: fromOrdered ?: defaultSelected
             DishTypeSection(dishType = dishType, items = items, selectedItemId = selectedId)
         }.sortedBy { it.dishType.ord }
+        if (isAdmin) {
+            val availableIds = menuSections.flatMap { section -> section.items.map { it.id } }.toSet()
+            adminItemQuantities = adminItemQuantities
+                .filterKeys { it in availableIds }
+                .toMutableMap()
+                .apply {
+                    availableIds.forEach { id -> putIfAbsent(id, 0) }
+                }
+        } else {
+            adminItemQuantities = emptyMap()
+        }
         tableware = emptyList()
         selectedTablewareIds = emptySet()
         getTablewareUseCase(dateStr, data.eater.menuTypeId, meal.id)
@@ -356,6 +409,180 @@ class MenuViewModel @Inject constructor(
                 selectedTablewareIds = savedTablewareSelections[savedKey]?.toSet() ?: emptySet()
             }
             .onFailure { e -> Log.e(TAG, "getTableware FAILED: ${e.message}", e as? Exception) }
+    }
+
+    private fun applyAdminMenuData() {
+        val data = adminMenuData ?: return
+        activeDates = data.days
+            .mapNotNull { runCatching { LocalDate.parse(it.date, dateParser) }.getOrNull() }
+            .sorted()
+        if (selectedDate == null && activeDates.isNotEmpty()) {
+            selectedDate = activeDates.first()
+        }
+        dishGroups = data.dishGroups.mapIndexed { index, g ->
+            DishGroup(id = g.id, name = g.name, ord = index)
+        }
+        if (selectedDishGroup == null && dishGroups.isNotEmpty()) {
+            selectedDishGroup = dishGroups.first()
+        }
+        dishTypes = data.dishTypes.mapIndexed { index, t ->
+            DishType(id = t.id, name = t.name, ord = index, required = t.required)
+        }
+        dishMeasures = data.measures.map { DishMeasure(id = it.id, name = it.name) }
+        menuTypes = data.menuTypes.mapIndexed { index, m ->
+            MenuType(id = m.id, name = m.name, ord = index)
+        }
+    }
+
+    private fun applyAdminSelectionFromLoadedData(data: MenuSchoolAdminData) {
+        val ageCount = data.ageGroups.size
+        val menuTypeCount = data.menuTypes.size
+        adminSetupPhase = initialAdminSetupPhase(ageCount, menuTypeCount)
+        selectedAdminAgeGroupId = if (ageCount <= 1) data.ageGroups.firstOrNull()?.id else null
+        selectedAdminMenuTypeId = if (menuTypeCount <= 1) data.menuTypes.firstOrNull()?.id else null
+    }
+
+    fun selectAdminAgeGroup(ageGroupId: Int) {
+        if (!isAdmin) return
+        selectedAdminAgeGroupId = ageGroupId
+        val menuTypeCount = adminMenuData?.menuTypes?.size ?: 0
+        adminSetupPhase = phaseAfterAgeSelected(menuTypeCount)
+        if (adminSetupPhase == AdminMenuSetupPhase.READY) {
+            selectedAdminMenuTypeId = adminMenuData?.menuTypes?.firstOrNull()?.id
+        }
+        viewModelScope.launch {
+            isMenuLoading = true
+            applyMenuSectionsForCurrentSelection()
+            isMenuLoading = false
+        }
+    }
+
+    fun selectAdminMenuType(menuTypeId: Int) {
+        if (!isAdmin) return
+        selectedAdminMenuTypeId = menuTypeId
+        adminSetupPhase = AdminMenuSetupPhase.READY
+        viewModelScope.launch {
+            isMenuLoading = true
+            applyMenuSectionsForCurrentSelection()
+            isMenuLoading = false
+        }
+    }
+
+    /**
+     * From menu-type step back to age step when multiple age groups exist.
+     */
+    fun adminSetupBack() {
+        if (!isAdmin) return
+        val data = adminMenuData ?: return
+        if (adminSetupPhase != AdminMenuSetupPhase.PICK_MENU_TYPE) return
+        if (data.ageGroups.size <= 1) return
+        adminSetupPhase = AdminMenuSetupPhase.PICK_AGE
+        selectedAdminAgeGroupId = null
+        selectedAdminMenuTypeId =
+            if (data.menuTypes.size <= 1) data.menuTypes.firstOrNull()?.id else null
+        viewModelScope.launch {
+            isMenuLoading = true
+            applyMenuSectionsForCurrentSelection()
+            isMenuLoading = false
+        }
+    }
+
+    /** From the menu grid back to age / menu-type selection (same state as after loading school menu). */
+    fun adminBackFromMenuToSetup() {
+        if (!isAdmin || !adminCanShowBackFromMenu) return
+        val data = adminMenuData ?: return
+        applyAdminSelectionFromLoadedData(data)
+        viewModelScope.launch {
+            isMenuLoading = true
+            applyMenuSectionsForCurrentSelection()
+            isMenuLoading = false
+        }
+    }
+
+    private suspend fun applyAdminMenuSectionsForCurrentSelection() {
+        if (adminSetupPhase != AdminMenuSetupPhase.READY) {
+            menuSections = emptyList()
+            tableware = emptyList()
+            selectedTablewareIds = emptySet()
+            adminItemQuantities = emptyMap()
+            isCurrentEatingOrdered = false
+            currentEatingDeadline = null
+            orderedEatingIds = emptySet()
+            return
+        }
+        val data = adminMenuData ?: return
+        val date = selectedDate ?: return
+        val meal = selectedDishGroup ?: return
+        val dateStr = date.format(dateParser)
+        val day = data.days.find { it.date == dateStr } ?: run {
+            menuSections = emptyList()
+            tableware = emptyList()
+            selectedTablewareIds = emptySet()
+            adminItemQuantities = emptyMap()
+            return
+        }
+        val dayEating = day.eatings.find { it.eatingId == meal.id } ?: run {
+            menuSections = emptyList()
+            tableware = emptyList()
+            selectedTablewareIds = emptySet()
+            adminItemQuantities = emptyMap()
+            return
+        }
+        val currentMenuType = dayEating.menuTypes.find { it.menuTypeId == selectedAdminMenuTypeId }
+            ?: dayEating.menuTypes.firstOrNull()
+        val currentAgeGroup = currentMenuType?.ageGroups?.find { it.ageGroupId == selectedAdminAgeGroupId }
+            ?: currentMenuType?.ageGroups?.firstOrNull()
+
+        if (currentMenuType == null || currentAgeGroup == null) {
+            menuSections = emptyList()
+            tableware = emptyList()
+            selectedTablewareIds = emptySet()
+            adminItemQuantities = emptyMap()
+            return
+        }
+        selectedAdminMenuTypeId = currentMenuType.menuTypeId
+        selectedAdminAgeGroupId = currentAgeGroup.ageGroupId
+
+        isCurrentEatingOrdered = currentAgeGroup.dishTypes.any { dt -> dt.items.any { it.ordered == 1 } }
+        currentEatingDeadline = dayEating.deadline?.let { parseDeadline(it) }
+        orderedEatingIds = day.eatings
+            .filter { eating ->
+                eating.menuTypes.any { menuType ->
+                    menuType.ageGroups.any { ageGroup ->
+                        ageGroup.dishTypes.any { dt -> dt.items.any { it.ordered == 1 } }
+                    }
+                }
+            }
+            .map { it.eatingId }
+            .toSet()
+
+        val dishTypesMap = data.dishTypes.associateBy { it.id }
+        val sectionDishTypes = currentAgeGroup.dishTypes
+        menuSections = sectionDishTypes.mapIndexed { index, secDto ->
+            val dishTypeInfo = dishTypesMap[secDto.dishTypeId]
+            val dishType = DishType(
+                id = secDto.dishTypeId,
+                name = dishTypeInfo?.name ?: context.getString(R.string.error_unknown_dish_type),
+                ord = index,
+                required = dishTypeInfo?.required ?: 0
+            )
+            val items = secDto.items.map { toAdminMenuItem(it, secDto.dishTypeId, secDto.price) }
+            DishTypeSection(dishType = dishType, items = items, selectedItemId = null)
+        }.sortedBy { it.dishType.ord }
+
+        val availableIds = menuSections.flatMap { section -> section.items.map { it.id } }.toSet()
+        adminItemQuantities = adminItemQuantities
+            .filterKeys { it in availableIds }
+            .toMutableMap()
+            .apply { availableIds.forEach { id -> putIfAbsent(id, 0) } }
+
+        tableware = currentMenuType.tableware.map { tw ->
+            TablewareItem(id = tw.id, name = tw.name, priceG = 0.0, priceT = 0.0)
+        }
+        selectedTablewareIds = currentMenuType.tableware
+            .filter { it.ordered == 1 }
+            .map { it.id }
+            .toSet()
     }
 
     private fun toMenuItem(dto: MenuDayItem, dishTypeId: Int, eatingPriceKopiykas: Int): MenuItem = MenuItem(
@@ -370,6 +597,20 @@ class MenuViewModel @Inject constructor(
         imgUrl = dto.imgUrl,
         weight = null
     )
+
+    private fun toAdminMenuItem(dto: MenuSchoolAdminItem, dishTypeId: Int, dishTypePriceKopiykas: Int): MenuItem =
+        MenuItem(
+            id = dto.id,
+            name = dto.name,
+            description = dto.description.takeIf { it.isNotBlank() },
+            dishTypesId = dishTypeId,
+            measuresId = dto.measureId,
+            cnt = dto.count.coerceAtLeast(1),
+            priceG = 0.0,
+            priceT = dishTypePriceKopiykas.toDouble(),
+            imgUrl = dto.imgUrl,
+            weight = null
+        )
 
     fun toggleTableware(tablewareId: Int) {
         selectedTablewareIds = if (tablewareId in selectedTablewareIds) {
@@ -386,6 +627,25 @@ class MenuViewModel @Inject constructor(
             } else {
                 section
             }
+        }
+    }
+
+    fun getAdminItemQuantity(itemId: Int): Int = adminItemQuantities[itemId] ?: 0
+
+    fun increaseAdminItemQuantity(itemId: Int) {
+        if (!isAdmin || !canModifyOrder) return
+        val current = adminItemQuantities[itemId] ?: 0
+        adminItemQuantities = adminItemQuantities.toMutableMap().apply {
+            put(itemId, current + 1)
+        }
+    }
+
+    fun decreaseAdminItemQuantity(itemId: Int) {
+        if (!isAdmin || !canModifyOrder) return
+        val current = adminItemQuantities[itemId] ?: 0
+        val next = (current - 1).coerceAtLeast(0)
+        adminItemQuantities = adminItemQuantities.toMutableMap().apply {
+            put(itemId, next)
         }
     }
 

@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.catering.asparagus.domain.models.OrderRequest
 import com.catering.asparagus.domain.models.OrderRequestItem
+import com.catering.asparagus.domain.models.SchoolOrderItem
 import com.catering.asparagus.domain.usecases.CreateOrderUseCase
+import com.catering.asparagus.domain.usecases.CreateSchoolOrderUseCase
 import com.catering.asparagus.domain.usecases.GetParentsBalanceUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,7 +25,8 @@ data class CartUiState(
 @HiltViewModel
 class CartViewModel @Inject constructor(
     private val getParentsBalanceUseCase: GetParentsBalanceUseCase,
-    private val createOrderUseCase: CreateOrderUseCase
+    private val createOrderUseCase: CreateOrderUseCase,
+    private val createSchoolOrderUseCase: CreateSchoolOrderUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CartUiState())
@@ -48,21 +51,40 @@ class CartViewModel @Inject constructor(
         }
     }
 
-    fun placeOrder(cartEntries: List<CartEntry>, onOrderSuccess: () -> Unit) {
+    fun placeOrder(cartEntries: List<CartEntry>, isAdmin: Boolean, onOrderSuccess: () -> Unit) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
-            
-            // Group entries by eaterId
+
+            if (isAdmin) {
+                val schoolOrderItems = cartEntries
+                    .flatMap { it.menuPointIds }
+                    .groupingBy { it }
+                    .eachCount()
+                    .map { (menuPointId, count) ->
+                        SchoolOrderItem(menuPointId = menuPointId, count = count)
+                    }
+                val result = createSchoolOrderUseCase(schoolOrderItems)
+                if (result.isFailure) {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        errorMessage = result.exceptionOrNull()?.message ?: "Failed to place order"
+                    )
+                    return@launch
+                }
+                _uiState.value = _uiState.value.copy(isLoading = false, orderSuccess = true)
+                onOrderSuccess()
+                return@launch
+            }
+
+            // Parent flow: unchanged
             val entriesByEater = cartEntries.groupBy { it.eaterId }
             var hasError = false
-            
             for ((eaterId, entries) in entriesByEater) {
                 val menuPointIds = entries.flatMap { it.menuPointIds }
                 val request = OrderRequest(
                     eaterId = eaterId,
                     items = menuPointIds.map { OrderRequestItem(menuPointId = it) }
                 )
-                
                 val result = createOrderUseCase(request)
                 if (result.isFailure) {
                     hasError = true
@@ -73,7 +95,6 @@ class CartViewModel @Inject constructor(
                     break
                 }
             }
-            
             if (!hasError) {
                 _uiState.value = _uiState.value.copy(isLoading = false, orderSuccess = true)
                 onOrderSuccess()

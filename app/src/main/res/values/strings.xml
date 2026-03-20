@@ -124,6 +124,10 @@
     <string name="menu_add_child">Додати дитину</string>
     <string name="menu_group_prefix">Група</string>
     <string name="menu_meal_selection">Вибір страв</string>
+    <string name="menu_admin_select_age_title">Оберіть вікову категорію</string>
+    <string name="menu_admin_select_age_subtitle">Після вибору ви зможете переглянути меню за датами та прийомами їжі</string>
+    <string name="menu_admin_select_menu_type_title">Оберіть тип меню</string>
+    <string name="menu_admin_select_menu_type_subtitle">Наприклад, основне чи альтернативне</string>
     <string name="menu_selection_for">для</string>
     <string name="menu_breakfast">Сніданок</string>
     <string name="menu_lunch">Обід</string>
@@ -142,6 +146,8 @@
     <string name="menu_order_confirm">Підтвердити</string>
     <string name="menu_per_complex">за комплекс</string>
     <string name="menu_select_button">Обрати</string>
+    <string name="menu_increase_quantity">Збільшити кількість</string>
+    <string name="menu_decrease_quantity">Зменшити кількість</string>
     <string name="menu_next_button">Далі</string>
     <string name="menu_packaging_label">пакування</string>
     <string name="menu_tableware_included">Входить у вартість</string>
@@ -174,6 +180,7 @@
     <string name="cart_top_up_balance">Поповнити баланс</string>
     <string name="cart_remove_line_content_desc">Видалити з кошика</string>
     <string name="cart_list_bullet">• %1$s</string>
+    <string name="cart_admin_group_title">Заклад</string>
     <!-- Set to your payment page HTTPS URL; if empty, «Поповнити» opens the Profile tab instead. -->
     <string name="balance_top_up_url" translatable="false"></string>
     <string name="balance_top_up_no_url_toast">Для поповнення зверніться до закладу або додайте посилання в налаштуваннях застосунку.</string>

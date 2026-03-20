@@ -391,7 +391,7 @@ data class MenuSchoolAdminMenuType(
 data class MenuSchoolAdminAgeGroup(
     @SerialName("age_group_id") val ageGroupId: Int,
     val price: Int = 0,
-    @SerialName("dish_types") val dishTypes: List<MenuDayDishType> = emptyList()
+    @SerialName("dish_types") val dishTypes: List<MenuSchoolAdminDishType> = emptyList()
 )
 
 @Serializable
@@ -399,6 +399,25 @@ data class MenuSchoolAdminTableware(
     val id: Int,
     @SerialName("tableware_id") val tablewareId: Int,
     val name: String,
+    val ordered: Int = 0
+)
+
+@Serializable
+data class MenuSchoolAdminDishType(
+    @SerialName("dish_type_id") val dishTypeId: Int,
+    val items: List<MenuSchoolAdminItem> = emptyList(),
+    val price: Int = 0
+)
+
+@Serializable
+data class MenuSchoolAdminItem(
+    val id: Int,
+    val name: String,
+    val description: String = "",
+    val count: Int = 0,
+    @SerialName("measure_id") val measureId: Int = 0,
+    @SerialName("img_url") val imgUrl: String? = null,
+    /** API returns 0/1 for admin payload. */
     val ordered: Int = 0
 )
 
@@ -427,6 +446,24 @@ data class OrderRequest(
 @Serializable
 data class OrderResponse(
     val success: Boolean,
+    val message: String? = null
+)
+
+@Serializable
+data class SchoolOrderItem(
+    @SerialName("menu_point_id") val menuPointId: Int,
+    val count: Int
+)
+
+@Serializable
+data class SchoolOrderResponseData(
+    val message: String
+)
+
+@Serializable
+data class SchoolOrderResponse(
+    val success: Boolean,
+    val data: SchoolOrderResponseData? = null,
     val message: String? = null
 )
 

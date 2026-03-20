@@ -106,6 +106,10 @@ class ApiService(
     suspend fun createOrder(request: OrderRequest): OrderResponse =
         post("$orderBaseUrl/parents", request)
 
+    /** School admin order: POST /api/v1/order/school with menu_point_id + count items. */
+    suspend fun createSchoolOrder(items: List<SchoolOrderItem>): SchoolOrderResponse =
+        post("$orderBaseUrl/school", items)
+
     /** Cancel parent orders before deadline: POST /api/v1/order/parents-cancel */
     suspend fun parentsCancelOrder(request: ParentsCancelOrderRequest): ParentsCancelOrderResponse =
         post("$orderBaseUrl/parents-cancel", request)

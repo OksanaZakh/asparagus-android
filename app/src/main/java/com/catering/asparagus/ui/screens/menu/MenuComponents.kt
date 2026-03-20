@@ -3,16 +3,17 @@ package com.catering.asparagus.ui.screens.menu
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material3.*
@@ -296,7 +297,10 @@ fun TablewareCard(
 }
 
 @Composable
-fun DishTypeSectionHeader(section: DishTypeSection) {
+fun DishTypeSectionHeader(
+    section: DishTypeSection,
+    showChooseOneHint: Boolean = true
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
@@ -315,7 +319,7 @@ fun DishTypeSectionHeader(section: DishTypeSection) {
                 color = MaterialTheme.colorScheme.error
             )
         }
-        if (section.items.size > 1) {
+        if (showChooseOneHint && section.items.size > 1) {
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = "— ${stringResource(R.string.menu_choose_one)}",
@@ -333,6 +337,9 @@ fun DishCard(
     isSelectable: Boolean,
     isSelected: Boolean,
     isPricePerComplex: Boolean,
+    adminQuantity: Int? = null,
+    onIncreaseAdminQuantity: () -> Unit = {},
+    onDecreaseAdminQuantity: () -> Unit = {},
     onClick: () -> Unit
 ) {
     val isRequiredFixed = !isSelectable && isSelected
@@ -437,7 +444,33 @@ fun DishCard(
                 }
             }
 
-            if (isSelectable) {
+            if (adminQuantity != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    IconButton(
+                        onClick = onDecreaseAdminQuantity,
+                        enabled = adminQuantity > 0
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Remove,
+                            contentDescription = stringResource(R.string.menu_decrease_quantity)
+                        )
+                    }
+                    Text(
+                        text = adminQuantity.toString(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                    IconButton(onClick = onIncreaseAdminQuantity) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = stringResource(R.string.menu_increase_quantity)
+                        )
+                    }
+                }
+            } else if (isSelectable) {
                 RadioButton(
                     selected = isSelected,
                     onClick = null

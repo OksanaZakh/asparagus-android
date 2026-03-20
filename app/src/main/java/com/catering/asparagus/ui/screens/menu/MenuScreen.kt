@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.catering.asparagus.R
 import com.catering.asparagus.domain.models.Eater
+import com.catering.asparagus.domain.models.MenuParentsAgeGroup
+import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.ui.components.WelcomeCard
 import com.catering.asparagus.ui.screens.home.CartEntry
 import com.catering.asparagus.ui.theme.AsparagusTheme
@@ -49,20 +52,55 @@ fun MenuScreen(
     }
 
     if (showDetailed || viewModel.isAdmin) {
-        val title =
-            if (viewModel.isAdmin) stringResource(R.string.menu_meal_selection) else stringResource(
-                R.string.menu_meal_selection
-            ) + " " + stringResource(R.string.menu_selection_for) + " ${selectedEater?.name.orEmpty()}"
+        when {
+            viewModel.isAdmin && viewModel.isLoading && viewModel.adminMenuData == null -> {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(padding),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+            }
 
-        DetailedMenuContent(
-            title = title,
-            viewModel = viewModel,
-            onBack = { showDetailed = false },
-            showBackButton = !viewModel.isAdmin,
-            padding = padding,
-            cartEntries = cartEntries,
-            onAddToCart = onAddToCart
-        )
+            viewModel.isAdmin &&
+                viewModel.adminMenuData != null &&
+                viewModel.adminSetupPhase != AdminMenuSetupPhase.READY -> {
+                val adminData = viewModel.adminMenuData!!
+                AdminMenuSetupContent(
+                    padding = padding,
+                    phase = viewModel.adminSetupPhase,
+                    ageGroups = adminData.ageGroups,
+                    menuTypes = viewModel.menuTypes,
+                    schoolName = viewModel.schoolName,
+                    onAgeSelected = viewModel::selectAdminAgeGroup,
+                    onMenuTypeSelected = viewModel::selectAdminMenuType,
+                    onBackFromMenuType = viewModel::adminSetupBack,
+                    showBackFromMenuType = adminData.ageGroups.size > 1
+                )
+            }
+
+            else -> {
+                val title =
+                    if (viewModel.isAdmin) stringResource(R.string.menu_meal_selection) else stringResource(
+                        R.string.menu_meal_selection
+                    ) + " " + stringResource(R.string.menu_selection_for) + " ${selectedEater?.name.orEmpty()}"
+
+                DetailedMenuContent(
+                    title = title,
+                    viewModel = viewModel,
+                    onBack = {
+                        if (viewModel.isAdmin) viewModel.adminBackFromMenuToSetup()
+                        else showDetailed = false
+                    },
+                    showBackButton = !viewModel.isAdmin || viewModel.adminCanShowBackFromMenu,
+                    padding = padding,
+                    cartEntries = cartEntries,
+                    onAddToCart = onAddToCart
+                )
+            }
+        }
         return
     }
 
@@ -182,6 +220,149 @@ fun MenuScreenContent(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
+private fun AdminMenuSetupContent(
+    modifier: Modifier = Modifier,
+    padding: PaddingValues,
+    phase: AdminMenuSetupPhase,
+    ageGroups: List<MenuParentsAgeGroup>,
+    menuTypes: List<MenuType>,
+    schoolName: String,
+    onAgeSelected: (Int) -> Unit,
+    onMenuTypeSelected: (Int) -> Unit,
+    onBackFromMenuType: () -> Unit,
+    showBackFromMenuType: Boolean
+) {
+    Scaffold(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(bottom = padding.calculateBottomPadding()),
+        topBar = {
+            CenterAlignedTopAppBar(
+                title = {
+                    Text(
+                        text = when (phase) {
+                            AdminMenuSetupPhase.PICK_AGE -> stringResource(R.string.menu_admin_select_age_title)
+                            AdminMenuSetupPhase.PICK_MENU_TYPE -> stringResource(R.string.menu_admin_select_menu_type_title)
+                            AdminMenuSetupPhase.READY -> ""
+                        },
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                },
+                navigationIcon = {
+                    if (phase == AdminMenuSetupPhase.PICK_MENU_TYPE && showBackFromMenuType) {
+                        IconButton(
+                            onClick = onBackFromMenuType,
+                            modifier = Modifier
+                                .padding(start = 8.dp)
+                                .clip(CircleShape)
+                                .background(Color.White)
+                                .size(40.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = stringResource(R.string.common_back),
+                                tint = Color.Black
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
+                    containerColor = Color.Transparent
+                )
+            )
+        },
+        containerColor = Color(0xFFF5F5F5)
+    ) { innerPadding ->
+        LazyColumn(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 24.dp)
+        ) {
+            item {
+                if (schoolName.isNotBlank()) {
+                    Text(
+                        text = schoolName,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
+                Text(
+                    text = when (phase) {
+                        AdminMenuSetupPhase.PICK_AGE -> stringResource(R.string.menu_admin_select_age_subtitle)
+                        AdminMenuSetupPhase.PICK_MENU_TYPE -> stringResource(R.string.menu_admin_select_menu_type_subtitle)
+                        AdminMenuSetupPhase.READY -> ""
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+            }
+            when (phase) {
+                AdminMenuSetupPhase.PICK_AGE -> items(ageGroups, key = { it.id }) { ag ->
+                    AdminMenuChoiceCard(
+                        title = ag.name,
+                        onClick = { onAgeSelected(ag.id) }
+                    )
+                }
+
+                AdminMenuSetupPhase.PICK_MENU_TYPE -> items(menuTypes, key = { it.id }) { mt ->
+                    AdminMenuChoiceCard(
+                        title = mt.name,
+                        onClick = { onMenuTypeSelected(mt.id) }
+                    )
+                }
+
+                AdminMenuSetupPhase.READY -> {
+                    /* only reachable in exhaustive when; wizard is not shown for READY */
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AdminMenuChoiceCard(
+    title: String,
+    onClick: () -> Unit
+) {
+    OutlinedCard(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(containerColor = Color.White)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Medium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.Default.ChevronRight,
+                contentDescription = stringResource(R.string.common_next),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun DetailedMenuContent(
     title: String,
     viewModel: MenuViewModel,
@@ -237,19 +418,29 @@ fun DetailedMenuContent(
     val selectedDate = viewModel.selectedDate
     val selectedDishGroup = viewModel.selectedDishGroup
     LaunchedEffect(selectedDate, selectedDishGroup) {
-        if (viewModel.parentsMenuData != null) {
+        if (viewModel.parentsMenuData != null || viewModel.adminMenuData != null) {
             viewModel.refreshCurrentSelection()
         }
     }
 
-    val selectedDishes = remember(viewModel.menuSections) {
-        viewModel.menuSections.mapNotNull { section ->
-            section.items.find { it.id == section.selectedItemId } ?: section.items.singleOrNull()
+    val selectedDishes = remember(viewModel.menuSections, viewModel.adminItemQuantities, viewModel.isAdmin) {
+        if (viewModel.isAdmin) {
+            val allItems = viewModel.menuSections.flatMap { it.items }
+            allItems.flatMap { item ->
+                List(viewModel.getAdminItemQuantity(item.id).coerceAtLeast(0)) { item }
+            }
+        } else {
+            viewModel.menuSections.mapNotNull { section ->
+                section.items.find { it.id == section.selectedItemId } ?: section.items.singleOrNull()
+            }
         }
     }
-    val totalDishesKopiykas = remember(selectedDishes) {
-        if (selectedDishes.any { it.priceG > 0 }) selectedDishes.firstOrNull()?.priceG ?: 0.0
-        else selectedDishes.sumOf { it.priceT }
+    val totalDishesKopiykas = remember(selectedDishes, viewModel.isAdmin) {
+        if (!viewModel.isAdmin && selectedDishes.any { it.priceG > 0 }) {
+            selectedDishes.firstOrNull()?.priceG ?: 0.0
+        } else {
+            selectedDishes.sumOf { if (it.priceG > 0) it.priceG else it.priceT }
+        }
     }
     val totalTablewareKopiykas = remember(viewModel.tableware, viewModel.selectedTablewareIds) {
         viewModel.tableware
@@ -258,8 +449,12 @@ fun DetailedMenuContent(
     }
     val totalSumUah = (totalDishesKopiykas + totalTablewareKopiykas) / 100.0
     val selectedCount = selectedDishes.size
-    val canConfirm = remember(viewModel.menuSections) {
-        viewModel.menuSections.all { it.selectedItemId != null }
+    val canConfirm = remember(viewModel.menuSections, viewModel.adminItemQuantities, viewModel.isAdmin) {
+        if (viewModel.isAdmin) {
+            viewModel.adminItemQuantities.values.sum() > 0
+        } else {
+            viewModel.menuSections.all { it.selectedItemId != null }
+        }
     }
 
     val isEaterInactive = viewModel.selectedEater?.active == false
@@ -269,12 +464,17 @@ fun DetailedMenuContent(
     val orderedEatingIds = viewModel.orderedEatingIds
 
     val eaterIdForCart = viewModel.selectedEater?.id ?: 0
-    val isMealAlreadyInCart = remember(cartEntries, selectedDate, selectedDishGroup, eaterIdForCart) {
+    val isMealAlreadyInCart = remember(cartEntries, selectedDate, selectedDishGroup, eaterIdForCart, viewModel.isAdmin) {
+        if (viewModel.isAdmin) return@remember false
         val date = selectedDate ?: return@remember false
         val eating = selectedDishGroup ?: return@remember false
         cartEntries.any { it.eaterId == eaterIdForCart && it.date == date && it.eatingId == eating.id }
     }
-    val canPlaceOrder = !isCurrentOrdered && !isMealAlreadyInCart
+    val canPlaceOrder = if (viewModel.isAdmin) {
+        canModify && canConfirm
+    } else {
+        !isCurrentOrdered && !isMealAlreadyInCart
+    }
     val canEditOrder =
         isCurrentOrdered && canModify && viewModel.isParent && !isEaterInactive
 
@@ -282,13 +482,49 @@ fun DetailedMenuContent(
         if (!canPlaceOrder) return
         val date = viewModel.selectedDate ?: return
         val eating = viewModel.selectedDishGroup ?: return
-        val eaterId = viewModel.selectedEater?.id ?: 0
-        val eaterName = viewModel.selectedEater?.name ?: "Admin"
-        val dishNames = selectedDishes.map { it.name }
         val tablewareNames = viewModel.tableware
             .filter { it.id in viewModel.selectedTablewareIds }
             .map { it.name.replaceFirstChar { c -> if (c.isLowerCase()) c.titlecase(Locale.getDefault()) else c.toString() } }
-        val menuPointIds = selectedDishes.map { it.id } + viewModel.selectedTablewareIds.toList()
+
+        val dishNames: List<String>
+        val menuPointIds: List<Int>
+        val lineTotalUah: Double
+        val eaterId: Int
+        val eaterName: String
+
+        if (viewModel.isAdmin) {
+            eaterId = 0
+            eaterName = viewModel.schoolName.ifBlank {
+                context.getString(R.string.cart_admin_group_title)
+            }
+            val dishLines = mutableListOf<String>()
+            val dishPointIds = mutableListOf<Int>()
+            var dishKopiykas = 0.0
+            viewModel.menuSections.forEach { section ->
+                section.items.forEach { item ->
+                    val q = viewModel.getAdminItemQuantity(item.id)
+                    if (q > 0) {
+                        dishLines += if (q > 1) "${item.name} x$q" else item.name
+                        repeat(q) { dishPointIds += item.id }
+                        val unit = if (item.priceG > 0) item.priceG else item.priceT
+                        dishKopiykas += unit * q
+                    }
+                }
+            }
+            val tablewareKopiykas = viewModel.tableware
+                .filter { it.id in viewModel.selectedTablewareIds }
+                .sumOf { tw -> if (tw.priceG > 0) tw.priceG else tw.priceT }
+            dishNames = dishLines
+            menuPointIds = dishPointIds + viewModel.selectedTablewareIds.toList()
+            lineTotalUah = (dishKopiykas + tablewareKopiykas) / 100.0
+        } else {
+            eaterId = viewModel.selectedEater?.id ?: 0
+            eaterName = viewModel.selectedEater?.name.orEmpty()
+            dishNames = selectedDishes.map { it.name }
+            menuPointIds = selectedDishes.map { it.id } + viewModel.selectedTablewareIds.toList()
+            lineTotalUah = totalSumUah
+        }
+
         onAddToCart(
             CartEntry(
                 eaterId = eaterId,
@@ -298,7 +534,7 @@ fun DetailedMenuContent(
                 eatingName = eating.name,
                 dishNames = dishNames,
                 tablewareNames = tablewareNames,
-                totalUah = totalSumUah,
+                totalUah = lineTotalUah,
                 menuPointIds = menuPointIds
             )
         )
@@ -360,11 +596,46 @@ fun DetailedMenuContent(
         topBar = {
             CenterAlignedTopAppBar(
                 title = {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    if (viewModel.isAdmin && viewModel.adminSetupPhase == AdminMenuSetupPhase.READY) {
+                        val ageName = viewModel.adminMenuData?.ageGroups
+                            ?.find { it.id == viewModel.selectedAdminAgeGroupId }?.name.orEmpty()
+                        val menuTypeName = viewModel.menuTypes
+                            .find { it.id == viewModel.selectedAdminMenuTypeId }?.name.orEmpty()
+                        if (ageName.isNotBlank() || menuTypeName.isNotBlank()) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                if (ageName.isNotBlank()) {
+                                    Text(
+                                        text = ageName,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                                if (ageName.isNotBlank() && menuTypeName.isNotBlank()) {
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                }
+                                if (menuTypeName.isNotBlank()) {
+                                    Text(
+                                        text = menuTypeName,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        } else {
+                            Text(
+                                text = title,
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.headlineSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 },
                 navigationIcon = {
                     if (showBackButton) {
@@ -564,14 +835,17 @@ fun DetailedMenuContent(
                     ) {
                         viewModel.menuSections.forEach { section ->
                             item(key = "header_${section.dishType.id}") {
-                                DishTypeSectionHeader(section = section)
+                                DishTypeSectionHeader(
+                                    section = section,
+                                    showChooseOneHint = !viewModel.isAdmin
+                                )
                             }
                             items(
                                 items = section.items,
                                 key = { "dish_${it.id}" }
                             ) { menuItem ->
                                 val isSelectable =
-                                    section.items.size > 1 && !isEaterInactive && canModify
+                                    section.items.size > 1 && !isEaterInactive && canModify && !viewModel.isAdmin
                                 val isSelected = section.selectedItemId == menuItem.id
                                 val measureDisplay = menuItem.weight?.takeIf { it.isNotBlank() }
                                     ?: "${menuItem.cnt} ${viewModel.getMeasureName(menuItem.measuresId)}".trim()
@@ -581,6 +855,15 @@ fun DetailedMenuContent(
                                     isSelectable = isSelectable,
                                     isSelected = isSelected,
                                     isPricePerComplex = viewModel.isPricePerComplex,
+                                    adminQuantity = if (viewModel.isAdmin) {
+                                        viewModel.getAdminItemQuantity(menuItem.id)
+                                    } else null,
+                                    onIncreaseAdminQuantity = {
+                                        viewModel.increaseAdminItemQuantity(menuItem.id)
+                                    },
+                                    onDecreaseAdminQuantity = {
+                                        viewModel.decreaseAdminItemQuantity(menuItem.id)
+                                    },
                                     onClick = {
                                         if (isSelectable) {
                                             viewModel.selectDish(section.dishType.id, menuItem.id)

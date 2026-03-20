@@ -245,6 +245,19 @@ class AsparagusRepositoryImpl(
         if (response.success) Result.success(response) else Result.failure(IllegalStateException(response.message ?: "Failed to create order"))
     }
 
+    override suspend fun createSchoolOrder(items: List<SchoolOrderItem>) = safeApiCall {
+        val response = apiService.createSchoolOrder(items)
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(
+                IllegalStateException(
+                    response.data?.message ?: response.message ?: "Failed to create school order"
+                )
+            )
+        }
+    }
+
     override suspend fun parentsCancelOrder(request: ParentsCancelOrderRequest) = safeApiCall {
         val response = apiService.parentsCancelOrder(request)
         if (response.success) {

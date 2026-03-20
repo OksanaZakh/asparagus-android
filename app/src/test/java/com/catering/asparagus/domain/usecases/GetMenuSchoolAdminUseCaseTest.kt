@@ -69,5 +69,7 @@ private class FakeAsparagusRepository(
     override suspend fun createOrder(request: OrderRequest): Result<OrderResponse> = notImplemented()
     override suspend fun parentsCancelOrder(request: ParentsCancelOrderRequest): Result<ParentsCancelOrderResponse> = notImplemented()
 
+    override suspend fun createSchoolOrder(items: List<SchoolOrderItem>): Result<SchoolOrderResponse> = notImplemented()
+
     private fun <T> notImplemented(): Result<T> = Result.failure(NotImplementedError("Not used in this test"))
 }

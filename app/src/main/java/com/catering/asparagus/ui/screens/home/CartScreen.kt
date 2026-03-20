@@ -19,6 +19,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.catering.asparagus.R
+import com.catering.asparagus.ui.screens.splash.SessionViewModel
 import com.catering.asparagus.ui.theme.AsparagusTheme
 import com.catering.asparagus.ui.theme.GreenMid
 import java.time.format.DateTimeFormatter
@@ -35,16 +36,23 @@ fun CartScreen(
     onTopUpBalance: () -> Unit = {}
 ) {
     val viewModel: CartViewModel = hiltViewModel()
+    val sessionViewModel: SessionViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
+    val sessionState by sessionViewModel.sessionState.collectAsState()
+    val isAdmin = sessionState.isAdmin
 
-    LaunchedEffect(Unit) {
-        viewModel.loadBalance()
+    LaunchedEffect(isAdmin) {
+        if (!isAdmin) {
+            viewModel.loadBalance()
+        }
     }
 
     LaunchedEffect(uiState.orderSuccess) {
         if (uiState.orderSuccess) {
             onClearCart()
-            viewModel.loadBalance()
+            if (!isAdmin) {
+                viewModel.loadBalance()
+            }
             viewModel.resetSuccessState()
         }
     }
@@ -58,13 +66,15 @@ fun CartScreen(
             .padding(padding)
             .padding(top = 32.dp)
     ) {
-        CartBalanceSummary(
-            balance = uiState.balance,
-            totalSum = totalSum,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-        )
+        if (!isAdmin) {
+            CartBalanceSummary(
+                balance = uiState.balance,
+                totalSum = totalSum,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp)
+            )
+        }
 
         if (uiState.isLoading) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
@@ -126,9 +136,15 @@ fun CartScreen(
                     .fillMaxWidth()
                     .padding(16.dp)
             ) {
-                if (uiState.balance >= totalSum) {
+                if (isAdmin || uiState.balance >= totalSum) {
                     Button(
-                        onClick = { viewModel.placeOrder(cartEntries, onOrderSuccess = onClearCart) },
+                        onClick = {
+                            viewModel.placeOrder(
+                                cartEntries = cartEntries,
+                                isAdmin = isAdmin,
+                                onOrderSuccess = onClearCart
+                            )
+                        },
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !uiState.isLoading
                     ) {
