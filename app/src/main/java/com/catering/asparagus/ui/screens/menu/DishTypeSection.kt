@@ -1,0 +1,14 @@
+package com.catering.asparagus.ui.screens.menu
+
+import com.catering.asparagus.domain.models.DishType
+import com.catering.asparagus.domain.models.MenuItem
+
+/**
+ * Groups menu items by their dish type, with selection support.
+ * When a dish type has multiple items, user can choose one.
+ */
+data class DishTypeSection(
+    val dishType: DishType,
+    val items: List<MenuItem>,
+    val selectedItemId: Int? = null
+)

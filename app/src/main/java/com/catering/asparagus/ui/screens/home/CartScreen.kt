@@ -18,26 +18,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.catering.asparagus.R
 import com.catering.asparagus.ui.screens.splash.SessionViewModel
 import com.catering.asparagus.ui.theme.AsparagusTheme
 import com.catering.asparagus.ui.theme.GreenMid
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-
-private val dateFormat = DateTimeFormatter.ofPattern("d MMM", Locale("uk", "UA"))
 
 @Composable
 fun CartScreen(
     padding: PaddingValues,
-    cartEntries: List<CartEntry>,
-    onClearCart: () -> Unit = {},
-    onRemoveEntry: (String) -> Unit = {},
     onTopUpBalance: () -> Unit = {}
 ) {
     val viewModel: CartViewModel = hiltViewModel()
     val sessionViewModel: SessionViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsState()
+    val cartEntries by viewModel.cartEntries.collectAsStateWithLifecycle()
     val sessionState by sessionViewModel.sessionState.collectAsState()
     val isAdmin = sessionState.isAdmin
 
@@ -49,7 +44,6 @@ fun CartScreen(
 
     LaunchedEffect(uiState.orderSuccess) {
         if (uiState.orderSuccess) {
-            onClearCart()
             if (!isAdmin) {
                 viewModel.loadBalance()
             }
@@ -123,7 +117,8 @@ fun CartScreen(
                     items(entries, key = { it.lineId }) { entry ->
                         CartEntryCard(
                             entry = entry,
-                            onRemove = { onRemoveEntry(entry.lineId) }
+                            dateLabel = viewModel.formatCartDateLine(entry.date),
+                            onRemove = { viewModel.removeCartEntry(entry.lineId) }
                         )
                     }
                 }
@@ -140,9 +135,8 @@ fun CartScreen(
                     Button(
                         onClick = {
                             viewModel.placeOrder(
-                                cartEntries = cartEntries,
                                 isAdmin = isAdmin,
-                                onOrderSuccess = onClearCart
+                                onOrderSuccess = { }
                             )
                         },
                         modifier = Modifier.fillMaxWidth(),
@@ -192,9 +186,10 @@ private fun CartBalanceSummary(
 @Composable
 private fun CartEntryCard(
     entry: CartEntry,
+    dateLabel: String,
     onRemove: () -> Unit
 ) {
-    val dateStr = entry.date.format(dateFormat)
+    val dateStr = dateLabel
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -259,21 +254,6 @@ private fun CartEntryCard(
 @Composable
 fun CartScreenPreview() {
     AsparagusTheme {
-        CartScreen(
-            padding = PaddingValues(0.dp),
-            cartEntries = listOf(
-                CartEntry(
-                    eaterId = 1,
-                    eaterName = "Іван",
-                    eatingId = 1,
-                    date = java.time.LocalDate.of(2026, 3, 2),
-                    eatingName = "Сніданок",
-                    dishNames = listOf("Каша рисова", "Чай"),
-                    tablewareNames = listOf("виделка", "ложка"),
-                    totalUah = 72.50,
-                    menuPointIds = listOf(1, 2)
-                )
-            )
-        )
+        CartScreen(padding = PaddingValues(0.dp))
     }
 }

@@ -143,7 +143,7 @@ fun EaterCard(
 
 @Composable
 fun OrderSummaryBar(
-    totalAmount: Double,
+    totalAmountText: String,
     selectedItemsCount: Int,
     canConfirm: Boolean,
     isOrdered: Boolean,
@@ -186,7 +186,7 @@ fun OrderSummaryBar(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
-                    text = "%.2f ${stringResource(R.string.menu_currency)}".format(totalAmount),
+                    text = totalAmountText,
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
@@ -237,17 +237,10 @@ fun OrderSummaryBar(
 fun TablewareCard(
     tablewareItem: TablewareItem,
     isSelected: Boolean,
+    /** Pre-formatted price or included label (use [MenuLocaleFormatter] at the call site). */
+    priceText: String,
     onClick: () -> Unit
 ) {
-    val priceText = when {
-        tablewareItem.priceG > 0 -> "%.2f ${stringResource(R.string.menu_currency)}".format(
-            tablewareItem.priceG / 100
-        )
-        tablewareItem.priceT > 0 -> "%.2f ${stringResource(R.string.menu_currency)}".format(
-            tablewareItem.priceT / 100
-        )
-        else -> stringResource(R.string.menu_tableware_included)
-    }
     val borderColor =
         if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
     val containerColor =
@@ -337,6 +330,8 @@ fun DishCard(
     isSelectable: Boolean,
     isSelected: Boolean,
     isPricePerComplex: Boolean,
+    /** Shown when [isPricePerComplex] is false; pre-formatted UAH (e.g. via [MenuLocaleFormatter]). */
+    dishPriceText: String,
     adminQuantity: Int? = null,
     onIncreaseAdminQuantity: () -> Unit = {},
     onDecreaseAdminQuantity: () -> Unit = {},
@@ -357,7 +352,6 @@ fun DishCard(
     }
     
     val borderWidth = if (isSelected && !isRequiredFixed) 2.dp else 1.dp
-    val displayPrice = if (menuItem.priceG > 0) menuItem.priceG else menuItem.priceT
 
     Card(
         modifier = Modifier
@@ -436,7 +430,7 @@ fun DishCard(
                 if (!isPricePerComplex) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "%.2f ${stringResource(R.string.menu_currency)}".format(displayPrice / 100),
+                        text = dishPriceText,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.ExtraBold
@@ -678,7 +672,7 @@ fun OrderSummaryBarPreview() {
     AsparagusTheme {
         Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             OrderSummaryBar(
-                totalAmount = 150.50,
+                totalAmountText = "150,50 грн",
                 selectedItemsCount = 3,
                 canConfirm = true,
                 isOrdered = false,
@@ -688,7 +682,7 @@ fun OrderSummaryBarPreview() {
                 onSkip = {}
             )
             OrderSummaryBar(
-                totalAmount = 150.50,
+                totalAmountText = "150,50 грн",
                 selectedItemsCount = 3,
                 canConfirm = true,
                 isOrdered = true,
@@ -700,7 +694,7 @@ fun OrderSummaryBarPreview() {
                 onSkip = {}
             )
             OrderSummaryBar(
-                totalAmount = 0.0,
+                totalAmountText = "0,00 грн",
                 selectedItemsCount = 0,
                 canConfirm = false,
                 isOrdered = false,
@@ -739,11 +733,13 @@ fun TablewareCardPreview() {
             TablewareCard(
                 tablewareItem = TablewareItem(1, "Ланч-бокс", 1500.0, 0.0),
                 isSelected = true,
+                priceText = "15,00 грн",
                 onClick = {}
             )
             TablewareCard(
                 tablewareItem = TablewareItem(2, "Без пакування", 0.0, 0.0),
                 isSelected = false,
+                priceText = stringResource(R.string.menu_tableware_included),
                 onClick = {}
             )
         }
@@ -761,6 +757,7 @@ fun DishCardPreview() {
                 isSelectable = true,
                 isSelected = true,
                 isPricePerComplex = false,
+                dishPriceText = "45,00 грн",
                 onClick = {}
             )
             DishCard(
@@ -769,6 +766,7 @@ fun DishCardPreview() {
                 isSelectable = true,
                 isSelected = false,
                 isPricePerComplex = false,
+                dishPriceText = "20,00 грн",
                 onClick = {}
             )
             DishCard(
@@ -777,6 +775,7 @@ fun DishCardPreview() {
                 isSelectable = false,
                 isSelected = true,
                 isPricePerComplex = true,
+                dishPriceText = "",
                 onClick = {}
             )
         }

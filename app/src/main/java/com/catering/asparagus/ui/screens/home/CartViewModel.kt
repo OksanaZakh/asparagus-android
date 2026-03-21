@@ -8,7 +8,9 @@ import com.catering.asparagus.domain.models.SchoolOrderItem
 import com.catering.asparagus.domain.usecases.CreateOrderUseCase
 import com.catering.asparagus.domain.usecases.CreateSchoolOrderUseCase
 import com.catering.asparagus.domain.usecases.GetParentsBalanceUseCase
+import com.catering.asparagus.ui.util.MenuLocaleFormatter
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,6 +26,8 @@ data class CartUiState(
 
 @HiltViewModel
 class CartViewModel @Inject constructor(
+    private val cartRepository: CartRepository,
+    private val menuLocaleFormatter: MenuLocaleFormatter,
     private val getParentsBalanceUseCase: GetParentsBalanceUseCase,
     private val createOrderUseCase: CreateOrderUseCase,
     private val createSchoolOrderUseCase: CreateSchoolOrderUseCase
@@ -31,6 +35,14 @@ class CartViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(CartUiState())
     val uiState: StateFlow<CartUiState> = _uiState.asStateFlow()
+
+    val cartEntries: StateFlow<List<CartEntry>> = cartRepository.entries
+
+    fun clearCart() = cartRepository.clear()
+
+    fun removeCartEntry(lineId: String) = cartRepository.remove(lineId)
+
+    fun formatCartDateLine(date: LocalDate): String = menuLocaleFormatter.formatCartDateLine(date)
 
     fun loadBalance() {
         viewModelScope.launch {
@@ -51,7 +63,8 @@ class CartViewModel @Inject constructor(
         }
     }
 
-    fun placeOrder(cartEntries: List<CartEntry>, isAdmin: Boolean, onOrderSuccess: () -> Unit) {
+    fun placeOrder(isAdmin: Boolean, onOrderSuccess: () -> Unit) {
+        val cartEntries = cartRepository.snapshot()
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
 
@@ -72,6 +85,7 @@ class CartViewModel @Inject constructor(
                     return@launch
                 }
                 _uiState.value = _uiState.value.copy(isLoading = false, orderSuccess = true)
+                cartRepository.clear()
                 onOrderSuccess()
                 return@launch
             }
@@ -97,6 +111,7 @@ class CartViewModel @Inject constructor(
             }
             if (!hasError) {
                 _uiState.value = _uiState.value.copy(isLoading = false, orderSuccess = true)
+                cartRepository.clear()
                 onOrderSuccess()
             }
         }

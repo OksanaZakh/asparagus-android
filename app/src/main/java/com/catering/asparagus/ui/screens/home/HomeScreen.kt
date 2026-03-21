@@ -47,7 +47,6 @@ fun HomeScreen(
     }
 
     var selectedTab by rememberSaveable { mutableStateOf(HomeTab.Menu) }
-    var cartEntries by remember { mutableStateOf(listOf<CartEntry>()) }
 
     val onTopUpBalance: () -> Unit = {
         val url = context.getString(R.string.balance_top_up_url).trim()
@@ -110,17 +109,13 @@ fun HomeScreen(
         when (selectedTab) {
             HomeTab.Menu -> MenuScreen(
                 padding = padding,
+                isAdmin = sessionState.isAdmin,
                 onAddChild = onAddChild,
-                cartEntries = cartEntries,
-                onAddToCart = { cartEntries = cartEntries + it },
                 onTopUpBalance = onTopUpBalance
             )
             HomeTab.Management -> ManagementScreen(padding)
             HomeTab.Cart -> CartScreen(
                 padding = padding,
-                cartEntries = cartEntries,
-                onClearCart = { cartEntries = emptyList() },
-                onRemoveEntry = { lineId -> cartEntries = cartEntries.filter { it.lineId != lineId } },
                 onTopUpBalance = onTopUpBalance
             )
             HomeTab.Profile -> ProfileScreen(

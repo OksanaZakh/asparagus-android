@@ -1,0 +1,532 @@
+package com.catering.asparagus.ui.screens.menu
+
+import android.content.Context
+import android.util.Log
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.catering.asparagus.R
+import com.catering.asparagus.domain.models.DishGroup
+import com.catering.asparagus.domain.models.DishMeasure
+import com.catering.asparagus.domain.models.DishType
+import com.catering.asparagus.domain.models.MenuSchoolAdminData
+import com.catering.asparagus.domain.models.MenuType
+import com.catering.asparagus.domain.models.TablewareItem
+import com.catering.asparagus.domain.repository.AsparagusRepository
+import com.catering.asparagus.domain.usecases.GetMenuSchoolAdminUseCase
+import com.catering.asparagus.domain.usecases.GetProfileUseCase
+import com.catering.asparagus.domain.usecases.GetSchoolInfoUseCase
+import com.catering.asparagus.ui.screens.home.CartEntry
+import com.catering.asparagus.ui.screens.home.CartRepository
+import com.catering.asparagus.ui.util.MenuLocaleFormatter
+import com.catering.asparagus.ui.util.menuScrollStripDates
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+import javax.inject.Inject
+
+private const val TAG = "AdminMenuViewModel"
+
+@HiltViewModel
+class AdminMenuViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val asparagusRepository: AsparagusRepository,
+    private val getProfileUseCase: GetProfileUseCase,
+    private val getSchoolInfoUseCase: GetSchoolInfoUseCase,
+    private val getMenuSchoolAdminUseCase: GetMenuSchoolAdminUseCase,
+    private val cartRepository: CartRepository,
+    private val menuLocaleFormatter: MenuLocaleFormatter
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(AdminMenuUiState())
+    val uiState: StateFlow<AdminMenuUiState> = _uiState.asStateFlow()
+
+    private val _uiEvents = MutableSharedFlow<MenuUiEvent>(
+        extraBufferCapacity = 64,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST
+    )
+    val uiEvents: SharedFlow<MenuUiEvent> = _uiEvents.asSharedFlow()
+
+    val cartEntries: StateFlow<List<CartEntry>> = cartRepository.entries
+
+    val menuDisplayLocale: Locale get() = menuLocaleFormatter.displayLocale
+
+    private val dateParser = DateTimeFormatter.ISO_LOCAL_DATE
+
+    val adminCanShowBackFromMenu: Boolean
+        get() {
+            val data = _uiState.value.adminMenuData ?: return false
+            if (_uiState.value.adminSetupPhase != AdminMenuSetupPhase.READY) return false
+            return initialAdminSetupPhase(data.ageGroups.size, data.menuTypes.size) != AdminMenuSetupPhase.READY
+        }
+
+    val isDeadlinePassed: Boolean
+        get() = _uiState.value.currentEatingDeadline?.let { LocalDateTime.now().isAfter(it) } ?: false
+
+    val canModifyOrder: Boolean
+        get() = !isDeadlinePassed
+
+    val isPricePerComplex: Boolean
+        get() {
+            val allItems = _uiState.value.menuSections.flatMap { it.items }
+            if (allItems.isEmpty()) return false
+            val firstPriceG = allItems.first().priceG
+            return firstPriceG > 0 && allItems.all { it.priceG == firstPriceG }
+        }
+
+    fun formatMoneyUah(amount: Double): String =
+        menuLocaleFormatter.formatMoneyUah(amount, context.getString(R.string.menu_currency))
+
+    private fun emitMenuSnack(message: String?) {
+        viewModelScope.launch {
+            _uiEvents.emit(
+                MenuUiEvent.ShowSnackbar(message ?: context.getString(R.string.common_unknown_error))
+            )
+        }
+    }
+
+    fun onSelectedDate(date: LocalDate) {
+        _uiState.update { it.copy(selectedDate = date) }
+    }
+
+    fun onSelectedDishGroup(group: DishGroup) {
+        _uiState.update { it.copy(selectedDishGroup = group) }
+    }
+
+    fun loadAll() {
+        viewModelScope.launch {
+            if (_uiState.value.isLoading) return@launch
+            _uiState.update { it.copy(isLoading = true, adminMenuData = null) }
+
+            if (asparagusRepository.sessionFlow.value.orderPolicy == null) {
+                getSchoolInfoUseCase()
+            }
+
+            val session = asparagusRepository.sessionFlow.value
+            _uiState.update { it.copy(schoolName = session.schoolName.orEmpty()) }
+
+            getProfileUseCase()
+                .onSuccess { response ->
+                    _uiState.update { it.copy(userProfile = response.data) }
+                }
+                .onFailure { error ->
+                    Log.e(TAG, "profile FAILED: ${error.message}")
+                    emitMenuSnack(error.message)
+                }
+
+            val adminResult = getMenuSchoolAdminUseCase()
+            if (adminResult.isSuccess) {
+                val response = adminResult.getOrNull()!!
+                _uiState.update { it.copy(adminMenuData = response.data) }
+                applyAdminSelectionFromLoadedData(response.data)
+                applyAdminMenuData()
+                applyMenuSectionsForCurrentSelection()
+            } else {
+                val error = adminResult.exceptionOrNull()
+                Log.e(TAG, "loadMenuSchoolAdmin FAILED: ${error?.message}", error as? Exception)
+                emitMenuSnack(error?.message)
+                _uiState.update {
+                    it.copy(
+                        menuSections = emptyList(),
+                        tableware = emptyList(),
+                        adminSetupPhase = AdminMenuSetupPhase.READY
+                    )
+                }
+            }
+
+            _uiState.update { it.copy(isLoading = false) }
+        }
+    }
+
+    fun refreshCurrentSelection() {
+        if (_uiState.value.adminMenuData == null) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isMenuLoading = true) }
+            applyMenuSectionsForCurrentSelection()
+            _uiState.update { it.copy(isMenuLoading = false) }
+        }
+    }
+
+    private fun applyAdminMenuData() {
+        val data = _uiState.value.adminMenuData ?: return
+        val activeDates = data.days
+            .mapNotNull { runCatching { LocalDate.parse(it.date, dateParser) }.getOrNull() }
+            .sorted()
+        _uiState.update { state ->
+            var selDate = state.selectedDate
+            if (selDate == null && activeDates.isNotEmpty()) selDate = activeDates.first()
+            val dishGroups = data.dishGroups.mapIndexed { index, g ->
+                DishGroup(id = g.id, name = g.name, ord = index)
+            }
+            var selGroup = state.selectedDishGroup
+            if (selGroup == null && dishGroups.isNotEmpty()) selGroup = dishGroups.first()
+            val dishTypes = data.dishTypes.mapIndexed { index, t ->
+                DishType(id = t.id, name = t.name, ord = index, required = t.required)
+            }
+            val dishMeasures = data.measures.map { DishMeasure(id = it.id, name = it.name) }
+            val menuTypes = data.menuTypes.mapIndexed { index, m ->
+                MenuType(id = m.id, name = m.name, ord = index)
+            }
+            state.copy(
+                activeDates = activeDates,
+                displayDates = menuScrollStripDates(activeDates),
+                selectedDate = selDate,
+                dishGroups = dishGroups,
+                selectedDishGroup = selGroup,
+                dishTypes = dishTypes,
+                dishMeasures = dishMeasures,
+                menuTypes = menuTypes
+            )
+        }
+    }
+
+    private fun applyAdminSelectionFromLoadedData(data: MenuSchoolAdminData) {
+        val ageCount = data.ageGroups.size
+        val menuTypeCount = data.menuTypes.size
+        val phase = initialAdminSetupPhase(ageCount, menuTypeCount)
+        val ageId = if (ageCount <= 1) data.ageGroups.firstOrNull()?.id else null
+        val menuTypeId = if (menuTypeCount <= 1) data.menuTypes.firstOrNull()?.id else null
+        _uiState.update {
+            it.copy(
+                adminSetupPhase = phase,
+                selectedAdminAgeGroupId = ageId,
+                selectedAdminMenuTypeId = menuTypeId
+            )
+        }
+    }
+
+    fun selectAdminAgeGroup(ageGroupId: Int) {
+        _uiState.update { state ->
+            val menuTypeCount = state.adminMenuData?.menuTypes?.size ?: 0
+            val newPhase = phaseAfterAgeSelected(menuTypeCount)
+            val newMenuTypeId =
+                if (newPhase == AdminMenuSetupPhase.READY) {
+                    state.adminMenuData?.menuTypes?.firstOrNull()?.id
+                } else {
+                    state.selectedAdminMenuTypeId
+                }
+            state.copy(
+                selectedAdminAgeGroupId = ageGroupId,
+                adminSetupPhase = newPhase,
+                selectedAdminMenuTypeId = newMenuTypeId
+            )
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isMenuLoading = true) }
+            applyMenuSectionsForCurrentSelection()
+            _uiState.update { it.copy(isMenuLoading = false) }
+        }
+    }
+
+    fun selectAdminMenuType(menuTypeId: Int) {
+        _uiState.update {
+            it.copy(selectedAdminMenuTypeId = menuTypeId, adminSetupPhase = AdminMenuSetupPhase.READY)
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isMenuLoading = true) }
+            applyMenuSectionsForCurrentSelection()
+            _uiState.update { it.copy(isMenuLoading = false) }
+        }
+    }
+
+    fun adminSetupBack() {
+        val data = _uiState.value.adminMenuData ?: return
+        if (_uiState.value.adminSetupPhase != AdminMenuSetupPhase.PICK_MENU_TYPE) return
+        if (data.ageGroups.size <= 1) return
+        _uiState.update {
+            it.copy(
+                adminSetupPhase = AdminMenuSetupPhase.PICK_AGE,
+                selectedAdminAgeGroupId = null,
+                selectedAdminMenuTypeId =
+                    if (data.menuTypes.size <= 1) data.menuTypes.firstOrNull()?.id else null
+            )
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(isMenuLoading = true) }
+            applyMenuSectionsForCurrentSelection()
+            _uiState.update { it.copy(isMenuLoading = false) }
+        }
+    }
+
+    fun adminBackFromMenuToSetup() {
+        if (!adminCanShowBackFromMenu) return
+        val data = _uiState.value.adminMenuData ?: return
+        applyAdminSelectionFromLoadedData(data)
+        viewModelScope.launch {
+            _uiState.update { it.copy(isMenuLoading = true) }
+            applyMenuSectionsForCurrentSelection()
+            _uiState.update { it.copy(isMenuLoading = false) }
+        }
+    }
+
+    private suspend fun applyMenuSectionsForCurrentSelection() {
+        if (_uiState.value.adminSetupPhase != AdminMenuSetupPhase.READY) {
+            _uiState.update {
+                it.copy(
+                    menuSections = emptyList(),
+                    tableware = emptyList(),
+                    selectedTablewareIds = emptySet(),
+                    adminItemQuantities = emptyMap(),
+                    isCurrentEatingOrdered = false,
+                    currentEatingDeadline = null,
+                    orderedEatingIds = emptySet()
+                )
+            }
+            return
+        }
+        val data = _uiState.value.adminMenuData ?: return
+        val date = _uiState.value.selectedDate ?: return
+        val meal = _uiState.value.selectedDishGroup ?: return
+        val dateStr = date.format(dateParser)
+        val day = data.days.find { it.date == dateStr } ?: run {
+            _uiState.update {
+                it.copy(
+                    menuSections = emptyList(),
+                    tableware = emptyList(),
+                    selectedTablewareIds = emptySet(),
+                    adminItemQuantities = emptyMap()
+                )
+            }
+            return
+        }
+        val dayEating = day.eatings.find { it.eatingId == meal.id } ?: run {
+            _uiState.update {
+                it.copy(
+                    menuSections = emptyList(),
+                    tableware = emptyList(),
+                    selectedTablewareIds = emptySet(),
+                    adminItemQuantities = emptyMap()
+                )
+            }
+            return
+        }
+        val currentMenuType = dayEating.menuTypes.find { it.menuTypeId == _uiState.value.selectedAdminMenuTypeId }
+            ?: dayEating.menuTypes.firstOrNull()
+        val currentAgeGroup = currentMenuType?.ageGroups?.find { it.ageGroupId == _uiState.value.selectedAdminAgeGroupId }
+            ?: currentMenuType?.ageGroups?.firstOrNull()
+
+        if (currentMenuType == null || currentAgeGroup == null) {
+            _uiState.update {
+                it.copy(
+                    menuSections = emptyList(),
+                    tableware = emptyList(),
+                    selectedTablewareIds = emptySet(),
+                    adminItemQuantities = emptyMap()
+                )
+            }
+            return
+        }
+
+        val isCurrentEatingOrdered =
+            currentAgeGroup.dishTypes.any { dt -> dt.items.any { it.ordered == 1 } }
+        val currentEatingDeadline = dayEating.deadline?.let { parseMenuDeadline(it) }
+        val orderedEatingIds = day.eatings
+            .filter { eating ->
+                eating.menuTypes.any { menuType ->
+                    menuType.ageGroups.any { ageGroup ->
+                        ageGroup.dishTypes.any { dt -> dt.items.any { it.ordered == 1 } }
+                    }
+                }
+            }
+            .map { it.eatingId }
+            .toSet()
+
+        val dishTypesMap = data.dishTypes.associateBy { it.id }
+        val sectionDishTypes = currentAgeGroup.dishTypes
+        val menuSections = sectionDishTypes.mapIndexed { index, secDto ->
+            val dishTypeInfo = dishTypesMap[secDto.dishTypeId]
+            val dishType = DishType(
+                id = secDto.dishTypeId,
+                name = dishTypeInfo?.name ?: context.getString(R.string.error_unknown_dish_type),
+                ord = index,
+                required = dishTypeInfo?.required ?: 0
+            )
+            val items = secDto.items.map {
+                mapAdminSchoolItemToMenuItem(it, secDto.dishTypeId, secDto.price)
+            }
+            DishTypeSection(dishType = dishType, items = items, selectedItemId = null)
+        }.sortedBy { it.dishType.ord }
+
+        val availableIds = menuSections.flatMap { section -> section.items.map { it.id } }.toSet()
+        val adminItemQuantities = _uiState.value.adminItemQuantities
+            .filterKeys { it in availableIds }
+            .toMutableMap()
+            .apply { availableIds.forEach { id -> putIfAbsent(id, 0) } }
+
+        val tableware = currentMenuType.tableware.map { tw ->
+            TablewareItem(id = tw.id, name = tw.name, priceG = 0.0, priceT = 0.0)
+        }
+        val selectedTablewareIds = currentMenuType.tableware
+            .filter { it.ordered == 1 }
+            .map { it.id }
+            .toSet()
+
+        _uiState.update {
+            it.copy(
+                selectedAdminMenuTypeId = currentMenuType.menuTypeId,
+                selectedAdminAgeGroupId = currentAgeGroup.ageGroupId,
+                isCurrentEatingOrdered = isCurrentEatingOrdered,
+                currentEatingDeadline = currentEatingDeadline,
+                orderedEatingIds = orderedEatingIds,
+                menuSections = menuSections,
+                adminItemQuantities = adminItemQuantities,
+                tableware = tableware,
+                selectedTablewareIds = selectedTablewareIds
+            )
+        }
+    }
+
+    fun toggleTableware(tablewareId: Int) {
+        _uiState.update { state ->
+            val next = if (tablewareId in state.selectedTablewareIds) {
+                state.selectedTablewareIds - tablewareId
+            } else {
+                state.selectedTablewareIds + tablewareId
+            }
+            state.copy(selectedTablewareIds = next)
+        }
+    }
+
+    fun getAdminItemQuantity(itemId: Int): Int = _uiState.value.adminItemQuantities[itemId] ?: 0
+
+    fun increaseAdminItemQuantity(itemId: Int) {
+        if (!canModifyOrder) return
+        val current = _uiState.value.adminItemQuantities[itemId] ?: 0
+        _uiState.update { state ->
+            state.copy(
+                adminItemQuantities = state.adminItemQuantities.toMutableMap().apply {
+                    put(itemId, current + 1)
+                }
+            )
+        }
+    }
+
+    fun decreaseAdminItemQuantity(itemId: Int) {
+        if (!canModifyOrder) return
+        val current = _uiState.value.adminItemQuantities[itemId] ?: 0
+        val next = (current - 1).coerceAtLeast(0)
+        _uiState.update { state ->
+            state.copy(
+                adminItemQuantities = state.adminItemQuantities.toMutableMap().apply {
+                    put(itemId, next)
+                }
+            )
+        }
+    }
+
+    fun getMeasureName(measuresId: Int): String {
+        return _uiState.value.dishMeasures.find { it.id == measuresId }?.name ?: ""
+    }
+
+    fun confirmSelectionAndGoNext() {
+        val date = _uiState.value.selectedDate ?: return
+        val eating = _uiState.value.selectedDishGroup ?: return
+        val dishGroups = _uiState.value.dishGroups
+        val activeDates = _uiState.value.activeDates
+        val tabIndex = dishGroups.indexOf(eating)
+        if (tabIndex in 0 until dishGroups.lastIndex) {
+            _uiState.update { it.copy(selectedDishGroup = dishGroups[tabIndex + 1]) }
+        } else {
+            val dateIndex = activeDates.indexOf(date)
+            if (dateIndex in 0 until activeDates.lastIndex) {
+                _uiState.update {
+                    it.copy(
+                        selectedDate = activeDates[dateIndex + 1],
+                        selectedDishGroup = dishGroups.firstOrNull()
+                    )
+                }
+            }
+        }
+    }
+
+    // --- Admin cart line ---
+
+    fun adminTotalOrderUah(): Double {
+        val s = _uiState.value
+        var dishKopiykas = 0.0
+        s.menuSections.forEach { section ->
+            section.items.forEach { item ->
+                val q = getAdminItemQuantity(item.id)
+                if (q > 0) {
+                    val unit = if (item.priceG > 0) item.priceG else item.priceT
+                    dishKopiykas += unit * q
+                }
+            }
+        }
+        val tablewareKopiykas = s.tableware
+            .filter { it.id in s.selectedTablewareIds }
+            .sumOf { tw -> if (tw.priceG > 0) tw.priceG else tw.priceT }
+        return (dishKopiykas + tablewareKopiykas) / 100.0
+    }
+
+    fun adminSelectedItemsCount(): Int {
+        val s = _uiState.value
+        return s.menuSections.sumOf { section ->
+            section.items.sumOf { getAdminItemQuantity(it.id).coerceAtLeast(0) }
+        }
+    }
+
+    fun adminCanConfirmSelection(): Boolean =
+        _uiState.value.adminItemQuantities.values.sum() > 0
+
+    fun canPlaceAdminOrder(): Boolean = canModifyOrder && adminCanConfirmSelection()
+
+    fun onAddAdminLineToCart(): Boolean {
+        if (!canPlaceAdminOrder()) return false
+        val entry = buildAdminCartEntry() ?: return false
+        cartRepository.add(entry)
+        confirmSelectionAndGoNext()
+        return true
+    }
+
+    private fun buildAdminCartEntry(): CartEntry? {
+        val s = _uiState.value
+        val date = s.selectedDate ?: return null
+        val eating = s.selectedDishGroup ?: return null
+        val dishLines = mutableListOf<String>()
+        val dishPointIds = mutableListOf<Int>()
+        var dishKopiykas = 0.0
+        s.menuSections.forEach { section ->
+            section.items.forEach { item ->
+                val q = getAdminItemQuantity(item.id)
+                if (q > 0) {
+                    dishLines += if (q > 1) "${item.name} x$q" else item.name
+                    repeat(q) { dishPointIds += item.id }
+                    val unit = if (item.priceG > 0) item.priceG else item.priceT
+                    dishKopiykas += unit * q
+                }
+            }
+        }
+        val tablewareKopiykas = s.tableware
+            .filter { it.id in s.selectedTablewareIds }
+            .sumOf { tw -> if (tw.priceG > 0) tw.priceG else tw.priceT }
+        val lineTotalUah = (dishKopiykas + tablewareKopiykas) / 100.0
+        val tablewareNames = s.tableware
+            .filter { it.id in s.selectedTablewareIds }
+            .map { menuLocaleFormatter.titleCaseWord(it.name) }
+        val menuPointIds = dishPointIds + s.selectedTablewareIds.toList()
+        val eaterName = s.schoolName.ifBlank { context.getString(R.string.cart_admin_group_title) }
+        return CartEntry(
+            eaterId = 0,
+            eaterName = eaterName,
+            eatingId = eating.id,
+            date = date,
+            eatingName = eating.name,
+            dishNames = dishLines,
+            tablewareNames = tablewareNames,
+            totalUah = lineTotalUah,
+            menuPointIds = menuPointIds
+        )
+    }
+}
