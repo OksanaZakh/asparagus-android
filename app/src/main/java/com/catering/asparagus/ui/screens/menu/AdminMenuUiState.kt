@@ -34,5 +34,7 @@ data class AdminMenuUiState(
     val adminSetupPhase: AdminMenuSetupPhase = AdminMenuSetupPhase.READY,
     val currentEatingDeadline: LocalDateTime? = null,
     val isCurrentEatingOrdered: Boolean = false,
-    val orderedEatingIds: Set<Int> = emptySet()
+    val orderedEatingIds: Set<Int> = emptySet(),
+    val adminAgeGroupPriceKopiykas: Int = 0,
+    val isAdminEditingPendingOrder: Boolean = false
 )

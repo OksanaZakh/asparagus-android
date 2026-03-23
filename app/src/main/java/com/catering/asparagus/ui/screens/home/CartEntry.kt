@@ -18,5 +18,7 @@ data class CartEntry(
     val tablewareNames: List<String>,
     val totalUah: Double,
     val menuPointIds: List<Int>,
+    val adminMenuTypeLabel: String? = null,
+    val adminAgeGroupLabel: String? = null,
     val lineId: String = UUID.randomUUID().toString()
 )

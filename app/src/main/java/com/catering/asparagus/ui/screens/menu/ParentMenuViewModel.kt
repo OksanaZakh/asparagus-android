@@ -10,6 +10,7 @@ import com.catering.asparagus.domain.models.DishMeasure
 import com.catering.asparagus.domain.models.DishType
 import com.catering.asparagus.domain.models.Eater
 import com.catering.asparagus.domain.models.MenuItem
+import com.catering.asparagus.domain.models.isServingIncludedInMealNoRadio
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.domain.models.ParentsCancelOrderItem
 import com.catering.asparagus.domain.models.ParentsCancelOrderRequest
@@ -66,7 +67,7 @@ class ParentMenuViewModel @Inject constructor(
 
     private val _uiEvents = MutableSharedFlow<MenuUiEvent>(
         extraBufferCapacity = 64,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
+        onBufferOverflow = BufferOverflow.SUSPEND
     )
     val uiEvents: SharedFlow<MenuUiEvent> = _uiEvents.asSharedFlow()
 
@@ -102,12 +103,14 @@ class ParentMenuViewModel @Inject constructor(
     fun formatMoneyUah(amount: Double): String =
         menuLocaleFormatter.formatMoneyUah(amount, context.getString(R.string.menu_currency))
 
-    private fun emitMenuSnack(message: String?) {
+    private fun emitSnackbarMessage(message: String) {
         viewModelScope.launch {
-            _uiEvents.emit(
-                MenuUiEvent.ShowSnackbar(message ?: context.getString(R.string.common_unknown_error))
-            )
+            _uiEvents.emit(MenuUiEvent.ShowSnackbar(message))
         }
+    }
+
+    private fun emitMenuSnack(message: String?) {
+        emitSnackbarMessage(message ?: context.getString(R.string.common_unknown_error))
     }
 
     fun onSelectedDate(date: LocalDate) {
@@ -327,6 +330,8 @@ class ParentMenuViewModel @Inject constructor(
     }
 
     fun toggleTableware(tablewareId: Int) {
+        val item = _uiState.value.tableware.find { it.id == tablewareId } ?: return
+        if (item.isServingIncludedInMealNoRadio()) return
         _uiState.update { state ->
             val next = if (tablewareId in state.selectedTablewareIds) {
                 state.selectedTablewareIds - tablewareId
@@ -416,7 +421,7 @@ class ParentMenuViewModel @Inject constructor(
         }
     }
 
-    fun confirmSelectionAndGoNext() {
+    private fun persistCurrentSlotSelections() {
         val date = _uiState.value.selectedDate ?: return
         val eating = _uiState.value.selectedDishGroup ?: return
         val dateStr = date.format(dateParser)
@@ -426,23 +431,6 @@ class ParentMenuViewModel @Inject constructor(
         }.toMap().toMutableMap()
         savedSelections[key] = selection
         savedTablewareSelections[key] = _uiState.value.selectedTablewareIds.toMutableSet()
-
-        val dishGroups = _uiState.value.dishGroups
-        val activeDates = _uiState.value.activeDates
-        val tabIndex = dishGroups.indexOf(eating)
-        if (tabIndex in 0 until dishGroups.lastIndex) {
-            _uiState.update { it.copy(selectedDishGroup = dishGroups[tabIndex + 1]) }
-        } else {
-            val dateIndex = activeDates.indexOf(date)
-            if (dateIndex in 0 until activeDates.lastIndex) {
-                _uiState.update {
-                    it.copy(
-                        selectedDate = activeDates[dateIndex + 1],
-                        selectedDishGroup = dishGroups.firstOrNull()
-                    )
-                }
-            }
-        }
     }
 
     fun groupName(eaterGroupId: Int): String =
@@ -491,14 +479,16 @@ class ParentMenuViewModel @Inject constructor(
     }
 
     /**
-     * Builds a cart line from current selection, adds it to [cartRepository], advances selection.
+     * Builds a cart line from current selection and adds it to [cartRepository].
+     * Does not change the selected date/meal tab (user stays on the same screen).
      * @return false if nothing was added (validation failed).
      */
     fun onAddToCartClicked(): Boolean {
         if (!canPlaceParentOrder()) return false
         val entry = buildParentCartEntry() ?: return false
         cartRepository.add(entry)
-        confirmSelectionAndGoNext()
+        emitSnackbarMessage(context.getString(R.string.cart_added_success))
+        persistCurrentSlotSelections()
         return true
     }
 

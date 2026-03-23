@@ -253,7 +253,8 @@ data class TablewareItem(
     val id: Int,
     val name: String,
     @SerialName("price_g") val priceG: Double = 0.0,
-    @SerialName("price_t") val priceT: Double = 0.0
+    @SerialName("price_t") val priceT: Double = 0.0,
+    @SerialName("included_in_price") val includedInPrice: Boolean = false
 )
 
 
@@ -399,14 +400,18 @@ data class MenuSchoolAdminTableware(
     val id: Int,
     @SerialName("tableware_id") val tablewareId: Int,
     val name: String,
-    val ordered: Int = 0
+    val ordered: Int = 0,
+    /** 1 = included in pairing/meal cost — no radio selection in UI. */
+    @SerialName("included_in_price") val includedInPrice: Int = 0
 )
 
 @Serializable
 data class MenuSchoolAdminDishType(
     @SerialName("dish_type_id") val dishTypeId: Int,
     val items: List<MenuSchoolAdminItem> = emptyList(),
-    val price: Int = 0
+    val price: Int = 0,
+    /** 1 = dish type counts toward "complex" portions for age-group pricing ([MenuSchoolAdminAgeGroup.price]). */
+    @SerialName("is_main") val isMain: Int = 0
 )
 
 @Serializable

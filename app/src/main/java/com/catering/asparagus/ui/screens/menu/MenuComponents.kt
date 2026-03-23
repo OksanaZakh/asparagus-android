@@ -154,12 +154,19 @@ fun OrderSummaryBar(
     isMealAlreadyInCart: Boolean = false,
     /** Ordered meal, deadline not passed — show cancel+reorder flow (parent only). */
     canEditOrder: Boolean = false,
+    /**
+     * School admin: when this meal is already ordered, use "change order" on the primary button
+     * in the two-button row (e.g. deadline passed — [canEditOrder] is false but label must not be "Order").
+     */
+    showChangeOrderLabelWhenOrdered: Boolean = false,
     isCancellingOrder: Boolean = false,
     onEditOrder: () -> Unit = {},
     onConfirm: () -> Unit,
     onSkip: () -> Unit
 ) {
     val confirmText = when {
+        isOrdered && showChangeOrderLabelWhenOrdered ->
+            stringResource(R.string.menu_order_modify_button)
         !canModifyOrder -> stringResource(R.string.menu_next_button)
         isOrdered -> stringResource(R.string.menu_status_ordered)
         isMealAlreadyInCart -> stringResource(R.string.cart_meal_already_in_cart)
@@ -196,7 +203,7 @@ fun OrderSummaryBar(
             if (canEditOrder) {
                 Button(
                     onClick = onEditOrder,
-                    enabled = !isCancellingOrder,
+                    enabled = canModifyOrder && !isCancellingOrder,
                     shape = RoundedCornerShape(12.dp),
                     contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
                 ) {
@@ -239,6 +246,9 @@ fun TablewareCard(
     isSelected: Boolean,
     /** Pre-formatted price or included label (use [MenuLocaleFormatter] at the call site). */
     priceText: String,
+    /** When false (e.g. serving included in meal price), no radio and no selection tap. */
+    showRadio: Boolean = true,
+    enabled: Boolean = true,
     onClick: () -> Unit
 ) {
     val borderColor =
@@ -248,7 +258,9 @@ fun TablewareCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() },
+            .then(
+                if (showRadio) Modifier.clickable(enabled = enabled) { onClick() } else Modifier
+            ),
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = containerColor),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -279,11 +291,14 @@ fun TablewareCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(modifier = Modifier.width(8.dp))
-                RadioButton(
-                    selected = isSelected,
-                    onClick = null
-                )
+                if (showRadio) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    RadioButton(
+                        selected = isSelected,
+                        onClick = null,
+                        enabled = enabled
+                    )
+                }
             }
         }
     }
@@ -333,6 +348,7 @@ fun DishCard(
     /** Shown when [isPricePerComplex] is false; pre-formatted UAH (e.g. via [MenuLocaleFormatter]). */
     dishPriceText: String,
     adminQuantity: Int? = null,
+    adminQuantityControlsEnabled: Boolean = true,
     onIncreaseAdminQuantity: () -> Unit = {},
     onDecreaseAdminQuantity: () -> Unit = {},
     onClick: () -> Unit
@@ -427,7 +443,7 @@ fun DishCard(
                         maxLines = 2
                     )
                 }
-                if (!isPricePerComplex) {
+                if (!isPricePerComplex && dishPriceText.isNotBlank()) {
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
                         text = dishPriceText,
@@ -445,7 +461,7 @@ fun DishCard(
                 ) {
                     IconButton(
                         onClick = onDecreaseAdminQuantity,
-                        enabled = adminQuantity > 0
+                        enabled = adminQuantityControlsEnabled && adminQuantity > 0
                     ) {
                         Icon(
                             imageVector = Icons.Default.Remove,
@@ -457,7 +473,10 @@ fun DishCard(
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
-                    IconButton(onClick = onIncreaseAdminQuantity) {
+                    IconButton(
+                        onClick = onIncreaseAdminQuantity,
+                        enabled = adminQuantityControlsEnabled
+                    ) {
                         Icon(
                             imageVector = Icons.Default.Add,
                             contentDescription = stringResource(R.string.menu_increase_quantity)
@@ -740,6 +759,7 @@ fun TablewareCardPreview() {
                 tablewareItem = TablewareItem(2, "Без пакування", 0.0, 0.0),
                 isSelected = false,
                 priceText = stringResource(R.string.menu_tableware_included),
+                showRadio = false,
                 onClick = {}
             )
         }

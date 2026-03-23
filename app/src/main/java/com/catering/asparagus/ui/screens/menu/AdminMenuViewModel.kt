@@ -11,6 +11,7 @@ import com.catering.asparagus.domain.models.DishType
 import com.catering.asparagus.domain.models.MenuSchoolAdminData
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.domain.models.TablewareItem
+import com.catering.asparagus.domain.models.isServingIncludedInMealNoRadio
 import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.usecases.GetMenuSchoolAdminUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
@@ -54,7 +55,7 @@ class AdminMenuViewModel @Inject constructor(
 
     private val _uiEvents = MutableSharedFlow<MenuUiEvent>(
         extraBufferCapacity = 64,
-        onBufferOverflow = BufferOverflow.DROP_OLDEST
+        onBufferOverflow = BufferOverflow.SUSPEND
     )
     val uiEvents: SharedFlow<MenuUiEvent> = _uiEvents.asSharedFlow()
 
@@ -77,8 +78,16 @@ class AdminMenuViewModel @Inject constructor(
     val canModifyOrder: Boolean
         get() = !isDeadlinePassed
 
+    /** Quantities / tableware when deadline OK and (meal not ordered yet, or user confirmed editing a pending order). */
+    fun canEditAdminMenuContents(): Boolean {
+        val s = _uiState.value
+        return canModifyOrder &&
+            (!s.isCurrentEatingOrdered || s.isAdminEditingPendingOrder)
+    }
+
     val isPricePerComplex: Boolean
         get() {
+            if (_uiState.value.adminAgeGroupPriceKopiykas > 0) return true
             val allItems = _uiState.value.menuSections.flatMap { it.items }
             if (allItems.isEmpty()) return false
             val firstPriceG = allItems.first().priceG
@@ -88,12 +97,14 @@ class AdminMenuViewModel @Inject constructor(
     fun formatMoneyUah(amount: Double): String =
         menuLocaleFormatter.formatMoneyUah(amount, context.getString(R.string.menu_currency))
 
-    private fun emitMenuSnack(message: String?) {
+    private fun emitSnackbarMessage(message: String) {
         viewModelScope.launch {
-            _uiEvents.emit(
-                MenuUiEvent.ShowSnackbar(message ?: context.getString(R.string.common_unknown_error))
-            )
+            _uiEvents.emit(MenuUiEvent.ShowSnackbar(message))
         }
+    }
+
+    private fun emitMenuSnack(message: String?) {
+        emitSnackbarMessage(message ?: context.getString(R.string.common_unknown_error))
     }
 
     fun onSelectedDate(date: LocalDate) {
@@ -140,7 +151,8 @@ class AdminMenuViewModel @Inject constructor(
                     it.copy(
                         menuSections = emptyList(),
                         tableware = emptyList(),
-                        adminSetupPhase = AdminMenuSetupPhase.READY
+                        adminSetupPhase = AdminMenuSetupPhase.READY,
+                        adminAgeGroupPriceKopiykas = 0
                     )
                 }
             }
@@ -280,7 +292,9 @@ class AdminMenuViewModel @Inject constructor(
                     adminItemQuantities = emptyMap(),
                     isCurrentEatingOrdered = false,
                     currentEatingDeadline = null,
-                    orderedEatingIds = emptySet()
+                    orderedEatingIds = emptySet(),
+                    adminAgeGroupPriceKopiykas = 0,
+                    isAdminEditingPendingOrder = false
                 )
             }
             return
@@ -295,7 +309,9 @@ class AdminMenuViewModel @Inject constructor(
                     menuSections = emptyList(),
                     tableware = emptyList(),
                     selectedTablewareIds = emptySet(),
-                    adminItemQuantities = emptyMap()
+                    adminItemQuantities = emptyMap(),
+                    adminAgeGroupPriceKopiykas = 0,
+                    isAdminEditingPendingOrder = false
                 )
             }
             return
@@ -306,7 +322,9 @@ class AdminMenuViewModel @Inject constructor(
                     menuSections = emptyList(),
                     tableware = emptyList(),
                     selectedTablewareIds = emptySet(),
-                    adminItemQuantities = emptyMap()
+                    adminItemQuantities = emptyMap(),
+                    adminAgeGroupPriceKopiykas = 0,
+                    isAdminEditingPendingOrder = false
                 )
             }
             return
@@ -322,21 +340,24 @@ class AdminMenuViewModel @Inject constructor(
                     menuSections = emptyList(),
                     tableware = emptyList(),
                     selectedTablewareIds = emptySet(),
-                    adminItemQuantities = emptyMap()
+                    adminItemQuantities = emptyMap(),
+                    adminAgeGroupPriceKopiykas = 0,
+                    isAdminEditingPendingOrder = false
                 )
             }
             return
         }
 
         val isCurrentEatingOrdered =
-            currentAgeGroup.dishTypes.any { dt -> dt.items.any { it.ordered == 1 } }
+            currentAgeGroup.dishTypes.any { dt -> dt.items.any { it.ordered != 0 } } ||
+                currentMenuType.tableware.any { it.ordered != 0 }
         val currentEatingDeadline = dayEating.deadline?.let { parseMenuDeadline(it) }
         val orderedEatingIds = day.eatings
             .filter { eating ->
                 eating.menuTypes.any { menuType ->
                     menuType.ageGroups.any { ageGroup ->
-                        ageGroup.dishTypes.any { dt -> dt.items.any { it.ordered == 1 } }
-                    }
+                        ageGroup.dishTypes.any { dt -> dt.items.any { it.ordered != 0 } }
+                    } || menuType.tableware.any { it.ordered != 0 }
                 }
             }
             .map { it.eatingId }
@@ -344,6 +365,7 @@ class AdminMenuViewModel @Inject constructor(
 
         val dishTypesMap = data.dishTypes.associateBy { it.id }
         val sectionDishTypes = currentAgeGroup.dishTypes
+        val mainSectionIndices = resolveMainDishSectionIndices(sectionDishTypes)
         val menuSections = sectionDishTypes.mapIndexed { index, secDto ->
             val dishTypeInfo = dishTypesMap[secDto.dishTypeId]
             val dishType = DishType(
@@ -355,20 +377,35 @@ class AdminMenuViewModel @Inject constructor(
             val items = secDto.items.map {
                 mapAdminSchoolItemToMenuItem(it, secDto.dishTypeId, secDto.price)
             }
-            DishTypeSection(dishType = dishType, items = items, selectedItemId = null)
+            DishTypeSection(
+                dishType = dishType,
+                items = items,
+                selectedItemId = null,
+                countsTowardComplex = index in mainSectionIndices
+            )
         }.sortedBy { it.dishType.ord }
 
         val availableIds = menuSections.flatMap { section -> section.items.map { it.id } }.toSet()
-        val adminItemQuantities = _uiState.value.adminItemQuantities
-            .filterKeys { it in availableIds }
-            .toMutableMap()
-            .apply { availableIds.forEach { id -> putIfAbsent(id, 0) } }
+        val quantitiesFromApi = buildMap<Int, Int> {
+            sectionDishTypes.forEach { sec ->
+                sec.items.forEach { item ->
+                    put(item.id, item.ordered.coerceAtLeast(0))
+                }
+            }
+        }
+        val adminItemQuantities = availableIds.associateWith { id -> quantitiesFromApi[id] ?: 0 }
 
         val tableware = currentMenuType.tableware.map { tw ->
-            TablewareItem(id = tw.id, name = tw.name, priceG = 0.0, priceT = 0.0)
+            TablewareItem(
+                id = tw.id,
+                name = tw.name,
+                priceG = 0.0,
+                priceT = 0.0,
+                includedInPrice = tw.includedInPrice == 1
+            )
         }
         val selectedTablewareIds = currentMenuType.tableware
-            .filter { it.ordered == 1 }
+            .filter { it.ordered != 0 }
             .map { it.id }
             .toSet()
 
@@ -382,12 +419,19 @@ class AdminMenuViewModel @Inject constructor(
                 menuSections = menuSections,
                 adminItemQuantities = adminItemQuantities,
                 tableware = tableware,
-                selectedTablewareIds = selectedTablewareIds
+                selectedTablewareIds = selectedTablewareIds,
+                adminAgeGroupPriceKopiykas = currentAgeGroup.price,
+                isAdminEditingPendingOrder = false
             )
         }
     }
 
     fun toggleTableware(tablewareId: Int) {
+        if (!canModifyOrder) return
+        val s = _uiState.value
+        if (s.isCurrentEatingOrdered && !s.isAdminEditingPendingOrder) return
+        val tw = _uiState.value.tableware.find { it.id == tablewareId } ?: return
+        if (tw.isServingIncludedInMealNoRadio()) return
         _uiState.update { state ->
             val next = if (tablewareId in state.selectedTablewareIds) {
                 state.selectedTablewareIds - tablewareId
@@ -402,6 +446,8 @@ class AdminMenuViewModel @Inject constructor(
 
     fun increaseAdminItemQuantity(itemId: Int) {
         if (!canModifyOrder) return
+        val s = _uiState.value
+        if (s.isCurrentEatingOrdered && !s.isAdminEditingPendingOrder) return
         val current = _uiState.value.adminItemQuantities[itemId] ?: 0
         _uiState.update { state ->
             state.copy(
@@ -414,6 +460,8 @@ class AdminMenuViewModel @Inject constructor(
 
     fun decreaseAdminItemQuantity(itemId: Int) {
         if (!canModifyOrder) return
+        val s = _uiState.value
+        if (s.isCurrentEatingOrdered && !s.isAdminEditingPendingOrder) return
         val current = _uiState.value.adminItemQuantities[itemId] ?: 0
         val next = (current - 1).coerceAtLeast(0)
         _uiState.update { state ->
@@ -429,41 +477,15 @@ class AdminMenuViewModel @Inject constructor(
         return _uiState.value.dishMeasures.find { it.id == measuresId }?.name ?: ""
     }
 
-    fun confirmSelectionAndGoNext() {
-        val date = _uiState.value.selectedDate ?: return
-        val eating = _uiState.value.selectedDishGroup ?: return
-        val dishGroups = _uiState.value.dishGroups
-        val activeDates = _uiState.value.activeDates
-        val tabIndex = dishGroups.indexOf(eating)
-        if (tabIndex in 0 until dishGroups.lastIndex) {
-            _uiState.update { it.copy(selectedDishGroup = dishGroups[tabIndex + 1]) }
-        } else {
-            val dateIndex = activeDates.indexOf(date)
-            if (dateIndex in 0 until activeDates.lastIndex) {
-                _uiState.update {
-                    it.copy(
-                        selectedDate = activeDates[dateIndex + 1],
-                        selectedDishGroup = dishGroups.firstOrNull()
-                    )
-                }
-            }
-        }
-    }
-
     // --- Admin cart line ---
 
     fun adminTotalOrderUah(): Double {
         val s = _uiState.value
-        var dishKopiykas = 0.0
-        s.menuSections.forEach { section ->
-            section.items.forEach { item ->
-                val q = getAdminItemQuantity(item.id)
-                if (q > 0) {
-                    val unit = if (item.priceG > 0) item.priceG else item.priceT
-                    dishKopiykas += unit * q
-                }
-            }
-        }
+        val dishKopiykas = computeAdminMenuDishTotalKopiykas(
+            ageGroupPriceKopiykas = s.adminAgeGroupPriceKopiykas,
+            menuSections = s.menuSections,
+            getQuantity = ::getAdminItemQuantity
+        )
         val tablewareKopiykas = s.tableware
             .filter { it.id in s.selectedTablewareIds }
             .sumOf { tw -> if (tw.priceG > 0) tw.priceG else tw.priceT }
@@ -480,13 +502,27 @@ class AdminMenuViewModel @Inject constructor(
     fun adminCanConfirmSelection(): Boolean =
         _uiState.value.adminItemQuantities.values.sum() > 0
 
-    fun canPlaceAdminOrder(): Boolean = canModifyOrder && adminCanConfirmSelection()
+    /** True when every dish-type section has the same total portion count (e.g. main + salad aligned). */
+    fun adminDishPortionsBalanced(): Boolean =
+        adminDishPortionsBalanced(_uiState.value.menuSections, ::getAdminItemQuantity)
+
+    fun canPlaceAdminOrder(): Boolean {
+        val s = _uiState.value
+        return canModifyOrder && adminCanConfirmSelection() &&
+            (!s.isCurrentEatingOrdered || s.isAdminEditingPendingOrder)
+    }
+
+    /** After user confirms the dialog — unlock counters; quantities stay as loaded from API. */
+    fun confirmAdminModifyPendingOrder() {
+        _uiState.update { it.copy(isAdminEditingPendingOrder = true) }
+    }
 
     fun onAddAdminLineToCart(): Boolean {
         if (!canPlaceAdminOrder()) return false
+        if (!adminDishPortionsBalanced()) return false
         val entry = buildAdminCartEntry() ?: return false
         cartRepository.add(entry)
-        confirmSelectionAndGoNext()
+        emitSnackbarMessage(context.getString(R.string.cart_added_success))
         return true
     }
 
@@ -496,18 +532,20 @@ class AdminMenuViewModel @Inject constructor(
         val eating = s.selectedDishGroup ?: return null
         val dishLines = mutableListOf<String>()
         val dishPointIds = mutableListOf<Int>()
-        var dishKopiykas = 0.0
         s.menuSections.forEach { section ->
             section.items.forEach { item ->
                 val q = getAdminItemQuantity(item.id)
                 if (q > 0) {
                     dishLines += if (q > 1) "${item.name} x$q" else item.name
                     repeat(q) { dishPointIds += item.id }
-                    val unit = if (item.priceG > 0) item.priceG else item.priceT
-                    dishKopiykas += unit * q
                 }
             }
         }
+        val dishKopiykas = computeAdminMenuDishTotalKopiykas(
+            ageGroupPriceKopiykas = s.adminAgeGroupPriceKopiykas,
+            menuSections = s.menuSections,
+            getQuantity = ::getAdminItemQuantity
+        )
         val tablewareKopiykas = s.tableware
             .filter { it.id in s.selectedTablewareIds }
             .sumOf { tw -> if (tw.priceG > 0) tw.priceG else tw.priceT }
@@ -517,6 +555,11 @@ class AdminMenuViewModel @Inject constructor(
             .map { menuLocaleFormatter.titleCaseWord(it.name) }
         val menuPointIds = dishPointIds + s.selectedTablewareIds.toList()
         val eaterName = s.schoolName.ifBlank { context.getString(R.string.cart_admin_group_title) }
+        val menuTypeLabel = s.menuTypes.find { it.id == s.selectedAdminMenuTypeId }?.name
+            ?.takeIf { it.isNotBlank() }
+        val ageGroupLabel = s.adminMenuData?.ageGroups
+            ?.find { it.id == s.selectedAdminAgeGroupId }?.name
+            ?.takeIf { it.isNotBlank() }
         return CartEntry(
             eaterId = 0,
             eaterName = eaterName,
@@ -526,7 +569,9 @@ class AdminMenuViewModel @Inject constructor(
             dishNames = dishLines,
             tablewareNames = tablewareNames,
             totalUah = lineTotalUah,
-            menuPointIds = menuPointIds
+            menuPointIds = menuPointIds,
+            adminMenuTypeLabel = menuTypeLabel,
+            adminAgeGroupLabel = ageGroupLabel
         )
     }
 }

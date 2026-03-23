@@ -210,6 +210,22 @@ private fun CartEntryCard(
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
+                entry.adminMenuTypeLabel?.takeIf { it.isNotBlank() }?.let { label ->
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.cart_entry_menu_type, label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                entry.adminAgeGroupLabel?.takeIf { it.isNotBlank() }?.let { label ->
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = stringResource(R.string.cart_entry_age_group, label),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 entry.dishNames.forEach { name ->
                     Text(

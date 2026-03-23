@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.catering.asparagus.R
 import com.catering.asparagus.domain.models.DishGroup
 import com.catering.asparagus.domain.models.TablewareItem
+import com.catering.asparagus.domain.models.isServingIncludedInMealNoRadio
 import java.time.LocalDate
 import java.time.LocalDateTime
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -99,6 +100,10 @@ fun ParentDetailedMenuContent(
     }
     val canEditOrder = isCurrentOrdered && canModify && !isEaterInactive
 
+    val onParentAddToCart: () -> Unit = {
+        viewModel.onAddToCartClicked()
+    }
+
     if (showCancelOrderDialog) {
         AlertDialog(
             onDismissRequest = {
@@ -159,8 +164,8 @@ fun ParentDetailedMenuContent(
                         canEditOrder = canEditOrder,
                         isCancellingOrder = state.isCancellingOrder,
                         onEditOrder = { showCancelOrderDialog = true },
-                        onConfirm = { viewModel.onAddToCartClicked() },
-                        onSkip = { viewModel.onAddToCartClicked() }
+                        onConfirm = onParentAddToCart,
+                        onSkip = onParentAddToCart
                     )
                 }
             }
@@ -192,7 +197,9 @@ fun ParentDetailedMenuContent(
             canModify = canModify,
             parentVm = viewModel,
             adminVm = null,
-            formatMoneyUah = viewModel::formatMoneyUah
+            formatMoneyUah = viewModel::formatMoneyUah,
+            adminMenuControlsEnabled = true,
+            adminItemQuantities = emptyMap()
         )
     }
 }
@@ -210,6 +217,8 @@ fun AdminDetailedMenuContent(
 ) {
     val ukLocale = viewModel.menuDisplayLocale
     val bottomPadding = padding.calculateBottomPadding()
+    var showModifyOrderDialog by remember { mutableStateOf(false) }
+    var showPortionMismatchDialog by remember { mutableStateOf(false) }
 
     val activeDates = state.activeDates
     val activeDateSet = remember(activeDates) { activeDates.toSet() }
@@ -234,7 +243,13 @@ fun AdminDetailedMenuContent(
         }
     }
 
-    val totalSumUah = remember(state.menuSections, state.tableware, state.selectedTablewareIds, state.adminItemQuantities) {
+    val totalSumUah = remember(
+        state.menuSections,
+        state.tableware,
+        state.selectedTablewareIds,
+        state.adminItemQuantities,
+        state.adminAgeGroupPriceKopiykas
+    ) {
         viewModel.adminTotalOrderUah()
     }
     val selectedCount = remember(state.menuSections, state.adminItemQuantities) {
@@ -250,11 +265,71 @@ fun AdminDetailedMenuContent(
     val isCurrentOrdered = state.isCurrentEatingOrdered
     val orderedEatingIds = state.orderedEatingIds
 
-    val canPlaceOrder = remember(state.menuSections, state.tableware, state.selectedTablewareIds, state.adminItemQuantities) {
+    val canPlaceOrder = remember(
+        state.menuSections,
+        state.tableware,
+        state.selectedTablewareIds,
+        state.adminItemQuantities,
+        state.isCurrentEatingOrdered,
+        state.isAdminEditingPendingOrder
+    ) {
         viewModel.canPlaceAdminOrder()
     }
-    val canEditOrder = false
+    val canEditOrder = isCurrentOrdered && canModify && !state.isAdminEditingPendingOrder
     val isMealAlreadyInCart = false
+
+    val onAddAdminCart: () -> Unit = {
+        if (viewModel.canPlaceAdminOrder()) {
+            if (!viewModel.adminDishPortionsBalanced()) {
+                showPortionMismatchDialog = true
+            } else {
+                viewModel.onAddAdminLineToCart()
+            }
+        }
+    }
+
+    if (showModifyOrderDialog) {
+        AlertDialog(
+            onDismissRequest = { showModifyOrderDialog = false },
+            title = null,
+            text = {
+                Text(text = stringResource(R.string.menu_admin_order_modify_confirm_message))
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        viewModel.confirmAdminModifyPendingOrder()
+                        showModifyOrderDialog = false
+                    },
+                    enabled = canModify
+                ) {
+                    Text(stringResource(R.string.menu_admin_order_modify_confirm_yes))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showModifyOrderDialog = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+        )
+    }
+
+    if (showPortionMismatchDialog) {
+        AlertDialog(
+            onDismissRequest = { showPortionMismatchDialog = false },
+            title = {
+                Text(text = stringResource(R.string.menu_admin_portion_mismatch_title))
+            },
+            text = {
+                Text(text = stringResource(R.string.menu_admin_portion_mismatch_message))
+            },
+            confirmButton = {
+                TextButton(onClick = { showPortionMismatchDialog = false }) {
+                    Text(stringResource(R.string.menu_admin_portion_mismatch_confirm))
+                }
+            }
+        )
+    }
 
     MenuMealScaffold(
         title = {
@@ -309,15 +384,16 @@ fun AdminDetailedMenuContent(
                         totalAmountText = viewModel.formatMoneyUah(totalSumUah),
                         selectedItemsCount = selectedCount,
                         canConfirm = canConfirm,
-                        isOrdered = isCurrentOrdered,
+                        isOrdered = isCurrentOrdered && !state.isAdminEditingPendingOrder,
                         canModifyOrder = canModify,
                         canPlaceOrder = canPlaceOrder,
                         isMealAlreadyInCart = isMealAlreadyInCart,
                         canEditOrder = canEditOrder,
+                        showChangeOrderLabelWhenOrdered = true,
                         isCancellingOrder = false,
-                        onEditOrder = { },
-                        onConfirm = { viewModel.onAddAdminLineToCart() },
-                        onSkip = { viewModel.onAddAdminLineToCart() }
+                        onEditOrder = { showModifyOrderDialog = true },
+                        onConfirm = onAddAdminCart,
+                        onSkip = onAddAdminCart
                     )
                 }
             }
@@ -349,7 +425,9 @@ fun AdminDetailedMenuContent(
             canModify = canModify,
             parentVm = null,
             adminVm = viewModel,
-            formatMoneyUah = viewModel::formatMoneyUah
+            formatMoneyUah = viewModel::formatMoneyUah,
+            adminMenuControlsEnabled = canModify && (!isCurrentOrdered || state.isAdminEditingPendingOrder),
+            adminItemQuantities = state.adminItemQuantities
         )
     }
 }
@@ -513,6 +591,10 @@ private fun MenuMealBody(
     parentVm: ParentMenuViewModel?,
     adminVm: AdminMenuViewModel?,
     formatMoneyUah: (Double) -> String,
+    /** School admin: enable +/- and tableware when deadline OK and meal not yet cancelled for edit. */
+    adminMenuControlsEnabled: Boolean = true,
+    /** Passed from [AdminMenuUiState.adminItemQuantities] so +/- updates recompose the dish list. */
+    adminItemQuantities: Map<Int, Int> = emptyMap(),
 ) {
     Column(
         modifier = Modifier
@@ -625,7 +707,9 @@ private fun MenuMealBody(
                             val pricePerCx = pricePerComplex(parentVm, adminVm)
                             val displayPriceKop =
                                 if (menuItem.priceG > 0) menuItem.priceG else menuItem.priceT
-                            val dishPriceText = formatMoneyUah(displayPriceKop / 100.0)
+                            val dishPriceText =
+                                if (isAdmin && displayPriceKop <= 0) ""
+                                else formatMoneyUah(displayPriceKop / 100.0)
                             DishCard(
                                 menuItem = menuItem,
                                 measureDisplay = measureDisplay,
@@ -633,7 +717,12 @@ private fun MenuMealBody(
                                 isSelected = isSelected,
                                 isPricePerComplex = pricePerCx,
                                 dishPriceText = dishPriceText,
-                                adminQuantity = adminVm?.getAdminItemQuantity(menuItem.id),
+                                adminQuantity = if (isAdmin) {
+                                    adminItemQuantities[menuItem.id] ?: 0
+                                } else {
+                                    null
+                                },
+                                adminQuantityControlsEnabled = !isAdmin || adminMenuControlsEnabled,
                                 onIncreaseAdminQuantity = {
                                     adminVm?.increaseAdminItemQuantity(menuItem.id)
                                 },
@@ -667,16 +756,19 @@ private fun MenuMealBody(
                                 tablewareItem.priceT > 0 -> formatMoneyUah(tablewareItem.priceT / 100.0)
                                 else -> stringResource(R.string.menu_tableware_included)
                             }
+                            val twSelectable = !tablewareItem.isServingIncludedInMealNoRadio()
+                            val twEnabled =
+                                canModify && (!isAdmin || adminMenuControlsEnabled) && twSelectable
                             TablewareCard(
                                 tablewareItem = tablewareItem,
                                 isSelected = tablewareItem.id in selectedTablewareIds,
                                 priceText = twPriceText,
+                                showRadio = twSelectable,
+                                enabled = twEnabled,
                                 onClick = {
-                                    if (canModify) {
-                                        when {
-                                            adminVm != null -> adminVm.toggleTableware(tablewareItem.id)
-                                            parentVm != null -> parentVm.toggleTableware(tablewareItem.id)
-                                        }
+                                    when {
+                                        adminVm != null -> adminVm.toggleTableware(tablewareItem.id)
+                                        parentVm != null -> parentVm.toggleTableware(tablewareItem.id)
                                     }
                                 }
                             )

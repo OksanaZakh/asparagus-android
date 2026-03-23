@@ -10,5 +10,7 @@ import com.catering.asparagus.domain.models.MenuItem
 data class DishTypeSection(
     val dishType: DishType,
     val items: List<MenuItem>,
-    val selectedItemId: Int? = null
+    val selectedItemId: Int? = null,
+    /** School admin: quantities in this section count as "complex" portions for age-group meal pricing. */
+    val countsTowardComplex: Boolean = false
 )
