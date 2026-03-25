@@ -310,8 +310,7 @@ data class MenuParentsDishGroup(
 @Serializable
 data class MenuParentsDishType(
     val id: Int,
-    val name: String,
-    val required: Int = 0
+    val name: String
 )
 
 @Serializable
@@ -338,7 +337,8 @@ data class MenuDayEating(
 data class MenuDayDishType(
     @SerialName("dish_type_id") val dishTypeId: Int,
     val items: List<MenuDayItem> = emptyList(),
-    val price: Int = 0
+    val price: Int = 0,
+    @SerialName("required_dish_type") val requiredDishType: Int = 0
 )
 
 @Serializable
@@ -410,6 +410,7 @@ data class MenuSchoolAdminDishType(
     @SerialName("dish_type_id") val dishTypeId: Int,
     val items: List<MenuSchoolAdminItem> = emptyList(),
     val price: Int = 0,
+    @SerialName("required_dish_type") val requiredDishType: Int = 0,
     /** 1 = dish type counts toward "complex" portions for age-group pricing ([MenuSchoolAdminAgeGroup.price]). */
     @SerialName("is_main") val isMain: Int = 0
 )

@@ -223,7 +223,7 @@ class ParentMenuViewModel @Inject constructor(
             var selGroup = state.selectedDishGroup
             if (selGroup == null && dishGroups.isNotEmpty()) selGroup = dishGroups.first()
             val dishTypes = data.dishTypes.mapIndexed { index, t ->
-                DishType(id = t.id, name = t.name, ord = index, required = t.required)
+                DishType(id = t.id, name = t.name, ord = index, required = 0)
             }
             val dishMeasures = data.measures.map { DishMeasure(id = it.id, name = it.name) }
             val menuTypes = data.menuTypes.mapIndexed { index, m ->
@@ -294,7 +294,7 @@ class ParentMenuViewModel @Inject constructor(
                 id = secDto.dishTypeId,
                 name = dishTypeInfo?.name ?: context.getString(R.string.error_unknown_dish_type),
                 ord = index,
-                required = dishTypeInfo?.required ?: 0
+                required = secDto.requiredDishType
             )
             val items = secDto.items.map {
                 mapParentDayItemToMenuItem(it, secDto.dishTypeId, eatingPriceKopiykas)
