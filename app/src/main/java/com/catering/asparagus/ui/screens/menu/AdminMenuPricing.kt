@@ -42,17 +42,56 @@ internal fun computeAdminMenuDishTotalKopiykas(
     return dishKopiykas
 }
 
+internal fun sectionTotalPortions(
+    section: DishTypeSection,
+    getQuantity: (Int) -> Int
+): Int = section.items.sumOf { getQuantity(it.id).coerceAtLeast(0) }
+
 /**
- * School admin: total portions per [DishTypeSection] (sum of item quantities in that section) must match
- * across all sections so the meal is ordered as full «complex» sets.
+ * School admin (complex / age-group price): total portions must match across all dish-type sections.
  */
 internal fun adminDishPortionsBalanced(
     menuSections: List<DishTypeSection>,
     getQuantity: (Int) -> Int
 ): Boolean {
     if (menuSections.size <= 1) return true
-    val totals = menuSections.map { section ->
-        section.items.sumOf { getQuantity(it.id).coerceAtLeast(0) }
-    }
+    val totals = menuSections.map { sectionTotalPortions(it, getQuantity) }
     return totals.all { it == totals.first() }
+}
+
+/**
+ * Headcount N for per-dish policy: maximum of portion totals among **required** dish-type sections.
+ * [Int.MAX_VALUE] if there are no required sections (optional-only menu uses legacy all-equal check).
+ */
+internal fun adminPerDishHeadcountN(
+    menuSections: List<DishTypeSection>,
+    getQuantity: (Int) -> Int
+): Int {
+    val required = menuSections.filter { it.dishType.required == 1 }
+    if (required.isEmpty()) return Int.MAX_VALUE
+    return required.maxOf { sectionTotalPortions(it, getQuantity) }
+}
+
+/**
+ * School admin (per-dish pricing, age-group meal price is zero):
+ * - Let N = max total portions among **required** sections.
+ * - Every required section must total exactly N (same headcount everywhere).
+ * - Each optional section totals at most N.
+ * If there are no required dish-type rows, falls back to [adminDishPortionsBalanced].
+ */
+internal fun adminDishPortionsValidPerDishPolicy(
+    menuSections: List<DishTypeSection>,
+    getQuantity: (Int) -> Int
+): Boolean {
+    if (menuSections.isEmpty()) return true
+    val requiredSections = menuSections.filter { it.dishType.required == 1 }
+    val optionalSections = menuSections.filter { it.dishType.required != 1 }
+    if (requiredSections.isEmpty()) {
+        return adminDishPortionsBalanced(menuSections, getQuantity)
+    }
+    val requiredTotals = requiredSections.map { sectionTotalPortions(it, getQuantity) }
+    val n = requiredTotals.maxOrNull() ?: 0
+    if (!requiredTotals.all { it == n }) return false
+    if (!optionalSections.all { sectionTotalPortions(it, getQuantity) <= n }) return false
+    return true
 }

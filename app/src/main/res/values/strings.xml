@@ -171,6 +171,7 @@
     <string name="menu_admin_order_modify_confirm_yes">Так</string>
     <string name="menu_admin_portion_mismatch_title">Замовлення не повне</string>
     <string name="menu_admin_portion_mismatch_message">Замовлення оформлюється порціями: у кожній категорії має бути одна й та сама кількість порцій. Перевірте всі категорії та вкажіть однакову кількість.</string>
+    <string name="menu_admin_portion_per_dish_mismatch_message">Кількість порцій у всіх обов\'язкових категоріях має збігатися — за нею визначається кількість людей. Якщо в якійсь обов\'язковій категорії менше порцій, ніж у найбільшій, виправте замовлення. У необов\'язкових категоріях можна вказати будь-яку кількість, але не більшу за цю кількість людей.</string>
     <string name="menu_admin_portion_mismatch_confirm">Перевірити меню</string>
     <string name="menu_order_create_button">Замовити</string>
     <string name="menu_order_locked">Заблоковано</string>

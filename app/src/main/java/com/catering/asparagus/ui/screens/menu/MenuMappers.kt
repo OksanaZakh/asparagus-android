@@ -28,19 +28,27 @@ internal fun parseMenuDeadline(raw: String): LocalDateTime? {
 internal fun mapParentDayItemToMenuItem(
     dto: MenuDayItem,
     dishTypeId: Int,
-    eatingPriceKopiykas: Int
-): MenuItem = MenuItem(
-    id = dto.id,
-    name = dto.name,
-    description = dto.description.takeIf { it.isNotBlank() },
-    dishTypesId = dishTypeId,
-    measuresId = dto.measureId,
-    cnt = dto.count.coerceAtLeast(1),
-    priceG = eatingPriceKopiykas.toDouble(),
-    priceT = 0.0,
-    imgUrl = dto.imgUrl,
-    weight = null
-)
+    eatingPriceKopiykas: Int,
+    dishTypePriceKopiykas: Int
+): MenuItem {
+    val (priceG, priceT) = if (eatingPriceKopiykas > 0) {
+        eatingPriceKopiykas.toDouble() to 0.0
+    } else {
+        0.0 to dishTypePriceKopiykas.toDouble()
+    }
+    return MenuItem(
+        id = dto.id,
+        name = dto.name,
+        description = dto.description.takeIf { it.isNotBlank() },
+        dishTypesId = dishTypeId,
+        measuresId = dto.measureId,
+        cnt = dto.count.coerceAtLeast(1),
+        priceG = priceG,
+        priceT = priceT,
+        imgUrl = dto.imgUrl,
+        weight = null
+    )
+}
 
 internal fun mapAdminSchoolItemToMenuItem(
     dto: MenuSchoolAdminItem,

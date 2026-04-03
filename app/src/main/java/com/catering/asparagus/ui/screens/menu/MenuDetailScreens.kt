@@ -280,7 +280,7 @@ fun AdminDetailedMenuContent(
 
     val onAddAdminCart: () -> Unit = {
         if (viewModel.canPlaceAdminOrder()) {
-            if (!viewModel.adminDishPortionsBalanced()) {
+            if (!viewModel.adminDishPortionsValidForOrder()) {
                 showPortionMismatchDialog = true
             } else {
                 viewModel.onAddAdminLineToCart()
@@ -321,7 +321,15 @@ fun AdminDetailedMenuContent(
                 Text(text = stringResource(R.string.menu_admin_portion_mismatch_title))
             },
             text = {
-                Text(text = stringResource(R.string.menu_admin_portion_mismatch_message))
+                Text(
+                    text = stringResource(
+                        if (state.adminAgeGroupPriceKopiykas > 0) {
+                            R.string.menu_admin_portion_mismatch_message
+                        } else {
+                            R.string.menu_admin_portion_per_dish_mismatch_message
+                        }
+                    )
+                )
             },
             confirmButton = {
                 TextButton(onClick = { showPortionMismatchDialog = false }) {
@@ -699,8 +707,10 @@ private fun MenuMealBody(
                             items = section.items,
                             key = { "dish_${it.id}" }
                         ) { menuItem ->
-                            val isSelectable =
-                                section.items.size > 1 && !isEaterInactive && canModify && !isAdmin
+                            val sectionOptional = section.dishType.required != 1
+                            val isSelectable = !isEaterInactive && canModify && !isAdmin &&
+                                (section.items.size > 1 ||
+                                    (sectionOptional && section.items.size == 1))
                             val isSelected = section.selectedItemId == menuItem.id
                             val measureDisplay = menuItem.weight?.takeIf { it.isNotBlank() }
                                 ?: "${menuItem.cnt} ${measureName(parentVm, adminVm, menuItem.measuresId)}".trim()

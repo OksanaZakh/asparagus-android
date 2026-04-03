@@ -297,9 +297,15 @@ class ParentMenuViewModel @Inject constructor(
                 required = secDto.requiredDishType
             )
             val items = secDto.items.map {
-                mapParentDayItemToMenuItem(it, secDto.dishTypeId, eatingPriceKopiykas)
+                mapParentDayItemToMenuItem(
+                    it,
+                    secDto.dishTypeId,
+                    eatingPriceKopiykas,
+                    secDto.price
+                )
             }
-            val defaultSelected = if (items.size == 1) items.first().id else null
+            val defaultSelected =
+                if (items.size == 1 && secDto.requiredDishType == 1) items.first().id else null
             val fromOrdered = secDto.items.find { it.ordered }?.id
             val restoredId = saved?.get(secDto.dishTypeId)?.takeIf { id -> items.any { it.id == id } }
             val selectedId = restoredId ?: fromOrdered ?: defaultSelected
@@ -346,11 +352,11 @@ class ParentMenuViewModel @Inject constructor(
         _uiState.update { state ->
             state.copy(
                 menuSections = state.menuSections.map { section ->
-                    if (section.dishType.id == dishTypeId) {
-                        section.copy(selectedItemId = menuItemId)
-                    } else {
-                        section
-                    }
+                    if (section.dishType.id != dishTypeId) return@map section
+                    val isOptional = section.dishType.required != 1
+                    val nextId =
+                        if (isOptional && section.selectedItemId == menuItemId) null else menuItemId
+                    section.copy(selectedItemId = nextId)
                 }
             )
         }
@@ -438,12 +444,8 @@ class ParentMenuViewModel @Inject constructor(
 
     // --- Order line preview & cart (business logic stays in ViewModel, not Composable) ---
 
-    private fun parentSelectedDishes(): List<MenuItem> {
-        val s = _uiState.value
-        return s.menuSections.mapNotNull { section ->
-            section.items.find { it.id == section.selectedItemId } ?: section.items.singleOrNull()
-        }
-    }
+    private fun parentSelectedDishes(): List<MenuItem> =
+        selectedParentMenuItems(_uiState.value.menuSections)
 
     fun parentTotalOrderUah(): Double {
         val dishes = parentSelectedDishes()
@@ -462,7 +464,7 @@ class ParentMenuViewModel @Inject constructor(
     fun parentSelectedDishCount(): Int = parentSelectedDishes().size
 
     fun parentCanConfirmSelection(): Boolean =
-        _uiState.value.menuSections.all { it.selectedItemId != null }
+        isParentMealSelectionComplete(_uiState.value.menuSections)
 
     fun isCurrentParentMealInCart(): Boolean {
         val s = _uiState.value

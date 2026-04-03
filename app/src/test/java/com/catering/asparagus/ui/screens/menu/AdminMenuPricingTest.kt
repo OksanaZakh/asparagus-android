@@ -4,6 +4,8 @@ import com.catering.asparagus.domain.models.DishType
 import com.catering.asparagus.domain.models.MenuItem
 import com.catering.asparagus.domain.models.MenuSchoolAdminDishType
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AdminMenuPricingTest {
@@ -137,6 +139,78 @@ class AdminMenuPricingTest {
             true,
             adminDishPortionsBalanced(sections) { id -> if (id == 1) 99 else 0 }
         )
+    }
+
+    @Test
+    fun adminDishPortionsValidPerDishPolicy_whenRequiredAlignedAndOptionalWithinN_returnsTrue() {
+        val sections = listOf(
+            DishTypeSection(
+                dishType = DishType(1, "Обов1", 0, 1),
+                items = listOf(menuItem(1, 1))
+            ),
+            DishTypeSection(
+                dishType = DishType(2, "Обов2", 1, 1),
+                items = listOf(menuItem(2, 2))
+            ),
+            DishTypeSection(
+                dishType = DishType(3, "Необов", 2, 0),
+                items = listOf(menuItem(3, 3))
+            )
+        )
+        val q = mapOf(1 to 10, 2 to 10, 3 to 10)
+        assertTrue(adminDishPortionsValidPerDishPolicy(sections) { id -> q[id] ?: 0 })
+    }
+
+    @Test
+    fun adminDishPortionsValidPerDishPolicy_whenRequiredMismatch_returnsFalse() {
+        val sections = listOf(
+            DishTypeSection(
+                dishType = DishType(1, "A", 0, 1),
+                items = listOf(menuItem(1, 1))
+            ),
+            DishTypeSection(
+                dishType = DishType(2, "B", 1, 1),
+                items = listOf(menuItem(2, 2))
+            )
+        )
+        val q = mapOf(1 to 10, 2 to 8)
+        assertFalse(adminDishPortionsValidPerDishPolicy(sections) { id -> q[id] ?: 0 })
+    }
+
+    @Test
+    fun adminDishPortionsValidPerDishPolicy_whenOptionalExceedsN_returnsFalse() {
+        val sections = listOf(
+            DishTypeSection(
+                dishType = DishType(1, "A", 0, 1),
+                items = listOf(menuItem(1, 1))
+            ),
+            DishTypeSection(
+                dishType = DishType(2, "B", 1, 1),
+                items = listOf(menuItem(2, 2))
+            ),
+            DishTypeSection(
+                dishType = DishType(3, "C", 2, 0),
+                items = listOf(menuItem(3, 3))
+            )
+        )
+        val q = mapOf(1 to 10, 2 to 10, 3 to 11)
+        assertFalse(adminDishPortionsValidPerDishPolicy(sections) { id -> q[id] ?: 0 })
+    }
+
+    @Test
+    fun adminDishPortionsValidPerDishPolicy_whenNoRequiredSections_fallsBackToAllEqual() {
+        val sections = listOf(
+            DishTypeSection(
+                dishType = DishType(1, "X", 0, 0),
+                items = listOf(menuItem(1, 1))
+            ),
+            DishTypeSection(
+                dishType = DishType(2, "Y", 1, 0),
+                items = listOf(menuItem(2, 2))
+            )
+        )
+        assertTrue(adminDishPortionsValidPerDishPolicy(sections) { id -> if (id == 1 || id == 2) 5 else 0 })
+        assertFalse(adminDishPortionsValidPerDishPolicy(sections) { id -> if (id == 1) 5 else if (id == 2) 3 else 0 })
     }
 
     private fun menuItem(id: Int, dishTypeId: Int) = MenuItem(

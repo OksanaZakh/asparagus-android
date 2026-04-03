@@ -448,7 +448,15 @@ class AdminMenuViewModel @Inject constructor(
         if (!canModifyOrder) return
         val s = _uiState.value
         if (s.isCurrentEatingOrdered && !s.isAdminEditingPendingOrder) return
-        val current = _uiState.value.adminItemQuantities[itemId] ?: 0
+        val current = s.adminItemQuantities[itemId] ?: 0
+        if (s.adminAgeGroupPriceKopiykas == 0) {
+            val section = s.menuSections.find { sec -> sec.items.any { it.id == itemId } } ?: return
+            if (section.dishType.required != 1) {
+                val n = adminPerDishHeadcountN(s.menuSections, ::getAdminItemQuantity)
+                val currentTotal = section.items.sumOf { getAdminItemQuantity(it.id) }
+                if (currentTotal + 1 > n) return
+            }
+        }
         _uiState.update { state ->
             state.copy(
                 adminItemQuantities = state.adminItemQuantities.toMutableMap().apply {
@@ -502,9 +510,18 @@ class AdminMenuViewModel @Inject constructor(
     fun adminCanConfirmSelection(): Boolean =
         _uiState.value.adminItemQuantities.values.sum() > 0
 
-    /** True when every dish-type section has the same total portion count (e.g. main + salad aligned). */
-    fun adminDishPortionsBalanced(): Boolean =
-        adminDishPortionsBalanced(_uiState.value.menuSections, ::getAdminItemQuantity)
+    /**
+     * Complex pricing: all sections same total. Per-dish: required sections share one headcount N;
+     * optional sections at most N portions each.
+     */
+    fun adminDishPortionsValidForOrder(): Boolean {
+        val s = _uiState.value
+        return if (s.adminAgeGroupPriceKopiykas > 0) {
+            adminDishPortionsBalanced(s.menuSections, ::getAdminItemQuantity)
+        } else {
+            adminDishPortionsValidPerDishPolicy(s.menuSections, ::getAdminItemQuantity)
+        }
+    }
 
     fun canPlaceAdminOrder(): Boolean {
         val s = _uiState.value
@@ -519,7 +536,7 @@ class AdminMenuViewModel @Inject constructor(
 
     fun onAddAdminLineToCart(): Boolean {
         if (!canPlaceAdminOrder()) return false
-        if (!adminDishPortionsBalanced()) return false
+        if (!adminDishPortionsValidForOrder()) return false
         val entry = buildAdminCartEntry() ?: return false
         cartRepository.add(entry)
         emitSnackbarMessage(context.getString(R.string.cart_added_success))
