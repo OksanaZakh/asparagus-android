@@ -115,11 +115,12 @@ data class Eater(
     val active: Boolean = true
 )
 
-/** API: school staff "eater" records use this [Eater.eaterGroupId]. */
-const val INSTITUTION_STAFF_EATER_GROUP_ID = 1
-
-fun Eater.isInstitutionStaffEater(): Boolean =
-    eaterGroupId == INSTITUTION_STAFF_EATER_GROUP_ID
+/**
+ * Staff eaters are those whose [Eater.eaterGroupId] matches a row from
+ * `GET /api/v1/school/eater-groups` with [EaterGroup.staff] == 1.
+ */
+fun Eater.isInstitutionStaffEater(eaterGroups: List<EaterGroup>): Boolean =
+    eaterGroups.any { it.id == eaterGroupId && it.staff == 1 }
 
 @Serializable
 data class EaterGroupsResponse(
@@ -132,7 +133,8 @@ data class EaterGroup(
     val id: Int,
     val name: String,
     @SerialName("school_id") val schoolId: Int,
-    val staff: Int
+    val staff: Int,
+    @SerialName("age_groups_id") val ageGroupsId: Int? = null
 )
 
 @Serializable

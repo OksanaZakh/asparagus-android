@@ -60,8 +60,8 @@ private fun ParentMenuRoute(
     var showDetailed by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    val staffEater = remember(uiState.eaters) {
-        uiState.eaters.firstOrNull { it.isInstitutionStaffEater() }
+    val staffEater = remember(uiState.eaters, uiState.eaterGroups) {
+        uiState.eaters.firstOrNull { it.isInstitutionStaffEater(uiState.eaterGroups) }
     }
     val skipChildList = viewModel.isInstitutionStaff && staffEater != null
 

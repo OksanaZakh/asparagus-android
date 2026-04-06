@@ -47,7 +47,7 @@ class ProfileViewModel @Inject constructor(
         get() = asparagusRepository.sessionFlow.value.orderPolicy == "admin"
 
     val isInstitutionStaff: Boolean
-        get() = eaters.any { it.isInstitutionStaffEater() }
+        get() = eaters.any { it.isInstitutionStaffEater(groups) }
 
     private val isParent: Boolean
         get() = asparagusRepository.sessionFlow.value.orderPolicy == "parent"
@@ -77,13 +77,11 @@ class ProfileViewModel @Inject constructor(
                     userProfile = response.data
 
                     launch {
-                        getEatersListUseCase()
-                            .onSuccess { eatersResponse -> eaters = eatersResponse.data }
-                            .onFailure { error -> errorMessage = error.message }
-                    }
-                    launch {
                         getEaterGroupsUseCase()
                             .onSuccess { groupsResponse -> groups = groupsResponse.data }
+                            .onFailure { error -> errorMessage = error.message }
+                        getEatersListUseCase()
+                            .onSuccess { eatersResponse -> eaters = eatersResponse.data }
                             .onFailure { error -> errorMessage = error.message }
                     }
                     if (isParent) {

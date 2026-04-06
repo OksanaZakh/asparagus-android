@@ -99,7 +99,7 @@ class ParentMenuViewModel @Inject constructor(
         get() = _uiState.value.userProfile?.name.orEmpty()
 
     val isInstitutionStaff: Boolean
-        get() = _uiState.value.eaters.any { it.isInstitutionStaffEater() }
+        get() = _uiState.value.eaters.any { it.isInstitutionStaffEater(_uiState.value.eaterGroups) }
 
     val fullName: String
         get() = _uiState.value.userProfile?.let { "${it.name} ${it.surname}" }.orEmpty()
@@ -152,25 +152,6 @@ class ParentMenuViewModel @Inject constructor(
                     emitMenuSnack(error.message)
                 }
 
-            getEatersListUseCase()
-                .onSuccess { eatersResponse ->
-                    _uiState.update { state ->
-                        val newEaters = eatersResponse.data
-                        val newSelected = when {
-                            state.selectedEater != null -> state.selectedEater
-                            newEaters.isEmpty() -> null
-                            else -> {
-                                val staff = newEaters.firstOrNull { it.isInstitutionStaffEater() }
-                                staff ?: newEaters.first()
-                            }
-                        }
-                        state.copy(eaters = newEaters, selectedEater = newSelected)
-                    }
-                }
-                .onFailure { error ->
-                    emitMenuSnack(error.message)
-                }
-
             getEaterGroupsUseCase()
                 .onSuccess { response ->
                     if (response.success) {
@@ -179,6 +160,27 @@ class ParentMenuViewModel @Inject constructor(
                 }
                 .onFailure { error ->
                     Log.e(TAG, "getEaterGroups FAILED: ${error.message}")
+                }
+
+            getEatersListUseCase()
+                .onSuccess { eatersResponse ->
+                    _uiState.update { state ->
+                        val newEaters = eatersResponse.data
+                        val newSelected = when {
+                            state.selectedEater != null -> state.selectedEater
+                            newEaters.isEmpty() -> null
+                            else -> {
+                                val staff = newEaters.firstOrNull {
+                                    it.isInstitutionStaffEater(state.eaterGroups)
+                                }
+                                staff ?: newEaters.first()
+                            }
+                        }
+                        state.copy(eaters = newEaters, selectedEater = newSelected)
+                    }
+                }
+                .onFailure { error ->
+                    emitMenuSnack(error.message)
                 }
             getParentsBalanceUseCase()
                 .onSuccess { response ->

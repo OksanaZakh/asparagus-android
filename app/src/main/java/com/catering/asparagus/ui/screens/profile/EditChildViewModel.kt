@@ -9,10 +9,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.catering.asparagus.R
-import com.catering.asparagus.domain.models.INSTITUTION_STAFF_EATER_GROUP_ID
 import com.catering.asparagus.domain.models.EaterGroup
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.domain.models.UpdateEaterRequest
+import com.catering.asparagus.domain.models.isInstitutionStaffEater
 import com.catering.asparagus.domain.usecases.DeleteEaterUseCase
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase
@@ -75,8 +75,10 @@ class EditChildViewModel @Inject constructor(
             isLoading = true
             errorMessage = null
 
+            var allEaterGroups: List<EaterGroup> = emptyList()
             getEaterGroupsUseCase()
                 .onSuccess { response ->
+                    allEaterGroups = response.data
                     groups = response.data.filter { it.staff == 0 }
                 }
                 .onFailure {
@@ -91,7 +93,7 @@ class EditChildViewModel @Inject constructor(
                 .onSuccess { response ->
                     val eater = response.data.find { it.id == childId }
                     if (eater != null) {
-                        isStaffEater = eater.eaterGroupId == INSTITUTION_STAFF_EATER_GROUP_ID
+                        isStaffEater = eater.isInstitutionStaffEater(allEaterGroups)
                         name = eater.name
                         surname = eater.surname
                         patronymic = eater.patronymic
