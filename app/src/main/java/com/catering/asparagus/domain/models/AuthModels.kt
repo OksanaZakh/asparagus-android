@@ -115,6 +115,12 @@ data class Eater(
     val active: Boolean = true
 )
 
+/** API: school staff "eater" records use this [Eater.eaterGroupId]. */
+const val INSTITUTION_STAFF_EATER_GROUP_ID = 1
+
+fun Eater.isInstitutionStaffEater(): Boolean =
+    eaterGroupId == INSTITUTION_STAFF_EATER_GROUP_ID
+
 @Serializable
 data class EaterGroupsResponse(
     val success: Boolean,

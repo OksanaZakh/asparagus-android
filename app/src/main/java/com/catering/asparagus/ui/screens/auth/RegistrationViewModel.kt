@@ -24,6 +24,7 @@ data class RegistrationUiState(
     val password: String = "",
     val code: String = "",
     val privacyAgreed: Boolean = false,
+    val isInstitutionStaff: Boolean = false,
     val isLoading: Boolean = false,
     val errorMessage: UiText? = null,
     val emailError: UiText? = null,
@@ -48,6 +49,7 @@ class RegistrationViewModel @Inject constructor(
     fun onPasswordChange(value: String) = _uiState.update { it.copy(password = value, passwordError = null) }
     fun onCodeChange(value: String) = _uiState.update { it.copy(code = value) }
     fun onPrivacyAgreementChange(value: Boolean) = _uiState.update { it.copy(privacyAgreed = value) }
+    fun onInstitutionStaffChange(value: Boolean) = _uiState.update { it.copy(isInstitutionStaff = value) }
 
     fun onRegisterClick() {
         val state = _uiState.value
@@ -62,7 +64,7 @@ class RegistrationViewModel @Inject constructor(
                 patronymic = state.patronymic,
                 phone = state.phone,
                 code = state.code,
-                isStaff = 0,
+                isStaff = if (state.isInstitutionStaff) 1 else 0,
                 email = state.email,
                 password = state.password
             )

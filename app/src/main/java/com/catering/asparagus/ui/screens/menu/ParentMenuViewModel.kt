@@ -9,6 +9,7 @@ import com.catering.asparagus.domain.models.DishGroup
 import com.catering.asparagus.domain.models.DishMeasure
 import com.catering.asparagus.domain.models.DishType
 import com.catering.asparagus.domain.models.Eater
+import com.catering.asparagus.domain.models.isInstitutionStaffEater
 import com.catering.asparagus.domain.models.MenuItem
 import com.catering.asparagus.domain.models.isServingIncludedInMealNoRadio
 import com.catering.asparagus.domain.models.MenuType
@@ -97,6 +98,9 @@ class ParentMenuViewModel @Inject constructor(
     val userName: String
         get() = _uiState.value.userProfile?.name.orEmpty()
 
+    val isInstitutionStaff: Boolean
+        get() = _uiState.value.eaters.any { it.isInstitutionStaffEater() }
+
     val fullName: String
         get() = _uiState.value.userProfile?.let { "${it.name} ${it.surname}" }.orEmpty()
 
@@ -152,9 +156,14 @@ class ParentMenuViewModel @Inject constructor(
                 .onSuccess { eatersResponse ->
                     _uiState.update { state ->
                         val newEaters = eatersResponse.data
-                        val newSelected =
-                            if (state.selectedEater == null && newEaters.isNotEmpty()) newEaters.first()
-                            else state.selectedEater
+                        val newSelected = when {
+                            state.selectedEater != null -> state.selectedEater
+                            newEaters.isEmpty() -> null
+                            else -> {
+                                val staff = newEaters.firstOrNull { it.isInstitutionStaffEater() }
+                                staff ?: newEaters.first()
+                            }
+                        }
                         state.copy(eaters = newEaters, selectedEater = newSelected)
                     }
                 }

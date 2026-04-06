@@ -8,6 +8,7 @@ import com.catering.asparagus.R
 import androidx.lifecycle.viewModelScope
 import com.catering.asparagus.domain.models.Eater
 import com.catering.asparagus.domain.models.EaterGroup
+import com.catering.asparagus.domain.models.isInstitutionStaffEater
 import com.catering.asparagus.domain.models.UserProfile
 import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
@@ -44,6 +45,9 @@ class ProfileViewModel @Inject constructor(
 
     val isAdmin: Boolean
         get() = asparagusRepository.sessionFlow.value.orderPolicy == "admin"
+
+    val isInstitutionStaff: Boolean
+        get() = eaters.any { it.isInstitutionStaffEater() }
 
     private val isParent: Boolean
         get() = asparagusRepository.sessionFlow.value.orderPolicy == "parent"

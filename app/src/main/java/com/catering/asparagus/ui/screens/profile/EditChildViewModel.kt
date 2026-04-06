@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.navigation.toRoute
 import com.catering.asparagus.R
+import com.catering.asparagus.domain.models.INSTITUTION_STAFF_EATER_GROUP_ID
 import com.catering.asparagus.domain.models.EaterGroup
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.domain.models.UpdateEaterRequest
@@ -56,6 +57,7 @@ class EditChildViewModel @Inject constructor(
     var isLoading by mutableStateOf(false)
     var isSubmitting by mutableStateOf(false)
     var isDeleting by mutableStateOf(false)
+    var isStaffEater by mutableStateOf(false)
     var errorMessage by mutableStateOf<UiText?>(null)
 
     // Validation states
@@ -89,6 +91,7 @@ class EditChildViewModel @Inject constructor(
                 .onSuccess { response ->
                     val eater = response.data.find { it.id == childId }
                     if (eater != null) {
+                        isStaffEater = eater.eaterGroupId == INSTITUTION_STAFF_EATER_GROUP_ID
                         name = eater.name
                         surname = eater.surname
                         patronymic = eater.patronymic
@@ -136,6 +139,7 @@ class EditChildViewModel @Inject constructor(
     }
 
     fun deleteChild(onSuccess: () -> Unit) {
+        if (isStaffEater) return
         viewModelScope.launch {
             isDeleting = true
             errorMessage = null
@@ -162,6 +166,10 @@ class EditChildViewModel @Inject constructor(
     }
 
     fun validateGroup() {
+        if (isStaffEater) {
+            groupError = null
+            return
+        }
         groupError = if (selectedGroupId == null) UiText.StringResource(R.string.edit_child_select_group_error) else null
     }
 

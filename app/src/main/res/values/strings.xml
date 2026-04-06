@@ -42,6 +42,7 @@
     <string name="auth_phone">Телефон (напр. 0931234567)</string>
     <string name="auth_code">Код</string>
     <string name="auth_school_code">Код закладу</string>
+    <string name="auth_staff_member">Я працівник закладу</string>
     <string name="auth_enter_name">Введіть ім\'я</string>
     <string name="auth_enter_surname">Введіть прізвище</string>
     <string name="auth_enter_patronymic">Введіть по батькові</string>

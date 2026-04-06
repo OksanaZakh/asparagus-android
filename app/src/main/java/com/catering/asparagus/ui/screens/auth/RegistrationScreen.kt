@@ -1,6 +1,7 @@
 package com.catering.asparagus.ui.screens.auth
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -8,7 +9,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.ui.platform.LocalFocusManager
@@ -69,6 +72,7 @@ fun RegistrationScreen(
         onPasswordChange = viewModel::onPasswordChange,
         onCodeChange = viewModel::onCodeChange,
         onPrivacyAgreementChange = viewModel::onPrivacyAgreementChange,
+        onInstitutionStaffChange = viewModel::onInstitutionStaffChange,
         onRegisterClick = viewModel::onRegisterClick,
         onBack = onBack,
         onRulesClick = { showTerms = true },
@@ -89,6 +93,7 @@ private fun RegistrationContent(
     onPasswordChange: (String) -> Unit,
     onCodeChange: (String) -> Unit,
     onPrivacyAgreementChange: (Boolean) -> Unit,
+    onInstitutionStaffChange: (Boolean) -> Unit,
     onRegisterClick: () -> Unit,
     onBack: () -> Unit,
     onRulesClick: () -> Unit,
@@ -189,6 +194,31 @@ private fun RegistrationContent(
                 keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() })
             )
 
+            val staffLabel = stringResource(R.string.auth_staff_member)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start =12.dp)
+                    .toggleable(
+                        value = state.isInstitutionStaff,
+                        onValueChange = onInstitutionStaffChange,
+                        role = Role.Checkbox
+                    ),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Checkbox(
+                    checked = state.isInstitutionStaff,
+                    onCheckedChange = null
+                )
+                Text(
+                    text = staffLabel,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier
+                        .padding(start = 16.dp)
+                        .weight(1f)
+                )
+            }
+
             // Privacy Agreement
             PrivacyAgreementView(
                 isAgreed = state.privacyAgreed,
@@ -255,6 +285,7 @@ private fun RegistrationScreenPreview() {
             onPasswordChange = {},
             onCodeChange = {},
             onPrivacyAgreementChange = {},
+            onInstitutionStaffChange = {},
             onRegisterClick = {},
             onBack = {},
             onRulesClick = {},

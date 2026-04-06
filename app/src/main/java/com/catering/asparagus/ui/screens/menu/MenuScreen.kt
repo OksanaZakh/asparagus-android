@@ -23,8 +23,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.catering.asparagus.R
-import kotlinx.coroutines.flow.collect
+
 import com.catering.asparagus.domain.models.Eater
+import com.catering.asparagus.domain.models.isInstitutionStaffEater
 import com.catering.asparagus.domain.models.MenuParentsAgeGroup
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.ui.components.WelcomeCard
@@ -59,6 +60,11 @@ private fun ParentMenuRoute(
     var showDetailed by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
+    val staffEater = remember(uiState.eaters) {
+        uiState.eaters.firstOrNull { it.isInstitutionStaffEater() }
+    }
+    val skipChildList = viewModel.isInstitutionStaff && staffEater != null
+
     LaunchedEffect(Unit) {
         viewModel.loadAll()
     }
@@ -71,18 +77,38 @@ private fun ParentMenuRoute(
         }
     }
 
-    if (showDetailed) {
-        val title = stringResource(R.string.menu_meal_selection) + " " +
-            stringResource(R.string.menu_selection_for) + " ${selectedEater?.name.orEmpty()}"
+    LaunchedEffect(staffEater?.id) {
+        staffEater?.let { viewModel.onSelectedEater(it) }
+    }
+
+    if (skipChildList || showDetailed) {
+        val title = if (skipChildList) {
+            stringResource(R.string.menu_meal_selection)
+        } else {
+            stringResource(R.string.menu_meal_selection) + " " +
+                stringResource(R.string.menu_selection_for) + " ${selectedEater?.name.orEmpty()}"
+        }
         ParentDetailedMenuContent(
             title = title,
             viewModel = viewModel,
             state = uiState,
             onBack = { showDetailed = false },
-            showBackButton = true,
+            showBackButton = !skipChildList,
             padding = padding,
             snackbarHostState = snackbarHostState,
         )
+        return
+    }
+
+    if (uiState.isLoading && uiState.eaters.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentAlignment = Alignment.Center
+        ) {
+            CircularProgressIndicator()
+        }
         return
     }
 
@@ -91,6 +117,7 @@ private fun ParentMenuRoute(
         isLoading = uiState.isLoading,
         snackbarHostState = snackbarHostState,
         isParent = true,
+        showAddChildFab = !viewModel.isInstitutionStaff,
         userName = viewModel.userName,
         balance = uiState.balance,
         eaters = uiState.eaters,
@@ -186,6 +213,7 @@ fun MenuScreenContent(
     isLoading: Boolean,
     snackbarHostState: SnackbarHostState,
     isParent: Boolean,
+    showAddChildFab: Boolean = true,
     userName: String,
     balance: Double,
     eaters: List<Eater>,
@@ -199,7 +227,7 @@ fun MenuScreenContent(
         modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
-            if (isParent) {
+            if (isParent && showAddChildFab) {
                 FloatingActionButton(
                     onClick = onAddChild,
                     containerColor = MaterialTheme.colorScheme.primary,
@@ -425,6 +453,7 @@ fun MenuScreenContentParentPreview() {
             isLoading = false,
             snackbarHostState = snackbarHostState,
             isParent = true,
+            showAddChildFab = true,
             userName = "Оксана",
             balance = 250.50,
             eaters = listOf(

@@ -40,6 +40,7 @@ fun EditChildScreen(
         isLoading = viewModel.isLoading,
         isSubmitting = viewModel.isSubmitting,
         isDeleting = viewModel.isDeleting,
+        isStaffEater = viewModel.isStaffEater,
         name = viewModel.name,
         surname = viewModel.surname,
         patronymic = viewModel.patronymic,
@@ -75,6 +76,7 @@ private fun EditChildContent(
     isLoading: Boolean,
     isSubmitting: Boolean,
     isDeleting: Boolean,
+    isStaffEater: Boolean,
     name: String,
     surname: String,
     patronymic: String,
@@ -182,30 +184,32 @@ private fun EditChildContent(
                         )
                         Spacer(modifier = Modifier.height(12.dp))
 
-                        // Group Spinner (Editable)
-                        var expanded by remember { mutableStateOf(false) }
-                        val selectedGroupName = groups.find { it.id == selectedGroupId }?.name ?: ""
+                        if (!isStaffEater) {
+                            // Group Spinner (Editable)
+                            var expanded by remember { mutableStateOf(false) }
+                            val selectedGroupName = groups.find { it.id == selectedGroupId }?.name ?: ""
 
-                        Box {
-                            SelectorRow(
-                                label = stringResource(R.string.onboarding_group),
-                                value = selectedGroupName,
-                                onClick = { expanded = true }
-                            )
+                            Box {
+                                SelectorRow(
+                                    label = stringResource(R.string.onboarding_group),
+                                    value = selectedGroupName,
+                                    onClick = { expanded = true }
+                                )
 
-                            DropdownMenu(
-                                expanded = expanded,
-                                onDismissRequest = { expanded = false },
-                                modifier = Modifier.background(Color.White)
-                            ) {
-                                groups.forEach { group ->
-                                    DropdownMenuItem(
-                                        text = { Text(group.name) },
-                                        onClick = {
-                                            onGroupSelected(group.id)
-                                            expanded = false
-                                        }
-                                    )
+                                DropdownMenu(
+                                    expanded = expanded,
+                                    onDismissRequest = { expanded = false },
+                                    modifier = Modifier.background(Color.White)
+                                ) {
+                                    groups.forEach { group ->
+                                        DropdownMenuItem(
+                                            text = { Text(group.name) },
+                                            onClick = {
+                                                onGroupSelected(group.id)
+                                                expanded = false
+                                            }
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -285,11 +289,12 @@ private fun EditChildContent(
 
                 Spacer(modifier = Modifier.height(8.dp))
 
-                // Delete Button
-                Text(
-                    modifier = Modifier.clickable { onDeleteClick() },
-                    text = stringResource(R.string.common_delete),
-                )
+                if (!isStaffEater) {
+                    Text(
+                        modifier = Modifier.clickable { onDeleteClick() },
+                        text = stringResource(R.string.common_delete),
+                    )
+                }
             }
         }
     }
@@ -387,6 +392,7 @@ fun EditChildScreenPreview() {
             isLoading = false,
             isSubmitting = false,
             isDeleting = false,
+            isStaffEater = false,
             name = "Anna",
             surname = "Zaharchenko",
             patronymic = "Dmytrivna",

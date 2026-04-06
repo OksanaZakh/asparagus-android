@@ -117,11 +117,12 @@ fun ProfileScreen(
             )
         }
 
-        if (viewModel.eaters.isNotEmpty()) {
+        if (!viewModel.isAdmin && viewModel.eaters.isNotEmpty()) {
             item {
                 EatersCard(
                     eaters = viewModel.eaters,
                     groupNameProvider = { viewModel.groupName(it) },
+                    showAddChild = !viewModel.isInstitutionStaff,
                     onAddChild = onAddChild,
                     onEditChild = onEditChild
                 )
@@ -412,6 +413,7 @@ private fun TransactionsCard(
 private fun EatersCard(
     eaters: List<Eater>,
     groupNameProvider: (Int) -> String,
+    showAddChild: Boolean,
     onAddChild: () -> Unit,
     onEditChild: (Int) -> Unit
 ) {
@@ -436,8 +438,10 @@ private fun EatersCard(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                IconButton(onClick = onAddChild) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.profile_add_child_content_description))
+                if (showAddChild) {
+                    IconButton(onClick = onAddChild) {
+                        Icon(Icons.Default.Add, contentDescription = stringResource(R.string.profile_add_child_content_description))
+                    }
                 }
             }
             
