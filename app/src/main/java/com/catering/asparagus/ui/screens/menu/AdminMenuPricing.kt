@@ -61,7 +61,7 @@ internal fun adminDishPortionsBalanced(
 
 /**
  * Headcount N for per-dish policy: maximum of portion totals among **required** dish-type sections.
- * [Int.MAX_VALUE] if there are no required sections (optional-only menu uses legacy all-equal check).
+ * [Int.MAX_VALUE] if there are no required sections — optional dishes are not capped by this helper.
  */
 internal fun adminPerDishHeadcountN(
     menuSections: List<DishTypeSection>,
@@ -74,10 +74,10 @@ internal fun adminPerDishHeadcountN(
 
 /**
  * School admin (per-dish pricing, age-group meal price is zero):
- * - Let N = max total portions among **required** sections.
- * - Every required section must total exactly N (same headcount everywhere).
+ * - Let N = max total portions among **required** sections (headcount implied by the order).
+ * - Every required section must total exactly N — if any mandatory section is below N, invalid.
  * - Each optional section totals at most N.
- * If there are no required dish-type rows, falls back to [adminDishPortionsBalanced].
+ * If there are no required dish-type rows, portions are unrestricted (any quantities).
  */
 internal fun adminDishPortionsValidPerDishPolicy(
     menuSections: List<DishTypeSection>,
@@ -87,7 +87,7 @@ internal fun adminDishPortionsValidPerDishPolicy(
     val requiredSections = menuSections.filter { it.dishType.required == 1 }
     val optionalSections = menuSections.filter { it.dishType.required != 1 }
     if (requiredSections.isEmpty()) {
-        return adminDishPortionsBalanced(menuSections, getQuantity)
+        return true
     }
     val requiredTotals = requiredSections.map { sectionTotalPortions(it, getQuantity) }
     val n = requiredTotals.maxOrNull() ?: 0

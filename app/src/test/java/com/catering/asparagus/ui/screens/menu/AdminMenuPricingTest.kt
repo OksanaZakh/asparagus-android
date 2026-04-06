@@ -198,7 +198,7 @@ class AdminMenuPricingTest {
     }
 
     @Test
-    fun adminDishPortionsValidPerDishPolicy_whenNoRequiredSections_fallsBackToAllEqual() {
+    fun adminDishPortionsValidPerDishPolicy_whenNoRequiredSections_noPortionRestrictions() {
         val sections = listOf(
             DishTypeSection(
                 dishType = DishType(1, "X", 0, 0),
@@ -210,7 +210,8 @@ class AdminMenuPricingTest {
             )
         )
         assertTrue(adminDishPortionsValidPerDishPolicy(sections) { id -> if (id == 1 || id == 2) 5 else 0 })
-        assertFalse(adminDishPortionsValidPerDishPolicy(sections) { id -> if (id == 1) 5 else if (id == 2) 3 else 0 })
+        assertTrue(adminDishPortionsValidPerDishPolicy(sections) { id -> if (id == 1) 5 else if (id == 2) 3 else 0 })
+        assertTrue(adminDishPortionsValidPerDishPolicy(sections) { id -> if (id == 1) 100 else if (id == 2) 1 else 0 })
     }
 
     private fun menuItem(id: Int, dishTypeId: Int) = MenuItem(

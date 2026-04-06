@@ -152,7 +152,7 @@ fun ParentDetailedMenuContent(
         snackbarHostState = snackbarHostState,
         bottomBar = {
             if (state.menuSections.isNotEmpty() && !isEaterInactive) {
-                Box(modifier = Modifier.padding(bottom = bottomPadding / 2)) {
+                Box(modifier = Modifier.padding(bottom = bottomPadding / 2).padding(bottom = 4.dp)) {
                     OrderSummaryBar(
                         totalAmountText = viewModel.formatMoneyUah(totalSumUah),
                         selectedItemsCount = selectedCount,
@@ -387,7 +387,7 @@ fun AdminDetailedMenuContent(
         snackbarHostState = snackbarHostState,
         bottomBar = {
             if (state.menuSections.isNotEmpty()) {
-                Box(modifier = Modifier.padding(bottom = bottomPadding / 2)) {
+                Box(modifier = Modifier.padding(bottom = bottomPadding / 2).padding(bottom = 4.dp)) {
                     OrderSummaryBar(
                         totalAmountText = viewModel.formatMoneyUah(totalSumUah),
                         selectedItemsCount = selectedCount,

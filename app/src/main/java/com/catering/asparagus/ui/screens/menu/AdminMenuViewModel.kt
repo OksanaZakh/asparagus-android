@@ -511,8 +511,9 @@ class AdminMenuViewModel @Inject constructor(
         _uiState.value.adminItemQuantities.values.sum() > 0
 
     /**
-     * Complex pricing: all sections same total. Per-dish: required sections share one headcount N;
-     * optional sections at most N portions each.
+     * Complex pricing: all sections same total. Per-dish: N = max portions among required sections;
+     * all required sections must match N; optional sections at most N each. Per-dish with no required
+     * types: no portion balance rules.
      */
     fun adminDishPortionsValidForOrder(): Boolean {
         val s = _uiState.value
