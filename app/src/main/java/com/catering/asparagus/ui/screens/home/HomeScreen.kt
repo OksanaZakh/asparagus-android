@@ -125,8 +125,7 @@ fun HomeScreen(
                 onInvoicesClick,
                 onServiceActsClick,
                 onMessagesClick,
-                onContactUsClick,
-                onTopUpBalance = onTopUpBalance
+                onContactUsClick
             )
         }
     }

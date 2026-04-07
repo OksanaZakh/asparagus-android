@@ -24,6 +24,7 @@ class ApiService(
     private val menuV2BaseUrl = baseUrl.replace("/v1", "/v2") + "/menu"
     private val tablewareBaseUrl = "$baseUrl/tableware"
     private val orderBaseUrl = "$baseUrl/order"
+    private val paymentsBaseUrl = "$baseUrl/payments"
 
     suspend fun register(request: RegisterRequest): AuthResponse =
         post("$authBaseUrl/register", request)
@@ -101,6 +102,12 @@ class ApiService(
 
     suspend fun getParentsBalance(): ParentsBalanceResponse =
         get("$orderBaseUrl/parents-balance")
+
+    suspend fun initLiqPayPayment(request: LiqPayInitRequest): LiqPayInitResponse =
+        post("$paymentsBaseUrl/liqpay/init", request)
+
+    suspend fun getLiqPayPayment(id: Int): LiqPayPaymentStatusResponse =
+        get("$paymentsBaseUrl/liqpay/$id")
 
     /** Parent order: POST /api/v1/order/parents with eater_id + menu_point_id items. */
     suspend fun createOrder(request: OrderRequest): OrderResponse =

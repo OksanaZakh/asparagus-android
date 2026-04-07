@@ -3,6 +3,7 @@ package com.catering.asparagus.ui.screens.profile
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -17,9 +18,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.size
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.catering.asparagus.R
 import com.catering.asparagus.domain.models.Eater
@@ -37,6 +39,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 import com.catering.asparagus.ui.components.ExportBottomSheet
+import com.catering.asparagus.ui.components.LiqPayCheckoutDialog
 
 @Composable
 fun ProfileScreen(
@@ -46,8 +49,7 @@ fun ProfileScreen(
     onInvoicesClick: () -> Unit,
     onServiceActsClick: () -> Unit,
     onMessagesClick: () -> Unit,
-    onContactUsClick: () -> Unit,
-    onTopUpBalance: () -> Unit = {}
+    onContactUsClick: () -> Unit
 ) {
     val viewModel: ProfileViewModel = hiltViewModel()
 
@@ -113,7 +115,7 @@ fun ProfileScreen(
                 balanceUah = viewModel.balanceUah,
                 transactions = viewModel.transactions,
                 showBalanceBlock = !viewModel.isAdmin,
-                onTopUpBalance = onTopUpBalance
+                onTopUpBalance = viewModel::onTopUpBalanceClick
             )
         }
 
@@ -236,6 +238,77 @@ fun ProfileScreen(
                 }
             }
         }
+    }
+
+    if (viewModel.showTopUpAmountDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!viewModel.isLiqPayInitLoading) viewModel.dismissTopUpAmountDialog() },
+            title = { Text(stringResource(R.string.profile_liqpay_amount_dialog_title)) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = viewModel.topUpAmountInput,
+                        onValueChange = {
+                            viewModel.topUpAmountInput = it
+                            viewModel.topUpAmountError = null
+                        },
+                        label = { Text(stringResource(R.string.profile_liqpay_amount_hint)) },
+                        isError = viewModel.topUpAmountError != null,
+                        supportingText = {
+                            viewModel.topUpAmountError?.let { err ->
+                                Text(err, color = MaterialTheme.colorScheme.error)
+                            }
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.confirmTopUpAmount() },
+                    enabled = !viewModel.isLiqPayInitLoading
+                ) {
+                    if (viewModel.isLiqPayInitLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(24.dp))
+                    } else {
+                        Text(stringResource(R.string.common_ok))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { viewModel.dismissTopUpAmountDialog() },
+                    enabled = !viewModel.isLiqPayInitLoading
+                ) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+        )
+    }
+
+    viewModel.liqPayCheckout?.let { checkout ->
+        LiqPayCheckoutDialog(
+            checkoutUrl = checkout.checkoutUrl,
+            data = checkout.data,
+            signature = checkout.signature,
+            resultUrlPrefix = viewModel.liqPayResultUrlPrefix,
+            onDismiss = { viewModel.dismissLiqPayCheckout() },
+            onReturnedToApp = { viewModel.onLiqPayReturnedFromGateway() }
+        )
+    }
+
+    viewModel.liqPayInfoMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { viewModel.clearLiqPayInfoMessage() },
+            text = { Text(msg) },
+            confirmButton = {
+                TextButton(onClick = { viewModel.clearLiqPayInfoMessage() }) {
+                    Text(stringResource(R.string.common_ok))
+                }
+            }
+        )
     }
 
     if (showUnregisterConfirm) {

@@ -1,5 +1,6 @@
 package com.catering.asparagus.ui.screens.profile
 
+import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -8,27 +9,43 @@ import com.catering.asparagus.R
 import androidx.lifecycle.viewModelScope
 import com.catering.asparagus.domain.models.Eater
 import com.catering.asparagus.domain.models.EaterGroup
+import com.catering.asparagus.domain.models.LiqPayInitRequest
 import com.catering.asparagus.domain.models.isInstitutionStaffEater
 import com.catering.asparagus.domain.models.UserProfile
 import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase
+import com.catering.asparagus.domain.usecases.GetLiqPayPaymentStatusUseCase
 import com.catering.asparagus.domain.usecases.GetParentsBalanceUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
+import com.catering.asparagus.domain.usecases.InitLiqPayPaymentUseCase
 import com.catering.asparagus.domain.usecases.LogoutUseCase
 import com.catering.asparagus.domain.usecases.UnregisterUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
+import java.util.Locale
 import javax.inject.Inject
+
+data class LiqPayCheckoutUi(
+    val paymentId: Int,
+    val checkoutUrl: String,
+    val data: String,
+    val signature: String
+)
 
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
+    @ApplicationContext private val context: Context,
     private val asparagusRepository: AsparagusRepository,
     private val getProfileUseCase: GetProfileUseCase,
     private val getEatersListUseCase: GetEatersListUseCase,
     private val getEaterGroupsUseCase: GetEaterGroupsUseCase,
     private val getParentsBalanceUseCase: GetParentsBalanceUseCase,
+    private val initLiqPayPaymentUseCase: InitLiqPayPaymentUseCase,
+    private val getLiqPayPaymentStatusUseCase: GetLiqPayPaymentStatusUseCase,
     private val logoutUseCase: LogoutUseCase,
     private val unregisterUseCase: UnregisterUseCase
 ) : ViewModel() {
@@ -42,6 +59,16 @@ class ProfileViewModel @Inject constructor(
     var isUnregisterLoading by mutableStateOf(false)
     var errorMessage by mutableStateOf<String?>(null)
     var unreadMessagesCount by mutableStateOf(2)
+
+    var showTopUpAmountDialog by mutableStateOf(false)
+    var topUpAmountInput by mutableStateOf("")
+    var topUpAmountError by mutableStateOf<String?>(null)
+    var isLiqPayInitLoading by mutableStateOf(false)
+    var liqPayCheckout by mutableStateOf<LiqPayCheckoutUi?>(null)
+    var liqPayInfoMessage by mutableStateOf<String?>(null)
+
+    val liqPayResultUrlPrefix: String
+        get() = context.getString(R.string.profile_liqpay_result_url_prefix)
 
     val isAdmin: Boolean
         get() = asparagusRepository.sessionFlow.value.orderPolicy == "admin"
@@ -86,10 +113,7 @@ class ProfileViewModel @Inject constructor(
                     }
                     if (isParent) {
                         launch {
-                            getParentsBalanceUseCase()
-                                .onSuccess { response ->
-                                    balanceUah = response.data.balance / 100.0
-                                }
+                            refreshBalance()
                         }
                     }
                 }
@@ -99,6 +123,101 @@ class ProfileViewModel @Inject constructor(
 
             isLoading = false
         }
+    }
+
+    fun onTopUpBalanceClick() {
+        if (!isParent) return
+        topUpAmountInput = ""
+        topUpAmountError = null
+        showTopUpAmountDialog = true
+    }
+
+    fun dismissTopUpAmountDialog() {
+        showTopUpAmountDialog = false
+    }
+
+    fun confirmTopUpAmount() {
+        val normalized = topUpAmountInput.trim().replace(',', '.')
+        val amount = normalized.toDoubleOrNull()
+        if (amount == null || amount < 1.0) {
+            topUpAmountError = context.getString(R.string.profile_liqpay_amount_error)
+            return
+        }
+        topUpAmountError = null
+        val amountStr = String.format(Locale.US, "%.2f", amount)
+        viewModelScope.launch {
+            isLiqPayInitLoading = true
+            try {
+                val request = LiqPayInitRequest(
+                    amount = amountStr,
+                    description = context.getString(R.string.profile_liqpay_description),
+                    resultUrl = context.getString(R.string.profile_liqpay_result_url)
+                )
+                initLiqPayPaymentUseCase(request)
+                    .onSuccess { resp ->
+                        val d = resp.data!!
+                        liqPayCheckout = LiqPayCheckoutUi(
+                            paymentId = d.id,
+                            checkoutUrl = d.checkout.checkoutUrl,
+                            data = d.checkout.data,
+                            signature = d.checkout.signature
+                        )
+                        showTopUpAmountDialog = false
+                    }
+                    .onFailure { e ->
+                        liqPayInfoMessage = e.message
+                            ?: context.getString(R.string.profile_liqpay_error_init)
+                    }
+            } finally {
+                isLiqPayInitLoading = false
+            }
+        }
+    }
+
+    fun dismissLiqPayCheckout() {
+        liqPayCheckout = null
+    }
+
+    fun onLiqPayReturnedFromGateway() {
+        val checkout = liqPayCheckout ?: return
+        liqPayCheckout = null
+        val id = checkout.paymentId
+        viewModelScope.launch {
+            pollLiqPayStatus(id)
+        }
+    }
+
+    fun clearLiqPayInfoMessage() {
+        liqPayInfoMessage = null
+    }
+
+    private suspend fun pollLiqPayStatus(paymentId: Int) {
+        repeat(45) {
+            delay(2000)
+            getLiqPayPaymentStatusUseCase(paymentId)
+                .onSuccess { resp ->
+                    val status = resp.data?.status?.lowercase(Locale.US) ?: return@onSuccess
+                    when (status) {
+                        "success" -> {
+                            refreshBalance()
+                            liqPayInfoMessage = context.getString(R.string.profile_liqpay_success)
+                            return
+                        }
+                        "failure", "failed", "cancelled", "canceled", "declined", "error" -> {
+                            liqPayInfoMessage = context.getString(R.string.profile_liqpay_failed_status, status)
+                            return
+                        }
+                    }
+                }
+        }
+        liqPayInfoMessage = context.getString(R.string.profile_liqpay_still_pending)
+    }
+
+    private suspend fun refreshBalance() {
+        getParentsBalanceUseCase()
+            .onSuccess { response ->
+                balanceUah = response.data.balance / 100.0
+            }
     }
 
     fun logout() {

@@ -96,3 +96,11 @@ class GetTablewareUseCase(private val repo: AsparagusRepository) {
 class GetParentsBalanceUseCase(private val repo: AsparagusRepository) {
     suspend operator fun invoke() = repo.getParentsBalance()
 }
+
+class InitLiqPayPaymentUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(request: LiqPayInitRequest) = repo.initLiqPayPayment(request)
+}
+
+class GetLiqPayPaymentStatusUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(id: Int) = repo.getLiqPayPayment(id)
+}

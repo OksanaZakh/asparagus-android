@@ -240,6 +240,28 @@ class AsparagusRepositoryImpl(
         if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get parents balance"))
     }
 
+    override suspend fun initLiqPayPayment(request: LiqPayInitRequest) = safeApiCall {
+        val response = apiService.initLiqPayPayment(request)
+        if (response.success && response.data != null) {
+            Result.success(response)
+        } else {
+            Result.failure(
+                IllegalStateException(response.message ?: "LiqPay init failed")
+            )
+        }
+    }
+
+    override suspend fun getLiqPayPayment(id: Int) = safeApiCall {
+        val response = apiService.getLiqPayPayment(id)
+        if (response.success && response.data != null) {
+            Result.success(response)
+        } else {
+            Result.failure(
+                IllegalStateException(response.message ?: "Failed to get payment status")
+            )
+        }
+    }
+
     override suspend fun createOrder(request: OrderRequest) = safeApiCall {
         val response = apiService.createOrder(request)
         if (response.success) Result.success(response) else Result.failure(IllegalStateException(response.message ?: "Failed to create order"))

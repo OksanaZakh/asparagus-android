@@ -201,6 +201,12 @@ object AppModule {
 
     @Provides
     fun provideGetParentsBalanceUseCase(repo: AsparagusRepository) = GetParentsBalanceUseCase(repo)
+
+    @Provides
+    fun provideInitLiqPayPaymentUseCase(repo: AsparagusRepository) = InitLiqPayPaymentUseCase(repo)
+
+    @Provides
+    fun provideGetLiqPayPaymentStatusUseCase(repo: AsparagusRepository) = GetLiqPayPaymentStatusUseCase(repo)
 }
 
 /**

@@ -193,6 +193,16 @@
     <string name="cart_admin_group_title">Заклад</string>
     <!-- Set to your payment page HTTPS URL; if empty, «Поповнити» opens the Profile tab instead. -->
     <string name="balance_top_up_url" translatable="false"></string>
+    <string name="profile_liqpay_result_url" translatable="false">asparagus://liqpay/result</string>
+    <string name="profile_liqpay_result_url_prefix" translatable="false">asparagus://liqpay</string>
+    <string name="profile_liqpay_description">Поповнення рахунку</string>
+    <string name="profile_liqpay_amount_dialog_title">Сума поповнення</string>
+    <string name="profile_liqpay_amount_hint">Сума (грн)</string>
+    <string name="profile_liqpay_amount_error">Введіть суму не менше 1 грн</string>
+    <string name="profile_liqpay_error_init">Не вдалося розпочати оплату</string>
+    <string name="profile_liqpay_success">Баланс оновлено</string>
+    <string name="profile_liqpay_failed_status">Оплата не завершена (%1$s)</string>
+    <string name="profile_liqpay_still_pending">Статус оплати ще не підтверджено. Оновіть баланс пізніше.</string>
     <string name="balance_top_up_no_url_toast">Для поповнення зверніться до закладу або додайте посилання в налаштуваннях застосунку.</string>
 
     <!-- Profile -->
