@@ -125,20 +125,20 @@ private fun RegistrationContent(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Name
-            AuthTextField(
-                value = state.name,
-                onValueChange = onNameChange,
-                label = stringResource(R.string.auth_name),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) })
-            )
-
             // Surname
             AuthTextField(
                 value = state.surname,
                 onValueChange = onSurnameChange,
                 label = stringResource(R.string.auth_surname),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) })
+            )
+
+            // Name
+            AuthTextField(
+                value = state.name,
+                onValueChange = onNameChange,
+                label = stringResource(R.string.auth_name),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) })
             )

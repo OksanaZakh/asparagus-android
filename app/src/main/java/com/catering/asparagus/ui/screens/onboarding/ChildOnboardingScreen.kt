@@ -188,13 +188,13 @@ private fun ChildOnboardingContent(
                     .fillMaxWidth()
                     .padding(16.dp)
             ) {
-                // Name
+                // Surname
                 AuthTextField(
-                    value = name,
-                    onValueChange = onNameChange,
-                    label = stringResource(R.string.onboarding_name) + " *",
-                    isError = nameError != null,
-                    errorMessage = nameError,
+                    value = surname,
+                    onValueChange = onSurnameChange,
+                    label = stringResource(R.string.onboarding_surname) + " *",
+                    isError = surnameError != null,
+                    errorMessage = surnameError,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) }),
                     colors = OutlinedTextFieldDefaults.colors(
@@ -203,14 +203,14 @@ private fun ChildOnboardingContent(
                     )
                 )
                 HorizontalDivider(color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
-                
-                // Surname
+
+                // Name
                 AuthTextField(
-                    value = surname,
-                    onValueChange = onSurnameChange,
-                    label = stringResource(R.string.onboarding_surname) + " *",
-                    isError = surnameError != null,
-                    errorMessage = surnameError,
+                    value = name,
+                    onValueChange = onNameChange,
+                    label = stringResource(R.string.onboarding_name) + " *",
+                    isError = nameError != null,
+                    errorMessage = nameError,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { focusManager.moveFocus(androidx.compose.ui.focus.FocusDirection.Down) }),
                     colors = OutlinedTextFieldDefaults.colors(

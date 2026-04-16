@@ -16,6 +16,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.android.Android
 import io.ktor.client.plugins.HttpResponseValidator
 import io.ktor.client.plugins.auth.Auth
+import io.ktor.client.plugins.auth.AuthConfig
 import io.ktor.client.plugins.auth.providers.BearerAuthProvider
 import io.ktor.client.plugins.auth.providers.BearerTokens
 import io.ktor.client.plugins.auth.providers.bearer
@@ -73,7 +74,7 @@ object AppModule {
                 json(json)
             }
             install(Auth) {
-                authConfigHolder.auth = this
+                authConfigHolder.authConfig = this
                 bearer {
                     loadTokens {
                         sessionManager.getToken()?.let {
@@ -108,7 +109,7 @@ object AppModule {
     fun provideBearerTokenClearer(authConfigHolder: AuthConfigHolder): BearerTokenClearer =
         object : BearerTokenClearer {
             override fun clearBearerToken() {
-                authConfigHolder.auth?.providers
+                authConfigHolder.authConfig?.providers
                     ?.filterIsInstance<BearerAuthProvider>()
                     ?.firstOrNull()
                     ?.clearToken()
@@ -213,5 +214,5 @@ object AppModule {
  * Holds the Auth plugin config so [BearerTokenClearer] can clear the Bearer provider's cache.
  */
 class AuthConfigHolder {
-    var auth: Auth? = null
+    var authConfig: AuthConfig? = null
 }
