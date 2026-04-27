@@ -39,6 +39,9 @@ object TransactionHistory
 object ServiceActs
 
 @Serializable
+object MenuDocuments
+
+@Serializable
 object Messages
 
 @Serializable

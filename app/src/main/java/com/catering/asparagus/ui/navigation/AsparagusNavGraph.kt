@@ -17,6 +17,7 @@ import com.catering.asparagus.ui.screens.home.HomeScreen
 import com.catering.asparagus.ui.screens.onboarding.ChildOnboardingScreen
 import com.catering.asparagus.ui.screens.splash.SplashScreen
 import com.catering.asparagus.ui.screens.profile.InvoicesScreen
+import com.catering.asparagus.ui.screens.profile.MenuDocumentsScreen
 import com.catering.asparagus.ui.screens.profile.ServiceActsScreen
 import com.catering.asparagus.ui.screens.profile.TransactionHistoryScreen
 
@@ -57,6 +58,7 @@ fun AsparagusNavGraph(
                        currentDestination?.hasRoute<AddChild>() == true ||
                        currentDestination?.hasRoute<EditChild>() == true ||
                        currentDestination?.hasRoute<TransactionHistory>() == true ||
+                       currentDestination?.hasRoute<MenuDocuments>() == true ||
                        currentDestination?.hasRoute<Invoices>() == true ||
                        currentDestination?.hasRoute<ServiceActs>() == true ||
                        currentDestination?.hasRoute<Messages>() == true ||
@@ -130,6 +132,7 @@ fun AsparagusNavGraph(
                 onAddChild = { navController.navigate(AddChild) },
                 onEditChild = { childId -> navController.navigate(EditChild(childId)) },
                 onTransactionHistoryClick = { navController.navigate(TransactionHistory) },
+                onMenuDocumentsClick = { navController.navigate(MenuDocuments) },
                 onInvoicesClick = { navController.navigate(Invoices) },
                 onServiceActsClick = { navController.navigate(ServiceActs) },
                 onMessagesClick = { navController.navigate(Messages) },
@@ -138,6 +141,9 @@ fun AsparagusNavGraph(
         }
         composable<TransactionHistory> {
             TransactionHistoryScreen(onBack = { navController.popBackStack() })
+        }
+        composable<MenuDocuments> {
+            MenuDocumentsScreen(onBack = { navController.popBackStack() })
         }
         composable<Invoices> {
             InvoicesScreen(onBack = { navController.popBackStack() })

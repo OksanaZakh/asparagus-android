@@ -55,8 +55,8 @@ fun ExportBottomSheet(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        painter = painterResource(id = R.drawable.ic_email),
-                        contentDescription = null,
+                        painter = painterResource(id = R.drawable.ic_share),
+                        contentDescription = stringResource(R.string.profile_send_to_email),
                         tint = GreenPrimary,
                         modifier = Modifier.size(24.dp)
                     )

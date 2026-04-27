@@ -40,7 +40,6 @@ import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-import com.catering.asparagus.ui.components.ExportBottomSheet
 import com.catering.asparagus.ui.components.LiqPayCheckoutDialog
 
 @Composable
@@ -49,6 +48,7 @@ fun ProfileScreen(
     onAddChild: () -> Unit,
     onEditChild: (Int) -> Unit,
     onTransactionHistoryClick: () -> Unit,
+    onMenuDocumentsClick: () -> Unit,
     onInvoicesClick: () -> Unit,
     onServiceActsClick: () -> Unit,
     onMessagesClick: () -> Unit,
@@ -62,16 +62,7 @@ fun ProfileScreen(
 
     var showTerms by remember { mutableStateOf(false) }
     var showPolicy by remember { mutableStateOf(false) }
-    var showMenuExport by remember { mutableStateOf(false) }
     var showUnregisterConfirm by remember { mutableStateOf(false) }
-
-    if (showMenuExport) {
-        ExportBottomSheet(
-            onDismiss = { showMenuExport = false },
-            onEmailClick = { /* TODO */ },
-            onDownloadClick = { /* TODO */ }
-        )
-    }
 
     if (showTerms) {
         LegalTextDialog(
@@ -148,7 +139,7 @@ fun ProfileScreen(
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_menu_title),
                         textColor = MaterialTheme.colorScheme.onSurface
-                    ) { showMenuExport = true }
+                    ) { onMenuDocumentsClick() }
                 }
             }
         }
