@@ -240,6 +240,51 @@ class AsparagusRepositoryImpl(
         if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get parents balance"))
     }
 
+    override suspend fun getStatOrders(startDate: String, endDate: String) = safeApiCall {
+        val response = apiService.getStatOrders(startDate, endDate)
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException("Failed to get orders statistics"))
+        }
+    }
+
+    override suspend fun getAccountActions(page: Int, perPage: Int) = safeApiCall {
+        val response = apiService.getAccountActions(page, perPage)
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException("Failed to get account actions"))
+        }
+    }
+
+    override suspend fun getActs(schoolId: Int, page: Int, perPage: Int) = safeApiCall {
+        val response = apiService.getActs(schoolId, page, perPage)
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException("Failed to get acts documents"))
+        }
+    }
+
+    override suspend fun getInvoices(schoolId: Int, page: Int, perPage: Int) = safeApiCall {
+        val response = apiService.getInvoices(schoolId, page, perPage)
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException("Failed to get invoices documents"))
+        }
+    }
+
+    override suspend fun getMenuDocuments(schoolId: Int, page: Int, perPage: Int) = safeApiCall {
+        val response = apiService.getMenuDocuments(schoolId, page, perPage)
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException("Failed to get menu documents"))
+        }
+    }
+
     override suspend fun initLiqPayPayment(request: LiqPayInitRequest) = safeApiCall {
         val response = apiService.initLiqPayPayment(request)
         if (response.success && response.data != null) {

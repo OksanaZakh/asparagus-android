@@ -25,6 +25,11 @@ class ApiService(
     private val tablewareBaseUrl = "$baseUrl/tableware"
     private val orderBaseUrl = "$baseUrl/order"
     private val paymentsBaseUrl = "$baseUrl/payments"
+    private val statV2BaseUrl = baseUrl.replace("/v1", "/v2") + "/stat"
+    private val accountBaseUrl = "$baseUrl/account"
+    private val actsBaseUrl = "$baseUrl/acts"
+    private val invoicesBaseUrl = "$baseUrl/invoices"
+    private val menuDocumentsBaseUrl = "$baseUrl/menu_documents"
 
     suspend fun register(request: RegisterRequest): AuthResponse =
         post("$authBaseUrl/register", request)
@@ -108,6 +113,21 @@ class ApiService(
 
     suspend fun getLiqPayPayment(id: Int): LiqPayPaymentStatusResponse =
         get("$paymentsBaseUrl/liqpay/$id")
+
+    suspend fun getStatOrders(startDate: String, endDate: String): StatOrdersResponse =
+        get("$statV2BaseUrl/orders/$startDate/$endDate")
+
+    suspend fun getAccountActions(page: Int, perPage: Int): AccountActionResponse =
+        get("$accountBaseUrl/actions/$page/$perPage")
+
+    suspend fun getActs(schoolId: Int, page: Int, perPage: Int): ActDocumentsResponse =
+        get("$actsBaseUrl/$schoolId/$page/$perPage")
+
+    suspend fun getInvoices(schoolId: Int, page: Int, perPage: Int): InvoiceDocumentsResponse =
+        get("$invoicesBaseUrl/$schoolId/$page/$perPage")
+
+    suspend fun getMenuDocuments(schoolId: Int, page: Int, perPage: Int): MenuDocumentsResponse =
+        get("$menuDocumentsBaseUrl/$schoolId/$page/$perPage")
 
     /** Parent order: POST /api/v1/order/parents with eater_id + menu_point_id items. */
     suspend fun createOrder(request: OrderRequest): OrderResponse =

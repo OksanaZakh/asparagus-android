@@ -505,3 +505,148 @@ data class ParentsCancelOrderResponse(
     val data: ParentsCancelOrderData? = null,
     val message: String? = null
 )
+
+@Serializable
+data class StatOrdersResponse(
+    val success: Boolean,
+    val data: StatOrdersData
+)
+
+@Serializable
+data class StatOrdersData(
+    @SerialName("start_date") val startDate: String,
+    @SerialName("end_date") val endDate: String,
+    @SerialName("age_groups") val ageGroups: List<MenuParentsAgeGroup> = emptyList(),
+    @SerialName("menu_types") val menuTypes: List<MenuParentsMenuType> = emptyList(),
+    @SerialName("dish_groups") val dishGroups: List<MenuParentsDishGroup> = emptyList(),
+    @SerialName("dish_types") val dishTypes: List<MenuParentsDishType> = emptyList(),
+    val measures: List<MenuParentsMeasure> = emptyList(),
+    val eatings: List<StatOrdersEating> = emptyList()
+)
+
+@Serializable
+data class StatOrdersEating(
+    @SerialName("eating_id") val eatingId: Int,
+    @SerialName("menu_types") val menuTypes: List<StatOrdersMenuType> = emptyList()
+)
+
+@Serializable
+data class StatOrdersMenuType(
+    @SerialName("menu_type_id") val menuTypeId: Int,
+    @SerialName("age_groups") val ageGroups: List<StatOrdersAgeGroup> = emptyList(),
+    val tableware: List<StatOrdersTableware> = emptyList()
+)
+
+@Serializable
+data class StatOrdersAgeGroup(
+    @SerialName("age_group_id") val ageGroupId: Int,
+    val price: Int = 0,
+    @SerialName("dish_types") val dishTypes: List<StatOrdersDishType> = emptyList()
+)
+
+@Serializable
+data class StatOrdersDishType(
+    @SerialName("dish_type_id") val dishTypeId: Int,
+    @SerialName("required_dish_type") val requiredDishType: Int = 0,
+    val items: List<StatOrdersItem> = emptyList(),
+    val price: Int = 0
+)
+
+@Serializable
+data class StatOrdersItem(
+    val id: Int,
+    val name: String,
+    val description: String = "",
+    val count: Int = 0,
+    @SerialName("measure_id") val measureId: Int = 0,
+    @SerialName("img_url") val imgUrl: String? = null,
+    val ordered: Int = 0
+)
+
+@Serializable
+data class StatOrdersTableware(
+    val id: Int? = null,
+    @SerialName("tableware_id") val tablewareId: Int? = null,
+    val name: String = "",
+    val ordered: Int = 0,
+    @SerialName("included_in_price") val includedInPrice: Int = 0
+)
+
+@Serializable
+data class Pagination(
+    val page: Int,
+    @SerialName("per_page") val perPage: Int,
+    val total: Int,
+    @SerialName("last_page") val lastPage: Int,
+    @SerialName("has_more") val hasMore: Boolean
+)
+
+@Serializable
+data class PagedData<T>(
+    val items: List<T> = emptyList(),
+    val pagination: Pagination
+)
+
+@Serializable
+data class AccountActionResponse(
+    val success: Boolean,
+    val data: PagedData<AccountActionItem>
+)
+
+@Serializable
+data class AccountActionItem(
+    val datetime: String,
+    val description: String,
+    val amount: Int
+)
+
+@Serializable
+data class ActDocumentsResponse(
+    val success: Boolean,
+    val data: PagedData<ActDocumentItem>
+)
+
+@Serializable
+data class ActDocumentItem(
+    val id: Int,
+    @SerialName("school_id") val schoolId: Int,
+    val num: String,
+    @SerialName("date_start") val dateStart: String,
+    @SerialName("date_end") val dateEnd: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("file_url") val fileUrl: String
+)
+
+@Serializable
+data class InvoiceDocumentsResponse(
+    val success: Boolean,
+    val data: PagedData<InvoiceDocumentItem>
+)
+
+@Serializable
+data class InvoiceDocumentItem(
+    val id: Int,
+    @SerialName("school_id") val schoolId: Int,
+    val num: String,
+    @SerialName("date_start") val dateStart: String,
+    @SerialName("date_end") val dateEnd: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("file_url") val fileUrl: String
+)
+
+@Serializable
+data class MenuDocumentsResponse(
+    val success: Boolean,
+    val data: PagedData<MenuDocumentItem>
+)
+
+@Serializable
+data class MenuDocumentItem(
+    val id: Int,
+    @SerialName("school_id") val schoolId: Int,
+    @SerialName("menu_type_id") val menuTypeId: Int,
+    @SerialName("date_start") val dateStart: String,
+    @SerialName("date_end") val dateEnd: String,
+    @SerialName("created_at") val createdAt: String,
+    @SerialName("file_url") val fileUrl: String
+)

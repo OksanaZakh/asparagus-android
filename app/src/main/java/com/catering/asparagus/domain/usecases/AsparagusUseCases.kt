@@ -97,6 +97,26 @@ class GetParentsBalanceUseCase(private val repo: AsparagusRepository) {
     suspend operator fun invoke() = repo.getParentsBalance()
 }
 
+class GetStatOrdersUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(startDate: String, endDate: String) = repo.getStatOrders(startDate, endDate)
+}
+
+class GetAccountActionsUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(page: Int, perPage: Int) = repo.getAccountActions(page, perPage)
+}
+
+class GetActsUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(schoolId: Int, page: Int, perPage: Int) = repo.getActs(schoolId, page, perPage)
+}
+
+class GetInvoicesUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(schoolId: Int, page: Int, perPage: Int) = repo.getInvoices(schoolId, page, perPage)
+}
+
+class GetMenuDocumentsUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(schoolId: Int, page: Int, perPage: Int) = repo.getMenuDocuments(schoolId, page, perPage)
+}
+
 class InitLiqPayPaymentUseCase(private val repo: AsparagusRepository) {
     suspend operator fun invoke(request: LiqPayInitRequest) = repo.initLiqPayPayment(request)
 }
