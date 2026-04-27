@@ -21,6 +21,7 @@ import com.catering.asparagus.ui.screens.profile.MenuDocumentsScreen
 import com.catering.asparagus.ui.screens.profile.ServiceActsScreen
 import com.catering.asparagus.ui.screens.profile.TransactionHistoryScreen
 
+import com.catering.asparagus.ui.screens.profile.ChangePasswordScreen
 import com.catering.asparagus.ui.screens.profile.ContactUsScreen
 import com.catering.asparagus.ui.screens.profile.MessagesScreen
 
@@ -62,7 +63,8 @@ fun AsparagusNavGraph(
                        currentDestination?.hasRoute<Invoices>() == true ||
                        currentDestination?.hasRoute<ServiceActs>() == true ||
                        currentDestination?.hasRoute<Messages>() == true ||
-                       currentDestination?.hasRoute<ContactUs>() == true
+                       currentDestination?.hasRoute<ContactUs>() == true ||
+                       currentDestination?.hasRoute<ChangePassword>() == true
             else -> false
         }
 
@@ -136,7 +138,8 @@ fun AsparagusNavGraph(
                 onInvoicesClick = { navController.navigate(Invoices) },
                 onServiceActsClick = { navController.navigate(ServiceActs) },
                 onMessagesClick = { navController.navigate(Messages) },
-                onContactUsClick = { navController.navigate(ContactUs) }
+                onContactUsClick = { navController.navigate(ContactUs) },
+                onChangePasswordClick = { navController.navigate(ChangePassword) }
             )
         }
         composable<TransactionHistory> {
@@ -156,6 +159,9 @@ fun AsparagusNavGraph(
         }
         composable<ContactUs> {
             ContactUsScreen(onBack = { navController.popBackStack() })
+        }
+        composable<ChangePassword> {
+            ChangePasswordScreen(onBack = { navController.popBackStack() })
         }
         composable<AddChild> {
             ChildOnboardingScreen(

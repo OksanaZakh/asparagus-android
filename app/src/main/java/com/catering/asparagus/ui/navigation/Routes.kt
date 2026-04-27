@@ -46,3 +46,6 @@ object Messages
 
 @Serializable
 object ContactUs
+
+@Serializable
+object ChangePassword

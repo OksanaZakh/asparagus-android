@@ -169,6 +169,16 @@ class AsparagusRepositoryImpl(
         Result.success(response)
     }
 
+    override suspend fun changePassword(request: ChangePasswordRequest) = safeApiCall {
+        val response = apiService.changePassword(request)
+        if (!response.success) {
+            return@safeApiCall Result.failure(
+                IllegalStateException(apiDetail(response.message, "Failed to change password"))
+            )
+        }
+        Result.success(Unit)
+    }
+
     override suspend fun getProfile() = safeApiCall {
         val response = apiService.getProfile()
         if (response.success && response.data != null) {

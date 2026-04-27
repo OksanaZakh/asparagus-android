@@ -19,6 +19,7 @@ interface AsparagusRepository {
     suspend fun register(request: RegisterRequest): Result<AuthResponse>
     suspend fun login(request: LoginRequest): Result<AuthResponse>
     suspend fun verifyEmail(request: VerifyRequest): Result<AuthResponse>
+    suspend fun changePassword(request: ChangePasswordRequest): Result<Unit>
     suspend fun logout(): Result<Unit>
     suspend fun getProfile(): Result<UserProfileResponse>
     suspend fun getSchoolInfo(): Result<SchoolInfoResponse>

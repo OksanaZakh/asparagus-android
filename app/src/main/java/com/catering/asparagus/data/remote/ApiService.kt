@@ -40,6 +40,9 @@ class ApiService(
     suspend fun verifyEmail(request: VerifyRequest): AuthResponse =
         post("$authBaseUrl/verify", request)
 
+    suspend fun changePassword(request: ChangePasswordRequest): ChangePasswordResponse =
+        post("$authBaseUrl/change-password", request)
+
     suspend fun logout() {
         post<Unit>("$authBaseUrl/logout", body = null)
     }

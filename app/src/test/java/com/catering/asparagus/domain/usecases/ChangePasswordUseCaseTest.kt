@@ -1,0 +1,85 @@
+package com.catering.asparagus.domain.usecases
+
+import com.catering.asparagus.domain.models.ChangePasswordRequest
+import com.catering.asparagus.domain.models.*
+import com.catering.asparagus.domain.repository.AsparagusRepository
+import com.catering.asparagus.domain.repository.SessionState
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ChangePasswordUseCaseTest {
+
+    @Test
+    fun invoke_whenRepositorySucceeds_returnsSuccess() = runBlocking {
+        val repo = FakeChangePasswordRepository(Result.success(Unit))
+        val useCase = ChangePasswordUseCase(repo)
+        val req = ChangePasswordRequest(password = "a", newPassword = "bbbbbbbb")
+
+        val result = useCase(req)
+
+        assertTrue(result.isSuccess)
+        assertEquals(req, repo.lastRequest)
+    }
+}
+
+private class FakeChangePasswordRepository(
+    private val changePasswordResult: Result<Unit>
+) : AsparagusRepository {
+    override val sessionFlow: StateFlow<SessionState> = MutableStateFlow(SessionState())
+    var lastRequest: ChangePasswordRequest? = null
+
+    override suspend fun changePassword(request: ChangePasswordRequest): Result<Unit> {
+        lastRequest = request
+        return changePasswordResult
+    }
+
+    override suspend fun register(request: RegisterRequest): Result<AuthResponse> = notImplemented()
+    override suspend fun login(request: LoginRequest): Result<AuthResponse> = notImplemented()
+    override suspend fun verifyEmail(request: VerifyRequest): Result<AuthResponse> = notImplemented()
+    override suspend fun logout(): Result<Unit> = notImplemented()
+    override suspend fun getProfile(): Result<UserProfileResponse> = notImplemented()
+    override suspend fun getSchoolInfo(): Result<SchoolInfoResponse> = notImplemented()
+    override suspend fun getEatersList(): Result<EatersListResponse> = notImplemented()
+    override suspend fun getEaterGroups(): Result<EaterGroupsResponse> = notImplemented()
+    override suspend fun createEater(request: CreateEaterRequest, updateSession: Boolean): Result<EatersListResponse> =
+        notImplemented()
+    override suspend fun updateEater(id: Int, request: UpdateEaterRequest): Result<EatersListResponse> = notImplemented()
+    override suspend fun deleteEater(id: Int): Result<Unit> = notImplemented()
+    override suspend fun unregister(): Result<Unit> = notImplemented()
+    override suspend fun getDishGroups(): Result<DishGroupsResponse> = notImplemented()
+    override suspend fun getMenuDates(): Result<MenuDatesResponse> = notImplemented()
+    override suspend fun getMenuTypes(): Result<MenuTypesResponse> = notImplemented()
+    override suspend fun getDishTypes(): Result<DishTypesResponse> = notImplemented()
+    override suspend fun getDishMeasures(): Result<DishMeasuresResponse> = notImplemented()
+    override suspend fun getMenuItems(
+        date: String,
+        menuTypeId: Int,
+        ageGroupId: Int,
+        eatingId: Int
+    ): Result<MenuItemsResponse> = notImplemented()
+    override suspend fun getMenuParents(eaterId: Int): Result<MenuParentsResponse> = notImplemented()
+    override suspend fun getMenuAdmin(): Result<MenuParentsResponse> = notImplemented()
+    override suspend fun getMenuSchoolAdmin(): Result<MenuSchoolAdminResponse> = notImplemented()
+    override suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int): Result<TablewareResponse> =
+        notImplemented()
+    override suspend fun getParentsBalance(): Result<ParentsBalanceResponse> = notImplemented()
+    override suspend fun getStatOrders(startDate: String, endDate: String): Result<StatOrdersResponse> = notImplemented()
+    override suspend fun getAccountActions(page: Int, perPage: Int): Result<AccountActionResponse> = notImplemented()
+    override suspend fun getActs(schoolId: Int, page: Int, perPage: Int): Result<ActDocumentsResponse> = notImplemented()
+    override suspend fun getInvoices(schoolId: Int, page: Int, perPage: Int): Result<InvoiceDocumentsResponse> =
+        notImplemented()
+    override suspend fun getMenuDocuments(schoolId: Int, page: Int, perPage: Int): Result<MenuDocumentsResponse> =
+        notImplemented()
+    override suspend fun initLiqPayPayment(request: LiqPayInitRequest): Result<LiqPayInitResponse> = notImplemented()
+    override suspend fun getLiqPayPayment(id: Int): Result<LiqPayPaymentStatusResponse> = notImplemented()
+    override suspend fun createOrder(request: OrderRequest): Result<OrderResponse> = notImplemented()
+    override suspend fun parentsCancelOrder(request: ParentsCancelOrderRequest): Result<ParentsCancelOrderResponse> =
+        notImplemented()
+    override suspend fun createSchoolOrder(items: List<SchoolOrderItem>): Result<SchoolOrderResponse> = notImplemented()
+
+    private fun <T> notImplemented(): Result<T> = Result.failure(NotImplementedError("Not used in this test"))
+}

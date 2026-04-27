@@ -146,6 +146,9 @@ object AppModule {
     fun provideVerifyEmailUseCase(repo: AsparagusRepository) = VerifyEmailUseCase(repo)
 
     @Provides
+    fun provideChangePasswordUseCase(repo: AsparagusRepository) = ChangePasswordUseCase(repo)
+
+    @Provides
     fun provideLogoutUseCase(repo: AsparagusRepository) = LogoutUseCase(repo)
 
     @Provides

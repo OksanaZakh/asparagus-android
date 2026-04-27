@@ -208,6 +208,16 @@
     <!-- Profile -->
     <string name="profile_title">Профіль</string>
     <string name="profile_change_password">Змінити пароль</string>
+    <string name="change_password_current_label">Поточний пароль</string>
+    <string name="change_password_new_label">Новий пароль</string>
+    <string name="change_password_confirm_label">Підтвердження нового пароля</string>
+    <string name="change_password_submit">Зберегти новий пароль</string>
+    <string name="change_password_enter_current">Введіть поточний пароль</string>
+    <string name="change_password_enter_new">Введіть новий пароль</string>
+    <string name="change_password_enter_confirm">Підтвердіть новий пароль</string>
+    <string name="change_password_mismatch">Паролі не збігаються</string>
+    <string name="change_password_success_title">Пароль змінено</string>
+    <string name="change_password_success_message">Ви можете користуватися новим паролем при наступному вході.</string>
     <string name="profile_terms_of_service">Умови надання послуг</string>
     <string name="profile_notifications">Налаштування сповіщень</string>
     <string name="profile_logout">Вихід</string>

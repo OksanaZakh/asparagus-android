@@ -38,6 +38,7 @@ private class FakeAsparagusRepository(
     override suspend fun register(request: RegisterRequest): Result<AuthResponse> = notImplemented()
     override suspend fun login(request: LoginRequest): Result<AuthResponse> = notImplemented()
     override suspend fun verifyEmail(request: VerifyRequest): Result<AuthResponse> = notImplemented()
+    override suspend fun changePassword(request: ChangePasswordRequest): Result<Unit> = notImplemented()
     override suspend fun logout(): Result<Unit> = notImplemented()
     override suspend fun getProfile(): Result<UserProfileResponse> = notImplemented()
     override suspend fun getSchoolInfo(): Result<SchoolInfoResponse> = notImplemented()
@@ -66,6 +67,13 @@ private class FakeAsparagusRepository(
     override suspend fun getMenuSchoolAdmin(): Result<MenuSchoolAdminResponse> = getMenuSchoolAdminResult
     override suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int): Result<TablewareResponse> = notImplemented()
     override suspend fun getParentsBalance(): Result<ParentsBalanceResponse> = notImplemented()
+    override suspend fun getStatOrders(startDate: String, endDate: String): Result<StatOrdersResponse> = notImplemented()
+    override suspend fun getAccountActions(page: Int, perPage: Int): Result<AccountActionResponse> = notImplemented()
+    override suspend fun getActs(schoolId: Int, page: Int, perPage: Int): Result<ActDocumentsResponse> = notImplemented()
+    override suspend fun getInvoices(schoolId: Int, page: Int, perPage: Int): Result<InvoiceDocumentsResponse> =
+        notImplemented()
+    override suspend fun getMenuDocuments(schoolId: Int, page: Int, perPage: Int): Result<MenuDocumentsResponse> =
+        notImplemented()
     override suspend fun initLiqPayPayment(request: LiqPayInitRequest): Result<LiqPayInitResponse> = notImplemented()
     override suspend fun getLiqPayPayment(id: Int): Result<LiqPayPaymentStatusResponse> = notImplemented()
     override suspend fun createOrder(request: OrderRequest): Result<OrderResponse> = notImplemented()

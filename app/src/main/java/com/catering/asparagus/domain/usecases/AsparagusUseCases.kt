@@ -15,6 +15,10 @@ class VerifyEmailUseCase(private val repo: AsparagusRepository) {
     suspend operator fun invoke(request: VerifyRequest) = repo.verifyEmail(request)
 }
 
+class ChangePasswordUseCase(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(request: ChangePasswordRequest) = repo.changePassword(request)
+}
+
 class LogoutUseCase(private val repo: AsparagusRepository) {
     suspend operator fun invoke() = repo.logout()
 }

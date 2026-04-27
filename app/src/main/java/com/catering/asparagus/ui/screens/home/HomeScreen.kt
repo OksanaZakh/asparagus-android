@@ -31,7 +31,8 @@ fun HomeScreen(
     onInvoicesClick: () -> Unit,
     onServiceActsClick: () -> Unit,
     onMessagesClick: () -> Unit,
-    onContactUsClick: () -> Unit
+    onContactUsClick: () -> Unit,
+    onChangePasswordClick: () -> Unit
 ) {
     val sessionViewModel: SessionViewModel = hiltViewModel()
     val sessionState by sessionViewModel.sessionState.collectAsState()
@@ -129,7 +130,8 @@ fun HomeScreen(
                 onInvoicesClick,
                 onServiceActsClick,
                 onMessagesClick,
-                onContactUsClick
+                onContactUsClick,
+                onChangePasswordClick
             )
         }
     }

@@ -28,6 +28,19 @@ data class VerifyRequest(
 )
 
 @Serializable
+data class ChangePasswordRequest(
+    val password: String,
+    @SerialName("new_password") val newPassword: String
+)
+
+/** Відповідь на change-password: `data` може бути `[]` — поле не декодуємо, `ignoreUnknownKeys` його ігнорує. */
+@Serializable
+data class ChangePasswordResponse(
+    val success: Boolean,
+    val message: String? = null
+)
+
+@Serializable
 data class AuthResponse(
     val success: Boolean,
     val data: AuthData? = null,

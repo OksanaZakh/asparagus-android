@@ -55,7 +55,8 @@ fun ProfileScreen(
     onInvoicesClick: () -> Unit,
     onServiceActsClick: () -> Unit,
     @Suppress("UNUSED_PARAMETER") onMessagesClick: () -> Unit,
-    onContactUsClick: () -> Unit
+    onContactUsClick: () -> Unit,
+    onChangePasswordClick: () -> Unit
 ) {
     val viewModel: ProfileViewModel = hiltViewModel()
 
@@ -208,7 +209,7 @@ fun ProfileScreen(
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_change_password),
                         textColor = MaterialTheme.colorScheme.onSurface
-                    ) {}
+                    ) { onChangePasswordClick() }
                     HorizontalDivider(color = Color(0xFFEEEEEE))
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_terms_of_service),
