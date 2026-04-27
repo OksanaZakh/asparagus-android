@@ -215,6 +215,9 @@
     <string name="profile_delete_account_confirm_title">Видалити профіль?</string>
     <string name="profile_delete_account_confirm_message">Ваш профіль та всі пов\'язані дані будуть видалені. Цю дію не можна скасувати.</string>
     <string name="profile_transactions_title">Історія транзакцій</string>
+    <string name="profile_open_transaction_history">Відкрити повну історію транзакцій</string>
+    <string name="profile_transactions_empty">Транзакції відсутні</string>
+    <string name="profile_transactions_load_more">Завантажити ще</string>
     <string name="profile_balance_top_up">Поповнення балансу</string>
     <string name="profile_order_payment">Оплата замовлення</string>
     <string name="profile_transaction_amount">%1$s%2$.2f %3$s</string>

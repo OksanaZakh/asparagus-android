@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -22,7 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.catering.asparagus.R
 import com.catering.asparagus.domain.models.Eater
 import com.catering.asparagus.domain.models.UserProfile
@@ -35,6 +36,7 @@ import com.catering.asparagus.ui.screens.auth.PRIVACY_POLICY_TEXT
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -46,6 +48,7 @@ fun ProfileScreen(
     padding: PaddingValues,
     onAddChild: () -> Unit,
     onEditChild: (Int) -> Unit,
+    onTransactionHistoryClick: () -> Unit,
     onInvoicesClick: () -> Unit,
     onServiceActsClick: () -> Unit,
     onMessagesClick: () -> Unit,
@@ -110,13 +113,15 @@ fun ProfileScreen(
             item { ProfileInfoCard(profile) }
         }
 
-        item {
-            TransactionsCard(
-                balanceUah = viewModel.balanceUah,
-                transactions = viewModel.transactions,
-                showBalanceBlock = !viewModel.isAdmin,
-                onTopUpBalance = viewModel::onTopUpBalanceClick
-            )
+        if (!viewModel.isAdmin) {
+            item {
+                TransactionsCard(
+                    balanceUah = viewModel.balanceUah,
+                    transactions = viewModel.transactions,
+                    onTopUpBalance = viewModel::onTopUpBalanceClick,
+                    onOpenTransactionHistory = onTransactionHistoryClick
+                )
+            }
         }
 
         if (!viewModel.isAdmin && viewModel.eaters.isNotEmpty()) {
@@ -386,12 +391,15 @@ private fun ProfileInfoCard(profile: UserProfile) {
 private fun TransactionsCard(
     balanceUah: Double,
     transactions: List<Transaction>,
-    showBalanceBlock: Boolean,
-    onTopUpBalance: () -> Unit
+    onTopUpBalance: () -> Unit,
+    onOpenTransactionHistory: () -> Unit
 ) {
     val formatter = remember {
-        DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale("uk", "UA"))
+        DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale.forLanguageTag("uk-UA"))
     }
+    val sortedTransactions = remember(transactions) { transactions.sortedByDescending { it.date ?: LocalDateTime.MIN } }
+    val latestTransactions = remember(sortedTransactions) { sortedTransactions.take(2) }
+    val showHistoryShortcut = sortedTransactions.size > 2
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -401,84 +409,109 @@ private fun TransactionsCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
         ) {
-            if (showBalanceBlock) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column {
-                        Text(
-                            stringResource(R.string.profile_current_balance),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            stringResource(
-                                R.string.profile_balance_format,
-                                balanceUah,
-                                stringResource(R.string.menu_currency)
-                            ),
-                            style = MaterialTheme.typography.headlineMedium,
-                            color = GreenPrimary,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                    Button(
-                        onClick = onTopUpBalance,
-                        colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary),
-                        shape = MaterialTheme.shapes.extraLarge,
-                        contentPadding = PaddingValues(horizontal = 24.dp)
-                    ) {
-                        Text(stringResource(R.string.menu_top_up))
-                    }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        stringResource(R.string.profile_current_balance),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        stringResource(
+                            R.string.profile_balance_format,
+                            balanceUah,
+                            stringResource(R.string.menu_currency)
+                        ),
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = GreenPrimary,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
-
-                Spacer(modifier = Modifier.height(24.dp))
+                Button(
+                    onClick = onTopUpBalance,
+                    colors = ButtonDefaults.buttonColors(containerColor = GreenPrimary),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    contentPadding = PaddingValues(horizontal = 24.dp)
+                ) {
+                    Text(stringResource(R.string.menu_top_up))
+                }
             }
+            Spacer(modifier = Modifier.height(24.dp))
             Text(
                 stringResource(R.string.profile_transactions_title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(16.dp))
-            
-            transactions.forEachIndexed { index, tx ->
-                val amountStr = stringResource(
-                    R.string.profile_transaction_amount,
-                    if (tx.amount >= 0) "+" else "-",
-                    kotlin.math.abs(tx.amount),
-                    stringResource(R.string.menu_currency)
+
+            latestTransactions.forEachIndexed { index, tx ->
+                TransactionRow(
+                    transaction = tx,
+                    formatter = formatter
                 )
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text(stringResource(tx.titleResId), style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            tx.date.format(formatter),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Text(
-                        amountStr,
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = if (tx.amount > 0) GreenPrimary else MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                if (index < transactions.lastIndex) {
+                if (index < latestTransactions.lastIndex || showHistoryShortcut) {
                     HorizontalDivider(
-                        modifier = Modifier.padding(vertical = 12.dp),
+                        modifier = Modifier.padding(top = 12.dp),
                         color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
                     )
                 }
             }
+            if (showHistoryShortcut) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    IconButton(onClick = onOpenTransactionHistory) {
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = stringResource(R.string.profile_open_transaction_history),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun TransactionRow(
+    transaction: Transaction,
+    formatter: DateTimeFormatter
+) {
+    val amountStr = stringResource(
+        R.string.profile_transaction_amount,
+        if (transaction.amountKop >= 0) "+" else "-",
+        kotlin.math.abs(transaction.amountKop / 100.0),
+        stringResource(R.string.menu_currency)
+    )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column {
+            Text(
+                text = transaction.description.substringBefore(" ").ifBlank { transaction.description },
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                transaction.date?.format(formatter) ?: transaction.rawDateTime,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Text(
+            amountStr,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (transaction.amountKop > 0) GreenPrimary else MaterialTheme.colorScheme.error,
+            fontWeight = FontWeight.Bold
+        )
     }
 }
 

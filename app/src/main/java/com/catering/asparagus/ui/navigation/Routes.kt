@@ -33,6 +33,9 @@ data class EditChild(val childId: Int)
 object Invoices
 
 @Serializable
+object TransactionHistory
+
+@Serializable
 object ServiceActs
 
 @Serializable

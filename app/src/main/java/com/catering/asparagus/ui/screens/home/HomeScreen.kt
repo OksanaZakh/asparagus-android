@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 fun HomeScreen(
     onAddChild: () -> Unit,
     onEditChild: (Int) -> Unit,
+    onTransactionHistoryClick: () -> Unit,
     onInvoicesClick: () -> Unit,
     onServiceActsClick: () -> Unit,
     onMessagesClick: () -> Unit,
@@ -122,6 +123,7 @@ fun HomeScreen(
                 padding,
                 onAddChild,
                 onEditChild,
+                onTransactionHistoryClick,
                 onInvoicesClick,
                 onServiceActsClick,
                 onMessagesClick,

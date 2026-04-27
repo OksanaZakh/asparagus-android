@@ -70,7 +70,17 @@ data class UserProfile(
     val phone: String,
     @SerialName("email_code") val emailCode: String,
     val email: String,
-    @SerialName("school_id") val schoolId: Int
+    @SerialName("school_id") val schoolId: Int,
+    val active: Int = 1,
+    @SerialName("account_activity") val accountActivity: List<UserProfileAccountActivityItem> = emptyList(),
+    val balance: Int = 0
+)
+
+@Serializable
+data class UserProfileAccountActivityItem(
+    val datetime: String,
+    val description: String,
+    val amount: Int
 )
 
 enum class UserRole(val raw: String) {

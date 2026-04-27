@@ -18,6 +18,7 @@ import com.catering.asparagus.ui.screens.onboarding.ChildOnboardingScreen
 import com.catering.asparagus.ui.screens.splash.SplashScreen
 import com.catering.asparagus.ui.screens.profile.InvoicesScreen
 import com.catering.asparagus.ui.screens.profile.ServiceActsScreen
+import com.catering.asparagus.ui.screens.profile.TransactionHistoryScreen
 
 import com.catering.asparagus.ui.screens.profile.ContactUsScreen
 import com.catering.asparagus.ui.screens.profile.MessagesScreen
@@ -55,6 +56,7 @@ fun AsparagusNavGraph(
             is Home -> currentDestination?.hasRoute<Home>() == true ||
                        currentDestination?.hasRoute<AddChild>() == true ||
                        currentDestination?.hasRoute<EditChild>() == true ||
+                       currentDestination?.hasRoute<TransactionHistory>() == true ||
                        currentDestination?.hasRoute<Invoices>() == true ||
                        currentDestination?.hasRoute<ServiceActs>() == true ||
                        currentDestination?.hasRoute<Messages>() == true ||
@@ -127,11 +129,15 @@ fun AsparagusNavGraph(
             HomeScreen(
                 onAddChild = { navController.navigate(AddChild) },
                 onEditChild = { childId -> navController.navigate(EditChild(childId)) },
+                onTransactionHistoryClick = { navController.navigate(TransactionHistory) },
                 onInvoicesClick = { navController.navigate(Invoices) },
                 onServiceActsClick = { navController.navigate(ServiceActs) },
                 onMessagesClick = { navController.navigate(Messages) },
                 onContactUsClick = { navController.navigate(ContactUs) }
             )
+        }
+        composable<TransactionHistory> {
+            TransactionHistoryScreen(onBack = { navController.popBackStack() })
         }
         composable<Invoices> {
             InvoicesScreen(onBack = { navController.popBackStack() })

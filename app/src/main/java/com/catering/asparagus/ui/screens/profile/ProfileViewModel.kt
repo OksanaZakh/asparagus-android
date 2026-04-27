@@ -26,6 +26,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 import javax.inject.Inject
 
@@ -59,6 +60,7 @@ class ProfileViewModel @Inject constructor(
     var isUnregisterLoading by mutableStateOf(false)
     var errorMessage by mutableStateOf<String?>(null)
     var unreadMessagesCount by mutableStateOf(2)
+    var transactions by mutableStateOf<List<Transaction>>(emptyList())
 
     var showTopUpAmountDialog by mutableStateOf(false)
     var topUpAmountInput by mutableStateOf("")
@@ -79,20 +81,6 @@ class ProfileViewModel @Inject constructor(
     private val isParent: Boolean
         get() = asparagusRepository.sessionFlow.value.orderPolicy == "parent"
 
-    val transactions: List<Transaction>
-        get() = listOf(
-            Transaction(
-                titleResId = R.string.profile_balance_top_up,
-                date = LocalDateTime.of(2026, 1, 21, 14, 46),
-                amount = 500.0
-            ),
-            Transaction(
-                titleResId = R.string.profile_order_payment,
-                date = LocalDateTime.of(2026, 1, 24, 14, 46),
-                amount = -120.0
-            )
-        )
-
     fun loadProfile() {
         viewModelScope.launch {
             if (isLoading) return@launch
@@ -102,6 +90,17 @@ class ProfileViewModel @Inject constructor(
             getProfileUseCase()
                 .onSuccess { response ->
                     userProfile = response.data
+                    balanceUah = response.data.balance / 100.0
+                    transactions = response.data.accountActivity
+                        .map { item ->
+                            Transaction(
+                                description = item.description,
+                                rawDateTime = item.datetime,
+                                date = item.datetime.toLocalDateTimeOrNull(),
+                                amountKop = item.amount
+                            )
+                        }
+                        .sortedByDescending { it.date ?: LocalDateTime.MIN }
 
                     launch {
                         getEaterGroupsUseCase()
@@ -110,11 +109,6 @@ class ProfileViewModel @Inject constructor(
                         getEatersListUseCase()
                             .onSuccess { eatersResponse -> eaters = eatersResponse.data }
                             .onFailure { error -> errorMessage = error.message }
-                    }
-                    if (isParent) {
-                        launch {
-                            refreshBalance()
-                        }
                     }
                 }
                 .onFailure { error ->
@@ -248,7 +242,17 @@ class ProfileViewModel @Inject constructor(
 }
 
 data class Transaction(
-    @androidx.annotation.StringRes val titleResId: Int,
-    val date: LocalDateTime,
-    val amount: Double
+    val description: String,
+    val rawDateTime: String,
+    val date: LocalDateTime?,
+    val amountKop: Int
 )
+
+private fun String.toLocalDateTimeOrNull(): LocalDateTime? {
+    return runCatching {
+        LocalDateTime.parse(this, PROFILE_DATETIME_FORMATTER)
+    }.getOrNull()
+}
+
+private val PROFILE_DATETIME_FORMATTER: DateTimeFormatter =
+    DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
