@@ -21,7 +21,9 @@ class ContactUsViewModel @Inject constructor(
     fun loadSchoolPhone() {
         viewModelScope.launch {
             getSchoolInfoUseCase()
-                .onSuccess { _schoolPhone.value = it.data.phone }
+                .onSuccess { school ->
+                    _schoolPhone.value = school.data?.phone
+                }
                 .onFailure { _schoolPhone.value = null }
         }
     }

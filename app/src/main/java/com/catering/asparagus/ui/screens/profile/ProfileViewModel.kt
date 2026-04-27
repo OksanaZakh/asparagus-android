@@ -89,9 +89,10 @@ class ProfileViewModel @Inject constructor(
 
             getProfileUseCase()
                 .onSuccess { response ->
-                    userProfile = response.data
-                    balanceUah = response.data.balance / 100.0
-                    transactions = response.data.accountActivity
+                    val profile = response.data ?: return@onSuccess
+                    userProfile = profile
+                    balanceUah = profile.balance / 100.0
+                    transactions = profile.accountActivity
                         .map { item ->
                             Transaction(
                                 description = item.description,
@@ -210,7 +211,8 @@ class ProfileViewModel @Inject constructor(
     private suspend fun refreshBalance() {
         getParentsBalanceUseCase()
             .onSuccess { response ->
-                balanceUah = response.data.balance / 100.0
+                val bal = response.data?.balance ?: return@onSuccess
+                balanceUah = bal / 100.0
             }
     }
 

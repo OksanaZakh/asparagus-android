@@ -62,7 +62,8 @@ class TransactionHistoryViewModel @Inject constructor(
     private suspend fun refreshBalance() {
         getParentsBalanceUseCase()
             .onSuccess { response ->
-                balanceUah = response.data.balance / 100.0
+                val bal = response.data?.balance ?: return@onSuccess
+                balanceUah = bal / 100.0
             }
             .onFailure { error ->
                 errorMessage = error.message
@@ -72,7 +73,8 @@ class TransactionHistoryViewModel @Inject constructor(
     private suspend fun loadPage(page: Int, reset: Boolean) {
         getAccountActionsUseCase(page, perPage)
             .onSuccess { response ->
-                val mapped = response.data.items.map { item ->
+                val pageData = response.data ?: return@onSuccess
+                val mapped = pageData.items.map { item ->
                     Transaction(
                         description = item.description,
                         rawDateTime = item.datetime,
@@ -82,8 +84,8 @@ class TransactionHistoryViewModel @Inject constructor(
                 }.sortedByDescending { it.date ?: LocalDateTime.MIN }
 
                 transactions = if (reset) mapped else transactions + mapped
-                currentPage = response.data.pagination.page
-                hasMore = response.data.pagination.hasMore
+                currentPage = pageData.pagination.page
+                hasMore = pageData.pagination.hasMore
             }
             .onFailure { error ->
                 errorMessage = error.message

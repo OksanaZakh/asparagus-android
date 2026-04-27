@@ -42,6 +42,9 @@ import java.util.Locale
 
 import com.catering.asparagus.ui.components.LiqPayCheckoutDialog
 
+/** Тимчасово вимкнено: «Повідомлення» та «Налаштування сповіщень». Поставте true, щоб знову показати. */
+private const val SHOW_PROFILE_MESSAGES_AND_NOTIFICATION_SETTINGS = false
+
 @Composable
 fun ProfileScreen(
     padding: PaddingValues,
@@ -51,7 +54,7 @@ fun ProfileScreen(
     onMenuDocumentsClick: () -> Unit,
     onInvoicesClick: () -> Unit,
     onServiceActsClick: () -> Unit,
-    onMessagesClick: () -> Unit,
+    @Suppress("UNUSED_PARAMETER") onMessagesClick: () -> Unit,
     onContactUsClick: () -> Unit
 ) {
     val viewModel: ProfileViewModel = hiltViewModel()
@@ -177,12 +180,14 @@ fun ProfileScreen(
                 shape = MaterialTheme.shapes.medium
             ) {
                 Column {
-                    ProfileMenuItem(
-                        title = stringResource(R.string.profile_messages),
-                        textColor = MaterialTheme.colorScheme.onSurface,
-                        badgeCount = viewModel.unreadMessagesCount
-                    ) { onMessagesClick() }
-                    HorizontalDivider(color = Color(0xFFEEEEEE))
+                    if (SHOW_PROFILE_MESSAGES_AND_NOTIFICATION_SETTINGS) {
+                        ProfileMenuItem(
+                            title = stringResource(R.string.profile_messages),
+                            textColor = MaterialTheme.colorScheme.onSurface,
+                            badgeCount = viewModel.unreadMessagesCount
+                        ) { onMessagesClick() }
+                        HorizontalDivider(color = Color(0xFFEEEEEE))
+                    }
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_contact_us),
                         textColor = MaterialTheme.colorScheme.onSurface
@@ -214,11 +219,13 @@ fun ProfileScreen(
                         title = stringResource(R.string.auth_policy_title),
                         textColor = MaterialTheme.colorScheme.onSurface
                     ) { showPolicy = true }
-                    HorizontalDivider(color = Color(0xFFEEEEEE))
-                    ProfileMenuItem(
-                        title = stringResource(R.string.profile_notifications),
-                        textColor = MaterialTheme.colorScheme.onSurface
-                    ) {}
+                    if (SHOW_PROFILE_MESSAGES_AND_NOTIFICATION_SETTINGS) {
+                        HorizontalDivider(color = Color(0xFFEEEEEE))
+                        ProfileMenuItem(
+                            title = stringResource(R.string.profile_notifications),
+                            textColor = MaterialTheme.colorScheme.onSurface
+                        ) {}
+                    }
                     HorizontalDivider(color = Color(0xFFEEEEEE))
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_logout),

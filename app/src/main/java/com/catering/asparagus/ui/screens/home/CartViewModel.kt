@@ -49,9 +49,10 @@ class CartViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             getParentsBalanceUseCase()
                 .onSuccess { response ->
+                    val bal = response.data?.balance
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        balance = response.data.balance / 100.0
+                        balance = if (bal != null) bal / 100.0 else _uiState.value.balance
                     )
                 }
                 .onFailure { error ->

@@ -1,11 +1,13 @@
 package com.catering.asparagus.data.repository
 
 import com.catering.asparagus.data.local.SessionManager
+import com.catering.asparagus.data.remote.ApiException
 import com.catering.asparagus.data.remote.ApiService
 import com.catering.asparagus.di.BearerTokenClearer
 import com.catering.asparagus.domain.models.*
 import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.repository.SessionState
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
@@ -72,12 +74,15 @@ class AsparagusRepositoryImpl(
 
     override suspend fun getSchoolInfo(): Result<SchoolInfoResponse> = safeApiCall {
         val response = apiService.getSchoolInfo()
-        if (!response.success) {
-            return@safeApiCall Result.failure(IllegalStateException("Failed to get school info"))
+        val school = response.data
+        if (!response.success || school == null) {
+            return@safeApiCall Result.failure(
+                IllegalStateException(apiDetail(response.message, "Failed to get school info"))
+            )
         }
 
-        val policy = response.data.orderPolicy
-        
+        val policy = school.orderPolicy
+
         var needsOnboarding: Boolean? = null
         if (policy == UserRole.parent.raw) {
             needsOnboarding = try {
@@ -90,7 +95,7 @@ class AsparagusRepositoryImpl(
 
         sessionManager.updateSession(
             policy = policy,
-            school = response.data.name,
+            school = school.name,
             onboarding = needsOnboarding
         )
         Result.success(response)
@@ -98,13 +103,50 @@ class AsparagusRepositoryImpl(
 
     private suspend fun <T> safeApiCall(block: suspend () -> Result<T>): Result<T> = withContext(ioDispatcher) {
         try {
-            block()
+            val result = block()
+            result.exceptionOrNull()?.let { invalidateSessionIfAuthError(it) }
+            result
         } catch (e: kotlinx.serialization.SerializationException) {
             println("Serialization Error: ${e.message}")
             Result.failure(e)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
+            invalidateSessionIfAuthError(e)
             Result.failure(e)
+        }
+    }
+
+    private fun apiDetail(responseMessage: String?, fallback: String): String =
+        responseMessage?.takeIf { it.isNotBlank() } ?: fallback
+
+    private fun Throwable.authRelatedMessages(): Sequence<String?> = sequence {
+        yield(message)
+        if (this@authRelatedMessages is ApiException) {
+            yield(errorBody?.message)
+            yield(errorBody?.error?.message)
+        }
+        cause?.let { yieldAll(it.authRelatedMessages()) }
+    }
+
+    private fun isAuthTokenMissingMessage(text: String?): Boolean {
+        if (text.isNullOrBlank()) return false
+        val s = text.lowercase()
+        return s.contains("no token provided") ||
+            s.contains("token not provided") ||
+            s.contains("invalid token") ||
+            s.contains("missing token") ||
+            (s.contains("jwt") && s.contains("expired"))
+    }
+
+    private suspend fun invalidateSessionIfAuthError(throwable: Throwable) {
+        if (throwable is ApiException && throwable.status == HttpStatusCode.Unauthorized) {
+            bearerTokenClearer.clearBearerToken()
+            sessionManager.clear()
+            return
+        }
+        if (throwable.authRelatedMessages().any { isAuthTokenMissingMessage(it) }) {
+            bearerTokenClearer.clearBearerToken()
+            sessionManager.clear()
         }
     }
 
@@ -127,27 +169,35 @@ class AsparagusRepositoryImpl(
         Result.success(response)
     }
 
-    override suspend fun getProfile() = safeApiCall { 
+    override suspend fun getProfile() = safeApiCall {
         val response = apiService.getProfile()
-        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get profile"))
+        if (response.success && response.data != null) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get profile")))
+        }
     }
 
-    override suspend fun getEaterGroups() = safeApiCall { 
+    override suspend fun getEaterGroups() = safeApiCall {
         val response = apiService.getEaterGroups()
-        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get eater groups"))
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get eater groups")))
+        }
     }
-    
+
     override suspend fun getEatersList() = safeApiCall {
         val response = apiService.getEatersList()
         if (response.success) {
             sessionManager.updateSession(onboarding = response.data.isEmpty())
             Result.success(response)
         } else {
-            Result.failure(IllegalStateException("Failed to get eaters list"))
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get eaters list")))
         }
     }
 
-    override suspend fun createEater(request: CreateEaterRequest, updateSession: Boolean) = safeApiCall { 
+    override suspend fun createEater(request: CreateEaterRequest, updateSession: Boolean) = safeApiCall {
         val response = apiService.createEater(request)
         if (response.success) {
             if (updateSession) {
@@ -155,14 +205,17 @@ class AsparagusRepositoryImpl(
             }
             Result.success(response)
         } else {
-            Result.failure(IllegalStateException("Failed to create eater"))
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to create eater")))
         }
     }
 
     override suspend fun updateEater(id: Int, request: UpdateEaterRequest) = safeApiCall {
         val response = apiService.updateEater(id, request)
-        if (response.success) Result.success(response)
-        else Result.failure(IllegalStateException("Failed to update eater"))
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to update eater")))
+        }
     }
 
     override suspend fun deleteEater(id: Int) = safeApiCall {
@@ -183,105 +236,145 @@ class AsparagusRepositoryImpl(
 
     override suspend fun getDishGroups() = safeApiCall {
         val response = apiService.getDishGroups()
-        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get dish groups"))
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get dish groups")))
+        }
     }
 
     override suspend fun getMenuDates() = safeApiCall {
         val response = apiService.getMenuDates()
-        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get menu dates"))
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get menu dates")))
+        }
     }
 
     override suspend fun getMenuTypes() = safeApiCall {
         val response = apiService.getMenuTypes()
-        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get menu types"))
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get menu types")))
+        }
     }
 
     override suspend fun getDishTypes() = safeApiCall {
         val response = apiService.getDishTypes()
-        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get dish types"))
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get dish types")))
+        }
     }
 
     override suspend fun getDishMeasures() = safeApiCall {
         val response = apiService.getDishMeasures()
-        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get dish measures"))
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get dish measures")))
+        }
     }
 
     override suspend fun getMenuItems(date: String, menuTypeId: Int, ageGroupId: Int, eatingId: Int) = safeApiCall {
         val response = apiService.getMenuItems(date, menuTypeId, ageGroupId, eatingId)
-        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get menu items"))
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get menu items")))
+        }
     }
 
     override suspend fun getMenuParents(eaterId: Int) = safeApiCall {
         val response = apiService.getMenuParents(eaterId)
-        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get menu parents"))
+        if (response.success && response.data != null) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get menu parents")))
+        }
     }
 
     override suspend fun getMenuAdmin() = safeApiCall {
         val response = apiService.getMenuAdmin()
-        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get admin menu"))
+        if (response.success && response.data != null) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get admin menu")))
+        }
     }
 
     override suspend fun getMenuSchoolAdmin() = safeApiCall {
         val response = apiService.getMenuSchoolAdmin()
-        if (response.success) {
+        if (response.success && response.data != null) {
             Result.success(response)
         } else {
-            Result.failure(IllegalStateException("Failed to get school admin menu"))
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get school admin menu")))
         }
     }
 
     override suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int) = safeApiCall {
         val response = apiService.getTableware(date, menuTypeId, eatingId)
-        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get tableware"))
+        if (response.success) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get tableware")))
+        }
     }
 
     override suspend fun getParentsBalance() = safeApiCall {
         val response = apiService.getParentsBalance()
-        if (response.success) Result.success(response) else Result.failure(IllegalStateException("Failed to get parents balance"))
+        if (response.success && response.data != null) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get parents balance")))
+        }
     }
 
     override suspend fun getStatOrders(startDate: String, endDate: String) = safeApiCall {
         val response = apiService.getStatOrders(startDate, endDate)
-        if (response.success) {
+        if (response.success && response.data != null) {
             Result.success(response)
         } else {
-            Result.failure(IllegalStateException("Failed to get orders statistics"))
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get orders statistics")))
         }
     }
 
     override suspend fun getAccountActions(page: Int, perPage: Int) = safeApiCall {
         val response = apiService.getAccountActions(page, perPage)
-        if (response.success) {
+        if (response.success && response.data != null) {
             Result.success(response)
         } else {
-            Result.failure(IllegalStateException("Failed to get account actions"))
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get account actions")))
         }
     }
 
     override suspend fun getActs(schoolId: Int, page: Int, perPage: Int) = safeApiCall {
         val response = apiService.getActs(schoolId, page, perPage)
-        if (response.success) {
+        if (response.success && response.data != null) {
             Result.success(response)
         } else {
-            Result.failure(IllegalStateException("Failed to get acts documents"))
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get acts documents")))
         }
     }
 
     override suspend fun getInvoices(schoolId: Int, page: Int, perPage: Int) = safeApiCall {
         val response = apiService.getInvoices(schoolId, page, perPage)
-        if (response.success) {
+        if (response.success && response.data != null) {
             Result.success(response)
         } else {
-            Result.failure(IllegalStateException("Failed to get invoices documents"))
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get invoices documents")))
         }
     }
 
     override suspend fun getMenuDocuments(schoolId: Int, page: Int, perPage: Int) = safeApiCall {
         val response = apiService.getMenuDocuments(schoolId, page, perPage)
-        if (response.success) {
+        if (response.success && response.data != null) {
             Result.success(response)
         } else {
-            Result.failure(IllegalStateException("Failed to get menu documents"))
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get menu documents")))
         }
     }
 

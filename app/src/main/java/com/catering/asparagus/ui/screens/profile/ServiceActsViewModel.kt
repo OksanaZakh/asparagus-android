@@ -65,7 +65,7 @@ class ServiceActsViewModel @Inject constructor(
         schoolId?.let { return it }
         getProfileUseCase()
             .onSuccess { response ->
-                schoolId = response.data.schoolId
+                schoolId = response.data?.schoolId
             }
             .onFailure { error ->
                 errorMessage = error.message
@@ -76,10 +76,11 @@ class ServiceActsViewModel @Inject constructor(
     private suspend fun loadPage(schoolId: Int, page: Int, reset: Boolean) {
         getActsUseCase(schoolId = schoolId, page = page, perPage = perPage)
             .onSuccess { response ->
-                val loadedItems = response.data.items
+                val pageData = response.data ?: return@onSuccess
+                val loadedItems = pageData.items
                 documents = if (reset) loadedItems else documents + loadedItems
-                currentPage = response.data.pagination.page
-                hasMore = response.data.pagination.hasMore
+                currentPage = pageData.pagination.page
+                hasMore = pageData.pagination.hasMore
             }
             .onFailure { error ->
                 errorMessage = error.message

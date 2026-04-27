@@ -67,7 +67,8 @@ object AppModule {
         json: Json,
         sessionManager: SessionManager,
         scope: CoroutineScope,
-        authConfigHolder: AuthConfigHolder
+        authConfigHolder: AuthConfigHolder,
+        bearerTokenClearer: BearerTokenClearer
     ): HttpClient {
         return HttpClient(Android) {
             install(ContentNegotiation) {
@@ -93,6 +94,7 @@ object AppModule {
                 validateResponse { response ->
                     if (response.status == HttpStatusCode.Unauthorized) {
                         scope.launch {
+                            bearerTokenClearer.clearBearerToken()
                             sessionManager.clear()
                         }
                     }

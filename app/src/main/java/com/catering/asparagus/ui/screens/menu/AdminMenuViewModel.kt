@@ -129,7 +129,8 @@ class AdminMenuViewModel @Inject constructor(
 
             getProfileUseCase()
                 .onSuccess { response ->
-                    _uiState.update { it.copy(userProfile = response.data) }
+                    val profile = response.data ?: return@onSuccess
+                    _uiState.update { it.copy(userProfile = profile) }
                 }
                 .onFailure { error ->
                     Log.e(TAG, "profile FAILED: ${error.message}")
@@ -139,10 +140,12 @@ class AdminMenuViewModel @Inject constructor(
             val adminResult = getMenuSchoolAdminUseCase()
             if (adminResult.isSuccess) {
                 val response = adminResult.getOrNull()!!
-                _uiState.update { it.copy(adminMenuData = response.data) }
-                applyAdminSelectionFromLoadedData(response.data)
-                applyAdminMenuData()
-                applyMenuSectionsForCurrentSelection()
+                response.data?.let { adminData ->
+                    _uiState.update { it.copy(adminMenuData = adminData) }
+                    applyAdminSelectionFromLoadedData(adminData)
+                    applyAdminMenuData()
+                    applyMenuSectionsForCurrentSelection()
+                }
             } else {
                 val error = adminResult.exceptionOrNull()
                 Log.e(TAG, "loadMenuSchoolAdmin FAILED: ${error?.message}", error as? Exception)

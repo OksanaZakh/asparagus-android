@@ -145,7 +145,8 @@ class ParentMenuViewModel @Inject constructor(
 
             getProfileUseCase()
                 .onSuccess { response ->
-                    _uiState.update { it.copy(userProfile = response.data) }
+                    val profile = response.data ?: return@onSuccess
+                    _uiState.update { it.copy(userProfile = profile) }
                 }
                 .onFailure { error ->
                     Log.e(TAG, "profile FAILED: ${error.message}")
@@ -184,7 +185,8 @@ class ParentMenuViewModel @Inject constructor(
                 }
             getParentsBalanceUseCase()
                 .onSuccess { response ->
-                    _uiState.update { it.copy(balance = response.data.balance / 100.0) }
+                    val bal = response.data?.balance ?: return@onSuccess
+                    _uiState.update { it.copy(balance = bal / 100.0) }
                 }
                 .onFailure { error ->
                     Log.e(TAG, "getParentsBalance FAILED: ${error.message}")
@@ -199,9 +201,10 @@ class ParentMenuViewModel @Inject constructor(
             _uiState.update { it.copy(isMenuLoading = true) }
             getMenuParentsUseCase(eaterId)
                 .onSuccess { response ->
+                    val menuData = response.data ?: return@onSuccess
                     _uiState.update { state ->
-                        val sn = response.data.eater.schoolName.ifBlank { state.schoolName }
-                        state.copy(parentsMenuData = response.data, schoolName = sn)
+                        val sn = menuData.eater.schoolName.ifBlank { state.schoolName }
+                        state.copy(parentsMenuData = menuData, schoolName = sn)
                     }
                     applyParentsMenuData()
                     applyMenuSectionsForCurrentSelection()
@@ -409,15 +412,17 @@ class ParentMenuViewModel @Inject constructor(
                 .onSuccess {
                     getMenuParentsUseCase(eaterId)
                         .onSuccess { response ->
+                            val menuData = response.data ?: return@onSuccess
                             _uiState.update { state ->
-                                val sn = response.data.eater.schoolName.ifBlank { state.schoolName }
-                                state.copy(parentsMenuData = response.data, schoolName = sn)
+                                val sn = menuData.eater.schoolName.ifBlank { state.schoolName }
+                                state.copy(parentsMenuData = menuData, schoolName = sn)
                             }
                             applyParentsMenuData()
                             applyMenuSectionsForCurrentSelection()
                             getParentsBalanceUseCase()
                                 .onSuccess { b ->
-                                    _uiState.update { it.copy(balance = b.data.balance / 100.0) }
+                                    val bal = b.data?.balance ?: return@onSuccess
+                                    _uiState.update { it.copy(balance = bal / 100.0) }
                                 }
                             _uiState.update { it.copy(isCancellingOrder = false) }
                             onFinished(Result.success(Unit))

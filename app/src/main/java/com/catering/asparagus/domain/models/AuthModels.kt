@@ -58,7 +58,8 @@ data class ErrorDetail(
 @Serializable
 data class UserProfileResponse(
     val success: Boolean,
-    val data: UserProfile
+    val data: UserProfile? = null,
+    val message: String? = null
 )
 
 @Serializable
@@ -91,7 +92,8 @@ enum class UserRole(val raw: String) {
 @Serializable
 data class SchoolInfoResponse(
     val success: Boolean,
-    val data: SchoolInfo
+    val data: SchoolInfo? = null,
+    val message: String? = null
 )
 
 @Serializable
@@ -111,7 +113,8 @@ data class SchoolInfo(
 @Serializable
 data class EatersListResponse(
     val success: Boolean,
-    val data: List<Eater>
+    val data: List<Eater> = emptyList(),
+    val message: String? = null
 )
 
 @Serializable
@@ -135,7 +138,8 @@ fun Eater.isInstitutionStaffEater(eaterGroups: List<EaterGroup>): Boolean =
 @Serializable
 data class EaterGroupsResponse(
     val success: Boolean,
-    val data: List<EaterGroup>
+    val data: List<EaterGroup> = emptyList(),
+    val message: String? = null
 )
 
 @Serializable
@@ -170,7 +174,8 @@ data class UpdateEaterRequest(
 @Serializable
 data class DishGroupsResponse(
     val success: Boolean,
-    val data: List<DishGroup>
+    val data: List<DishGroup> = emptyList(),
+    val message: String? = null
 )
 
 @Serializable
@@ -185,7 +190,8 @@ data class DishGroup(
 @Serializable
 data class MenuDatesResponse(
     val success: Boolean,
-    val data: List<String>
+    val data: List<String> = emptyList(),
+    val message: String? = null
 )
 
 // --- Menu Types ---
@@ -193,7 +199,8 @@ data class MenuDatesResponse(
 @Serializable
 data class MenuTypesResponse(
     val success: Boolean,
-    val data: List<MenuType>
+    val data: List<MenuType> = emptyList(),
+    val message: String? = null
 )
 
 @Serializable
@@ -208,7 +215,8 @@ data class MenuType(
 @Serializable
 data class DishTypesResponse(
     val success: Boolean,
-    val data: List<DishType>
+    val data: List<DishType> = emptyList(),
+    val message: String? = null
 )
 
 @Serializable
@@ -224,7 +232,8 @@ data class DishType(
 @Serializable
 data class DishMeasuresResponse(
     val success: Boolean,
-    val data: List<DishMeasure>
+    val data: List<DishMeasure> = emptyList(),
+    val message: String? = null
 )
 
 @Serializable
@@ -238,7 +247,8 @@ data class DishMeasure(
 @Serializable
 data class MenuItemsResponse(
     val success: Boolean,
-    val data: List<MenuItem>
+    val data: List<MenuItem> = emptyList(),
+    val message: String? = null
 )
 
 @Serializable
@@ -263,7 +273,8 @@ data class MenuItem(
 @Serializable
 data class TablewareResponse(
     val success: Boolean,
-    val data: List<TablewareItem>
+    val data: List<TablewareItem> = emptyList(),
+    val message: String? = null
 )
 
 @Serializable
@@ -279,7 +290,8 @@ data class TablewareItem(
 @Serializable
 data class MenuParentsResponse(
     val success: Boolean,
-    val data: MenuParentsData
+    val data: MenuParentsData? = null,
+    val message: String? = null
 )
 
 @Serializable
@@ -373,7 +385,8 @@ data class MenuDayItem(
 @Serializable
 data class MenuSchoolAdminResponse(
     val success: Boolean,
-    val data: MenuSchoolAdminData
+    val data: MenuSchoolAdminData? = null,
+    val message: String? = null
 )
 
 @Serializable
@@ -453,7 +466,8 @@ data class ParentsBalanceData(
 @Serializable
 data class ParentsBalanceResponse(
     val success: Boolean,
-    val data: ParentsBalanceData
+    val data: ParentsBalanceData? = null,
+    val message: String? = null
 )
 
 @Serializable
@@ -519,7 +533,8 @@ data class ParentsCancelOrderResponse(
 @Serializable
 data class StatOrdersResponse(
     val success: Boolean,
-    val data: StatOrdersData
+    val data: StatOrdersData? = null,
+    val message: String? = null
 )
 
 @Serializable
@@ -600,7 +615,8 @@ data class PagedData<T>(
 @Serializable
 data class AccountActionResponse(
     val success: Boolean,
-    val data: PagedData<AccountActionItem>
+    val data: PagedData<AccountActionItem>? = null,
+    val message: String? = null
 )
 
 @Serializable
@@ -613,7 +629,8 @@ data class AccountActionItem(
 @Serializable
 data class ActDocumentsResponse(
     val success: Boolean,
-    val data: PagedData<ActDocumentItem>
+    val data: PagedData<ActDocumentItem>? = null,
+    val message: String? = null
 )
 
 @Serializable
@@ -630,7 +647,8 @@ data class ActDocumentItem(
 @Serializable
 data class InvoiceDocumentsResponse(
     val success: Boolean,
-    val data: PagedData<InvoiceDocumentItem>
+    val data: PagedData<InvoiceDocumentItem>? = null,
+    val message: String? = null
 )
 
 @Serializable
@@ -647,7 +665,8 @@ data class InvoiceDocumentItem(
 @Serializable
 data class MenuDocumentsResponse(
     val success: Boolean,
-    val data: PagedData<MenuDocumentItem>
+    val data: PagedData<MenuDocumentItem>? = null,
+    val message: String? = null
 )
 
 @Serializable
