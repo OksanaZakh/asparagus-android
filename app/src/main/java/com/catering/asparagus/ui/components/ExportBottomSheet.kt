@@ -24,7 +24,7 @@ fun ExportBottomSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     ) {
         Column(
@@ -44,7 +44,7 @@ fun ExportBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onEmailClick),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5)), // Light gray
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 shape = RoundedCornerShape(12.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {
@@ -75,7 +75,7 @@ fun ExportBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(onClick = onDownloadClick),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF5F5F5)),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
                 shape = RoundedCornerShape(12.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
             ) {

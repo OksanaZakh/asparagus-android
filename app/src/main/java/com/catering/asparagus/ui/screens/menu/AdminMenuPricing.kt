@@ -1,6 +1,7 @@
 package com.catering.asparagus.ui.screens.menu
 
 import com.catering.asparagus.domain.models.MenuSchoolAdminDishType
+import kotlin.math.roundToLong
 
 /**
  * Indices of [MenuSchoolAdminDishType] rows that represent "main" dishes for complex-meal counting.
@@ -22,20 +23,20 @@ internal fun computeAdminMenuDishTotalKopiykas(
     ageGroupPriceKopiykas: Int,
     menuSections: List<DishTypeSection>,
     getQuantity: (Int) -> Int
-): Double {
+): Long {
     if (ageGroupPriceKopiykas > 0) {
         val complexCount = menuSections
             .filter { it.countsTowardComplex }
             .sumOf { section -> section.items.sumOf { getQuantity(it.id) } }
-        return ageGroupPriceKopiykas * complexCount.toDouble()
+        return ageGroupPriceKopiykas.toLong() * complexCount.toLong()
     }
-    var dishKopiykas = 0.0
+    var dishKopiykas = 0L
     menuSections.forEach { section ->
         section.items.forEach { item ->
             val q = getQuantity(item.id)
             if (q > 0) {
                 val unit = if (item.priceG > 0) item.priceG else item.priceT
-                dishKopiykas += unit * q
+                dishKopiykas += unit.roundToLong() * q.toLong()
             }
         }
     }

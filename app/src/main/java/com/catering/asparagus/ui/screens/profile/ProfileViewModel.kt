@@ -25,6 +25,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -52,7 +54,7 @@ class ProfileViewModel @Inject constructor(
 ) : ViewModel() {
 
     var userProfile by mutableStateOf<UserProfile?>(null)
-    var balanceUah by mutableStateOf(0.0)
+    var balanceKopiykas by mutableStateOf(0L)
     var eaters by mutableStateOf<List<Eater>>(emptyList())
     var groups by mutableStateOf<List<EaterGroup>>(emptyList())
     var isLoading by mutableStateOf(false)
@@ -91,14 +93,14 @@ class ProfileViewModel @Inject constructor(
                 .onSuccess { response ->
                     val profile = response.data ?: return@onSuccess
                     userProfile = profile
-                    balanceUah = profile.balance / 100.0
+                    balanceKopiykas = profile.balance.toLong()
                     transactions = profile.accountActivity
                         .map { item ->
                             Transaction(
                                 description = item.description,
                                 rawDateTime = item.datetime,
                                 date = item.datetime.toLocalDateTimeOrNull(),
-                                amountKop = item.amount
+                                amountKop = item.amount.toLong()
                             )
                         }
                         .sortedByDescending { it.date ?: LocalDateTime.MIN }
@@ -133,13 +135,13 @@ class ProfileViewModel @Inject constructor(
 
     fun confirmTopUpAmount() {
         val normalized = topUpAmountInput.trim().replace(',', '.')
-        val amount = normalized.toDoubleOrNull()
-        if (amount == null || amount < 1.0) {
+        val amount = normalized.toBigDecimalOrNull()
+        if (amount == null || amount < BigDecimal.ONE) {
             topUpAmountError = context.getString(R.string.profile_liqpay_amount_error)
             return
         }
         topUpAmountError = null
-        val amountStr = String.format(Locale.US, "%.2f", amount)
+        val amountStr = amount.setScale(2, RoundingMode.HALF_UP).toPlainString()
         viewModelScope.launch {
             isLiqPayInitLoading = true
             try {
@@ -212,7 +214,7 @@ class ProfileViewModel @Inject constructor(
         getParentsBalanceUseCase()
             .onSuccess { response ->
                 val bal = response.data?.balance ?: return@onSuccess
-                balanceUah = bal / 100.0
+                balanceKopiykas = bal.toLong()
             }
     }
 
@@ -247,7 +249,7 @@ data class Transaction(
     val description: String,
     val rawDateTime: String,
     val date: LocalDateTime?,
-    val amountKop: Int
+    val amountKop: Long
 )
 
 private fun String.toLocalDateTimeOrNull(): LocalDateTime? {

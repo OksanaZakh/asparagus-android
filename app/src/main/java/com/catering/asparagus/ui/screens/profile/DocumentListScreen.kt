@@ -77,7 +77,7 @@ fun DocumentListScreen(
                 )
             )
         },
-        containerColor = Color(0xFFF5F5F5) // Light gray background
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier

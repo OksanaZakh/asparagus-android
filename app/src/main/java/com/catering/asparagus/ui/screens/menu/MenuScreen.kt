@@ -119,7 +119,8 @@ private fun ParentMenuRoute(
         isParent = true,
         showAddChildFab = !viewModel.isInstitutionStaff,
         userName = viewModel.userName,
-        balance = uiState.balance,
+        balanceKopiykas = uiState.balanceKopiykas,
+        formatMoneyUah = viewModel::formatMoneyUah,
         eaters = uiState.eaters,
         schoolName = uiState.schoolName,
         onAddChild = onAddChild,
@@ -215,7 +216,8 @@ fun MenuScreenContent(
     isParent: Boolean,
     showAddChildFab: Boolean = true,
     userName: String,
-    balance: Double,
+    balanceKopiykas: Long,
+    formatMoneyUah: (Long) -> String,
     eaters: List<Eater>,
     schoolName: String,
     onAddChild: () -> Unit,
@@ -261,7 +263,7 @@ fun MenuScreenContent(
                 item {
                     WelcomeCard(
                         userName = userName,
-                        balance = balance,
+                        balanceText = formatMoneyUah(balanceKopiykas),
                         onTopUp = onTopUpBalance
                     )
                 }
@@ -352,7 +354,7 @@ private fun AdminMenuSetupContent(
                 )
             )
         },
-        containerColor = Color(0xFFF5F5F5)
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         LazyColumn(
             modifier = Modifier
@@ -455,7 +457,8 @@ fun MenuScreenContentParentPreview() {
             isParent = true,
             showAddChildFab = true,
             userName = "Оксана",
-            balance = 250.50,
+            balanceKopiykas = 25050L,
+            formatMoneyUah = { "${it / 100.0} грн" },
             eaters = listOf(
                 Eater(1, "Anna", "Doe", "J", 3, 1, true),
                 Eater(2, "Ivan", "Doe", "J", 3, 1, false)
@@ -479,7 +482,8 @@ fun MenuScreenContentAdminPreview() {
             snackbarHostState = snackbarHostState,
             isParent = false,
             userName = "Admin",
-            balance = 0.0,
+            balanceKopiykas = 0L,
+            formatMoneyUah = { "${it / 100.0} грн" },
             eaters = emptyList(),
             schoolName = "Ліцей Ольгинський",
             onAddChild = {},

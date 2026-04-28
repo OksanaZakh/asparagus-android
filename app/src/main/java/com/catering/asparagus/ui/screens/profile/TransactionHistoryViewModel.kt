@@ -19,7 +19,7 @@ class TransactionHistoryViewModel @Inject constructor(
     private val getAccountActionsUseCase: GetAccountActionsUseCase
 ) : ViewModel() {
 
-    var balanceUah by mutableStateOf(0.0)
+    var balanceKopiykas by mutableStateOf(0L)
         private set
     var transactions by mutableStateOf<List<Transaction>>(emptyList())
         private set
@@ -63,7 +63,7 @@ class TransactionHistoryViewModel @Inject constructor(
         getParentsBalanceUseCase()
             .onSuccess { response ->
                 val bal = response.data?.balance ?: return@onSuccess
-                balanceUah = bal / 100.0
+                balanceKopiykas = bal.toLong()
             }
             .onFailure { error ->
                 errorMessage = error.message
@@ -79,7 +79,7 @@ class TransactionHistoryViewModel @Inject constructor(
                         description = item.description,
                         rawDateTime = item.datetime,
                         date = item.datetime.toLocalDateTimeOrNull(),
-                        amountKop = item.amount
+                        amountKop = item.amount.toLong()
                     )
                 }.sortedByDescending { it.date ?: LocalDateTime.MIN }
 

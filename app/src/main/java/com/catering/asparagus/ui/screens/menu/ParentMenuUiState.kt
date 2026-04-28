@@ -15,7 +15,7 @@ import java.time.LocalDateTime
 /** UI state for the parent menu flow (child selection + meal ordering). */
 data class ParentMenuUiState(
     val userProfile: UserProfile? = null,
-    val balance: Double = 0.0,
+    val balanceKopiykas: Long = 0L,
     val eaters: List<Eater> = emptyList(),
     val eaterGroups: List<EaterGroup> = emptyList(),
     val isLoading: Boolean = false,

@@ -41,6 +41,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 import com.catering.asparagus.ui.components.LiqPayCheckoutDialog
+import com.catering.asparagus.ui.util.MenuLocaleFormatter
 
 /** Тимчасово вимкнено: «Повідомлення» та «Налаштування сповіщень». Поставте true, щоб знову показати. */
 private const val SHOW_PROFILE_MESSAGES_AND_NOTIFICATION_SETTINGS = false
@@ -110,9 +111,12 @@ fun ProfileScreen(
 
         if (!viewModel.isAdmin) {
             item {
+                val moneyFormatter = remember { MenuLocaleFormatter() }
+                val currencySuffix = stringResource(R.string.menu_currency)
                 TransactionsCard(
-                    balanceUah = viewModel.balanceUah,
+                    balanceKopiykas = viewModel.balanceKopiykas,
                     transactions = viewModel.transactions,
+                    formatMoney = { amount -> moneyFormatter.formatMoneyUah(amount, currencySuffix) },
                     onTopUpBalance = viewModel::onTopUpBalanceClick,
                     onOpenTransactionHistory = onTransactionHistoryClick
                 )
@@ -388,8 +392,9 @@ private fun ProfileInfoCard(profile: UserProfile) {
 
 @Composable
 private fun TransactionsCard(
-    balanceUah: Double,
+    balanceKopiykas: Long,
     transactions: List<Transaction>,
+    formatMoney: (Long) -> String,
     onTopUpBalance: () -> Unit,
     onOpenTransactionHistory: () -> Unit
 ) {
@@ -422,11 +427,7 @@ private fun TransactionsCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        stringResource(
-                            R.string.profile_balance_format,
-                            balanceUah,
-                            stringResource(R.string.menu_currency)
-                        ),
+                        stringResource(R.string.profile_balance_format, formatMoney(balanceKopiykas)),
                         style = MaterialTheme.typography.headlineMedium,
                         color = GreenPrimary,
                         fontWeight = FontWeight.Bold
@@ -452,7 +453,8 @@ private fun TransactionsCard(
             latestTransactions.forEachIndexed { index, tx ->
                 TransactionRow(
                     transaction = tx,
-                    formatter = formatter
+                    formatter = formatter,
+                    formatMoney = formatMoney
                 )
                 if (index < latestTransactions.lastIndex || showHistoryShortcut) {
                     HorizontalDivider(
@@ -482,13 +484,13 @@ private fun TransactionsCard(
 @Composable
 private fun TransactionRow(
     transaction: Transaction,
-    formatter: DateTimeFormatter
+    formatter: DateTimeFormatter,
+    formatMoney: (Long) -> String
 ) {
     val amountStr = stringResource(
         R.string.profile_transaction_amount,
         if (transaction.amountKop >= 0) "+" else "-",
-        kotlin.math.abs(transaction.amountKop / 100.0),
-        stringResource(R.string.menu_currency)
+        formatMoney(kotlin.math.abs(transaction.amountKop))
     )
     Row(
         modifier = Modifier.fillMaxWidth(),

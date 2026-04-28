@@ -1,6 +1,8 @@
 package com.catering.asparagus.ui.util
 
 import java.text.NumberFormat
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -29,8 +31,11 @@ class MenuLocaleFormatter @Inject constructor() {
     fun formatCartDateLine(date: LocalDate): String = date.format(dayMonthFormatter)
 
     /** @param currencySuffix localized currency label (e.g. from `menu_currency` string resource). */
-    fun formatMoneyUah(amount: Double, currencySuffix: String): String =
-        "${moneyFormatter.format(amount)} $currencySuffix".trim()
+    fun formatMoneyUah(amountKopiykas: Long, currencySuffix: String): String {
+        val amountUah = BigDecimal.valueOf(amountKopiykas)
+            .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP)
+        return "${moneyFormatter.format(amountUah)} $currencySuffix".trim()
+    }
 
     /** Title-case first character using [displayLocale] (e.g. tableware labels). */
     fun titleCaseWord(text: String): String =

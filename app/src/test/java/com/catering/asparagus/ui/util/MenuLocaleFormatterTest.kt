@@ -9,7 +9,7 @@ class MenuLocaleFormatterTest {
 
     @Test
     fun formatMoneyUah_includesSuffixAndTwoDecimals() {
-        val s = formatter.formatMoneyUah(72.5, "грн")
+        val s = formatter.formatMoneyUah(7250L, "грн")
         assertTrue(s.contains("72"))
         assertTrue(s.contains("грн"))
     }

@@ -29,6 +29,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,6 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.catering.asparagus.R
 import com.catering.asparagus.ui.theme.GreenPrimary
+import com.catering.asparagus.ui.util.MenuLocaleFormatter
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -51,6 +53,8 @@ fun TransactionHistoryScreen(
         viewModel.loadInitial()
     }
     val formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm", Locale.forLanguageTag("uk-UA"))
+    val moneyFormatter = remember { MenuLocaleFormatter() }
+    val currencySuffix = stringResource(R.string.menu_currency)
 
     Scaffold(
         topBar = {
@@ -82,7 +86,7 @@ fun TransactionHistoryScreen(
                 )
             )
         },
-        containerColor = Color(0xFFF5F5F5)
+        containerColor = MaterialTheme.colorScheme.background
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier
@@ -115,8 +119,7 @@ fun TransactionHistoryScreen(
                         Text(
                             text = stringResource(
                                 R.string.profile_balance_format,
-                                viewModel.balanceUah,
-                                stringResource(R.string.menu_currency)
+                                moneyFormatter.formatMoneyUah(viewModel.balanceKopiykas, currencySuffix)
                             ),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Bold,
@@ -149,8 +152,7 @@ fun TransactionHistoryScreen(
                     val amountText = stringResource(
                         R.string.profile_transaction_amount,
                         if (transaction.amountKop >= 0) "+" else "-",
-                        kotlin.math.abs(transaction.amountKop / 100.0),
-                        stringResource(R.string.menu_currency)
+                        moneyFormatter.formatMoneyUah(kotlin.math.abs(transaction.amountKop), currencySuffix)
                     )
                     Card(
                         modifier = Modifier.fillMaxWidth(),

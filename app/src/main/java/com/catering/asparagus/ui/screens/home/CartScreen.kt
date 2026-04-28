@@ -26,6 +26,7 @@ import com.catering.asparagus.ui.screens.splash.SessionViewModel
 import com.catering.asparagus.ui.theme.AsparagusTheme
 import com.catering.asparagus.ui.theme.GreenMid
 import com.catering.asparagus.ui.theme.LightBackground
+import com.catering.asparagus.ui.util.MenuLocaleFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,8 +56,10 @@ fun CartScreen(
         }
     }
 
-    val totalSum = cartEntries.sumOf { it.totalUah }
+    val totalSumKopiykas = cartEntries.sumOf { it.totalKopiykas }
     val entriesByEater = cartEntries.groupBy { it.eaterName }
+    val moneyFormatter = remember { MenuLocaleFormatter() }
+    val currencySuffix = stringResource(R.string.menu_currency)
 
     Scaffold(
         modifier = Modifier
@@ -89,8 +92,9 @@ fun CartScreen(
         ) {
             if (!isAdmin) {
                 CartBalanceSummary(
-                    balance = uiState.balance,
-                    totalSum = totalSum,
+                    balanceKopiykas = uiState.balanceKopiykas,
+                    totalSumKopiykas = totalSumKopiykas,
+                    formatMoney = { amount -> moneyFormatter.formatMoneyUah(amount, currencySuffix) },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
@@ -154,6 +158,7 @@ fun CartScreen(
                             CartEntryCard(
                                 entry = entry,
                                 dateLabel = viewModel.formatCartDateLine(entry.date),
+                                formatMoney = { amount -> moneyFormatter.formatMoneyUah(amount, currencySuffix) },
                                 onRemove = { viewModel.removeCartEntry(entry.lineId) }
                             )
                         }
@@ -167,7 +172,7 @@ fun CartScreen(
                         .fillMaxWidth()
                         .padding(16.dp)
                 ) {
-                    if (isAdmin || uiState.balance >= totalSum) {
+                    if (isAdmin || uiState.balanceKopiykas >= totalSumKopiykas) {
                         Button(
                             onClick = {
                                 viewModel.placeOrder(
@@ -197,8 +202,9 @@ fun CartScreen(
 
 @Composable
 private fun CartBalanceSummary(
-    balance: Double,
-    totalSum: Double,
+    balanceKopiykas: Long,
+    totalSumKopiykas: Long,
+    formatMoney: (Long) -> String,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -207,13 +213,13 @@ private fun CartBalanceSummary(
             .padding(16.dp)
     ) {
         Text(
-            text = stringResource(R.string.welcome_balance, balance),
+            text = stringResource(R.string.welcome_balance, formatMoney(balanceKopiykas)),
             color = Color.White,
             style = MaterialTheme.typography.bodyMedium
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = stringResource(R.string.cart_total_to_pay, totalSum),
+            text = stringResource(R.string.cart_total_to_pay, formatMoney(totalSumKopiykas)),
             color = Color.White,
             style = MaterialTheme.typography.titleMedium
         )
@@ -224,6 +230,7 @@ private fun CartBalanceSummary(
 private fun CartEntryCard(
     entry: CartEntry,
     dateLabel: String,
+    formatMoney: (Long) -> String,
     onRemove: () -> Unit
 ) {
     val dateStr = dateLabel
@@ -283,7 +290,7 @@ private fun CartEntryCard(
                 }
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = stringResource(R.string.cart_total, entry.totalUah),
+                    text = stringResource(R.string.cart_total, formatMoney(entry.totalKopiykas)),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary

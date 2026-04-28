@@ -43,6 +43,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToLong
 import javax.inject.Inject
 
 private const val TAG = "ParentMenuViewModel"
@@ -104,8 +105,8 @@ class ParentMenuViewModel @Inject constructor(
     val fullName: String
         get() = _uiState.value.userProfile?.let { "${it.name} ${it.surname}" }.orEmpty()
 
-    fun formatMoneyUah(amount: Double): String =
-        menuLocaleFormatter.formatMoneyUah(amount, context.getString(R.string.menu_currency))
+    fun formatMoneyUah(amountKopiykas: Long): String =
+        menuLocaleFormatter.formatMoneyUah(amountKopiykas, context.getString(R.string.menu_currency))
 
     private fun emitSnackbarMessage(message: String) {
         viewModelScope.launch {
@@ -186,7 +187,7 @@ class ParentMenuViewModel @Inject constructor(
             getParentsBalanceUseCase()
                 .onSuccess { response ->
                     val bal = response.data?.balance ?: return@onSuccess
-                    _uiState.update { it.copy(balance = bal / 100.0) }
+                    _uiState.update { it.copy(balanceKopiykas = bal.toLong()) }
                 }
                 .onFailure { error ->
                     Log.e(TAG, "getParentsBalance FAILED: ${error.message}")
@@ -422,7 +423,7 @@ class ParentMenuViewModel @Inject constructor(
                             getParentsBalanceUseCase()
                                 .onSuccess { b ->
                                     val bal = b.data?.balance ?: return@onSuccess
-                                    _uiState.update { it.copy(balance = bal / 100.0) }
+                                    _uiState.update { it.copy(balanceKopiykas = bal.toLong()) }
                                 }
                             _uiState.update { it.copy(isCancellingOrder = false) }
                             onFinished(Result.success(Unit))
@@ -463,18 +464,18 @@ class ParentMenuViewModel @Inject constructor(
     private fun parentSelectedDishes(): List<MenuItem> =
         selectedParentMenuItems(_uiState.value.menuSections)
 
-    fun parentTotalOrderUah(): Double {
+    fun parentTotalOrderKopiykas(): Long {
         val dishes = parentSelectedDishes()
         val totalDishesKopiykas = if (dishes.any { it.priceG > 0 }) {
-            dishes.firstOrNull()?.priceG ?: 0.0
+            dishes.firstOrNull()?.priceG?.toKopiykas() ?: 0L
         } else {
-            dishes.sumOf { if (it.priceG > 0) it.priceG else it.priceT }
+            dishes.sumOf { if (it.priceG > 0) it.priceG.toKopiykas() else it.priceT.toKopiykas() }
         }
         val s = _uiState.value
         val tablewareKopiykas = s.tableware
             .filter { it.id in s.selectedTablewareIds }
-            .sumOf { if (it.priceG > 0) it.priceG else it.priceT }
-        return (totalDishesKopiykas + tablewareKopiykas) / 100.0
+            .sumOf { if (it.priceG > 0) it.priceG.toKopiykas() else it.priceT.toKopiykas() }
+        return totalDishesKopiykas + tablewareKopiykas
     }
 
     fun parentSelectedDishCount(): Int = parentSelectedDishes().size
@@ -529,8 +530,10 @@ class ParentMenuViewModel @Inject constructor(
             eatingName = eating.name,
             dishNames = dishNames,
             tablewareNames = tablewareNames,
-            totalUah = parentTotalOrderUah(),
+            totalKopiykas = parentTotalOrderKopiykas(),
             menuPointIds = menuPointIds
         )
     }
 }
+
+private fun Double.toKopiykas(): Long = roundToLong()

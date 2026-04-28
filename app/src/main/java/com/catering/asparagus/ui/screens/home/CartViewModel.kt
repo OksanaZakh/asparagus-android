@@ -19,7 +19,7 @@ import javax.inject.Inject
 
 data class CartUiState(
     val isLoading: Boolean = false,
-    val balance: Double = 0.0,
+    val balanceKopiykas: Long = 0L,
     val errorMessage: String? = null,
     val orderSuccess: Boolean = false
 )
@@ -52,7 +52,7 @@ class CartViewModel @Inject constructor(
                     val bal = response.data?.balance
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        balance = if (bal != null) bal / 100.0 else _uiState.value.balance
+                        balanceKopiykas = bal?.toLong() ?: _uiState.value.balanceKopiykas
                     )
                 }
                 .onFailure { error ->

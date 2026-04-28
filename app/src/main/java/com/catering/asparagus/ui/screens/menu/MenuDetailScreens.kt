@@ -80,8 +80,8 @@ fun ParentDetailedMenuContent(
         }
     }
 
-    val totalSumUah = remember(state.menuSections, state.tableware, state.selectedTablewareIds) {
-        viewModel.parentTotalOrderUah()
+    val totalSumKopiykas = remember(state.menuSections, state.tableware, state.selectedTablewareIds) {
+        viewModel.parentTotalOrderKopiykas()
     }
     val selectedCount = remember(state.menuSections) { viewModel.parentSelectedDishCount() }
     val canConfirm = remember(state.menuSections) { viewModel.parentCanConfirmSelection() }
@@ -154,7 +154,7 @@ fun ParentDetailedMenuContent(
             if (state.menuSections.isNotEmpty() && !isEaterInactive) {
                 Box(modifier = Modifier.padding(bottom = bottomPadding / 2).padding(bottom = 4.dp)) {
                     OrderSummaryBar(
-                        totalAmountText = viewModel.formatMoneyUah(totalSumUah),
+                        totalAmountText = viewModel.formatMoneyUah(totalSumKopiykas),
                         selectedItemsCount = selectedCount,
                         canConfirm = canConfirm,
                         isOrdered = isCurrentOrdered,
@@ -243,14 +243,14 @@ fun AdminDetailedMenuContent(
         }
     }
 
-    val totalSumUah = remember(
+    val totalSumKopiykas = remember(
         state.menuSections,
         state.tableware,
         state.selectedTablewareIds,
         state.adminItemQuantities,
         state.adminAgeGroupPriceKopiykas
     ) {
-        viewModel.adminTotalOrderUah()
+        viewModel.adminTotalOrderKopiykas()
     }
     val selectedCount = remember(state.menuSections, state.adminItemQuantities) {
         viewModel.adminSelectedItemsCount()
@@ -389,7 +389,7 @@ fun AdminDetailedMenuContent(
             if (state.menuSections.isNotEmpty()) {
                 Box(modifier = Modifier.padding(bottom = bottomPadding / 2).padding(bottom = 4.dp)) {
                     OrderSummaryBar(
-                        totalAmountText = viewModel.formatMoneyUah(totalSumUah),
+                        totalAmountText = viewModel.formatMoneyUah(totalSumKopiykas),
                         selectedItemsCount = selectedCount,
                         canConfirm = canConfirm,
                         isOrdered = isCurrentOrdered && !state.isAdminEditingPendingOrder,
@@ -479,7 +479,7 @@ private fun MenuMealScaffold(
             )
         },
         bottomBar = bottomBar,
-        containerColor = Color(0xFFF5F5F5)
+        containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
         content(innerPadding)
     }
@@ -598,7 +598,7 @@ private fun MenuMealBody(
     canModify: Boolean,
     parentVm: ParentMenuViewModel?,
     adminVm: AdminMenuViewModel?,
-    formatMoneyUah: (Double) -> String,
+    formatMoneyUah: (Long) -> String,
     /** School admin: enable +/- and tableware when deadline OK and meal not yet cancelled for edit. */
     adminMenuControlsEnabled: Boolean = true,
     /** Passed from [AdminMenuUiState.adminItemQuantities] so +/- updates recompose the dish list. */
@@ -716,10 +716,10 @@ private fun MenuMealBody(
                                 ?: "${menuItem.cnt} ${measureName(parentVm, adminVm, menuItem.measuresId)}".trim()
                             val pricePerCx = pricePerComplex(parentVm, adminVm)
                             val displayPriceKop =
-                                if (menuItem.priceG > 0) menuItem.priceG else menuItem.priceT
+                                if (menuItem.priceG > 0) menuItem.priceG.toLong() else menuItem.priceT.toLong()
                             val dishPriceText =
                                 if (isAdmin && displayPriceKop <= 0) ""
-                                else formatMoneyUah(displayPriceKop / 100.0)
+                                else formatMoneyUah(displayPriceKop)
                             DishCard(
                                 menuItem = menuItem,
                                 measureDisplay = measureDisplay,
@@ -762,8 +762,8 @@ private fun MenuMealBody(
                             key = { "tableware_${it.id}" }
                         ) { tablewareItem ->
                             val twPriceText = when {
-                                tablewareItem.priceG > 0 -> formatMoneyUah(tablewareItem.priceG / 100.0)
-                                tablewareItem.priceT > 0 -> formatMoneyUah(tablewareItem.priceT / 100.0)
+                                tablewareItem.priceG > 0 -> formatMoneyUah(tablewareItem.priceG.toLong())
+                                tablewareItem.priceT > 0 -> formatMoneyUah(tablewareItem.priceT.toLong())
                                 else -> stringResource(R.string.menu_tableware_included)
                             }
                             val twSelectable = tablewareItem.isServingSelectable()

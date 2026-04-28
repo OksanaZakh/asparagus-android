@@ -18,7 +18,7 @@ import com.catering.asparagus.ui.theme.GreenMid
 @Composable
 fun WelcomeCard(
     userName: String,
-    balance: Double,
+    balanceText: String,
     onTopUp: () -> Unit
 ) {
     Row(
@@ -36,7 +36,7 @@ fun WelcomeCard(
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = stringResource(R.string.welcome_balance, balance),
+                text = stringResource(R.string.welcome_balance, balanceText),
                 color = Color.White,
                 style = MaterialTheme.typography.bodyMedium
             )

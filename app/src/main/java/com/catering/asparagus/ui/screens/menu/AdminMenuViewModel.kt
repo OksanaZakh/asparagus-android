@@ -35,6 +35,7 @@ import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToLong
 import javax.inject.Inject
 
 private const val TAG = "AdminMenuViewModel"
@@ -94,8 +95,8 @@ class AdminMenuViewModel @Inject constructor(
             return firstPriceG > 0 && allItems.all { it.priceG == firstPriceG }
         }
 
-    fun formatMoneyUah(amount: Double): String =
-        menuLocaleFormatter.formatMoneyUah(amount, context.getString(R.string.menu_currency))
+    fun formatMoneyUah(amountKopiykas: Long): String =
+        menuLocaleFormatter.formatMoneyUah(amountKopiykas, context.getString(R.string.menu_currency))
 
     private fun emitSnackbarMessage(message: String) {
         viewModelScope.launch {
@@ -490,7 +491,7 @@ class AdminMenuViewModel @Inject constructor(
 
     // --- Admin cart line ---
 
-    fun adminTotalOrderUah(): Double {
+    fun adminTotalOrderKopiykas(): Long {
         val s = _uiState.value
         val dishKopiykas = computeAdminMenuDishTotalKopiykas(
             ageGroupPriceKopiykas = s.adminAgeGroupPriceKopiykas,
@@ -499,8 +500,8 @@ class AdminMenuViewModel @Inject constructor(
         )
         val tablewareKopiykas = s.tableware
             .filter { it.id in s.selectedTablewareIds }
-            .sumOf { tw -> if (tw.priceG > 0) tw.priceG else tw.priceT }
-        return (dishKopiykas + tablewareKopiykas) / 100.0
+            .sumOf { tw -> if (tw.priceG > 0) tw.priceG.toKopiykas() else tw.priceT.toKopiykas() }
+        return dishKopiykas + tablewareKopiykas
     }
 
     fun adminSelectedItemsCount(): Int {
@@ -569,8 +570,8 @@ class AdminMenuViewModel @Inject constructor(
         )
         val tablewareKopiykas = s.tableware
             .filter { it.id in s.selectedTablewareIds }
-            .sumOf { tw -> if (tw.priceG > 0) tw.priceG else tw.priceT }
-        val lineTotalUah = (dishKopiykas + tablewareKopiykas) / 100.0
+            .sumOf { tw -> if (tw.priceG > 0) tw.priceG.toKopiykas() else tw.priceT.toKopiykas() }
+        val lineTotalKopiykas = dishKopiykas + tablewareKopiykas
         val tablewareNames = s.tableware
             .filter { it.id in s.selectedTablewareIds }
             .map { menuLocaleFormatter.titleCaseWord(it.name) }
@@ -589,10 +590,12 @@ class AdminMenuViewModel @Inject constructor(
             eatingName = eating.name,
             dishNames = dishLines,
             tablewareNames = tablewareNames,
-            totalUah = lineTotalUah,
+            totalKopiykas = lineTotalKopiykas,
             menuPointIds = menuPointIds,
             adminMenuTypeLabel = menuTypeLabel,
             adminAgeGroupLabel = ageGroupLabel
         )
     }
 }
+
+private fun Double.toKopiykas(): Long = roundToLong()

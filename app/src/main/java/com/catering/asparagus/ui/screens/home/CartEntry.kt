@@ -16,7 +16,7 @@ data class CartEntry(
     val eatingName: String,
     val dishNames: List<String>,
     val tablewareNames: List<String>,
-    val totalUah: Double,
+    val totalKopiykas: Long,
     val menuPointIds: List<Int>,
     val adminMenuTypeLabel: String? = null,
     val adminAgeGroupLabel: String? = null,
