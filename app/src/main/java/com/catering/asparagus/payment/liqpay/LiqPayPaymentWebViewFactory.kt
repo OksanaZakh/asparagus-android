@@ -28,12 +28,12 @@ object LiqPayPaymentWebViewFactory {
         onReturnedToApp: () -> Unit
     ): WebView {
         val webView = WebView(context)
-        configurePaymentWebView(webView)
+        configurePaymentWebView(webView, context)
         webView.webViewClient = LiqPayResultWebViewClient(resultUrlPrefix, onReturnedToApp)
         return webView
     }
 
-    private fun configurePaymentWebView(webView: WebView) {
+    private fun configurePaymentWebView(webView: WebView, context: Context) {
         val settings = webView.settings
         settings.javaScriptEnabled = true
         settings.domStorageEnabled = true
@@ -45,7 +45,7 @@ object LiqPayPaymentWebViewFactory {
         settings.allowContentAccess = false
         settings.loadWithOverviewMode = true
         settings.useWideViewPort = true
-        settings.userAgentString = buildChromeMobileUserAgent()
+        settings.userAgentString = buildChromeMobileUserAgent(context)
 
         if (WebViewFeature.isFeatureSupported(WebViewFeature.PAYMENT_REQUEST)) {
             WebSettingsCompat.setPaymentRequestEnabled(settings, true)
@@ -54,11 +54,19 @@ object LiqPayPaymentWebViewFactory {
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
     }
 
-    private fun buildChromeMobileUserAgent(): String {
-        val release = Build.VERSION.RELEASE ?: ""
-        val model = Build.MODEL ?: ""
+    private fun buildChromeMobileUserAgent(context: Context): String {
+        val defaultUa = runCatching { WebSettings.getDefaultUserAgent(context) }.getOrNull()
+        if (!defaultUa.isNullOrBlank()) return defaultUa
+
+        val release = Build.VERSION.RELEASE.orEmpty()
+        val model = Build.MODEL.orEmpty()
+        val chromeVersion = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            WebView.getCurrentWebViewPackage()?.versionName.orEmpty()
+        } else {
+            ""
+        }.ifBlank { "0.0.0.0" }
         return "Mozilla/5.0 (Linux; Android $release; $model) " +
-            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36"
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/$chromeVersion Mobile Safari/537.36"
     }
 
     private class LiqPayResultWebViewClient(

@@ -10,7 +10,9 @@ data class SessionState(
     val needsChildOnboarding: Boolean? = null
 ) {
     val isAuthenticated: Boolean = token != null
-    val isAdmin: Boolean = orderPolicy == UserRole.admin.raw
+    val role: UserRole? = UserRole.fromRaw(orderPolicy)
+    val isAdmin: Boolean = role == UserRole.admin
+    val isParent: Boolean = role == UserRole.parent
 }
 
 interface AsparagusRepository {
@@ -25,6 +27,10 @@ interface AsparagusRepository {
     suspend fun getSchoolInfo(): Result<SchoolInfoResponse>
     suspend fun getEatersList(): Result<EatersListResponse>
     suspend fun getEaterGroups(): Result<EaterGroupsResponse>
+    /**
+     * Creates eater and optionally updates session-derived onboarding flag.
+     * Side effect is explicit via [updateSession].
+     */
     suspend fun createEater(request: CreateEaterRequest, updateSession: Boolean = true): Result<EatersListResponse>
     suspend fun updateEater(id: Int, request: UpdateEaterRequest): Result<EatersListResponse>
     suspend fun deleteEater(id: Int): Result<Unit>

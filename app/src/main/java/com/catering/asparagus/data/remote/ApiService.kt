@@ -2,6 +2,8 @@ package com.catering.asparagus.data.remote
 
 import android.content.Context
 import com.catering.asparagus.R
+import com.catering.asparagus.data.remote.dto.MenuItemsResponseDto
+import com.catering.asparagus.data.remote.dto.TablewareResponseDto
 import com.catering.asparagus.domain.models.*
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -56,6 +58,11 @@ class ApiService(
     suspend fun getEatersList(): EatersListResponse =
         get("$eatersBaseUrl/list")
 
+    suspend fun getEatersListWithToken(token: String): EatersListResponse =
+        get("$eatersBaseUrl/list") {
+            header(HttpHeaders.Authorization, "Bearer $token")
+        }
+
     suspend fun getEaterGroups(): EaterGroupsResponse =
         get("$schoolBaseUrl/eater-groups")
 
@@ -91,7 +98,7 @@ class ApiService(
     suspend fun getDishMeasures(): DishMeasuresResponse =
         get("$dishBaseUrl/measures")
 
-    suspend fun getMenuItems(date: String, menuTypeId: Int, ageGroupId: Int, eatingId: Int): MenuItemsResponse =
+    suspend fun getMenuItems(date: String, menuTypeId: Int, ageGroupId: Int, eatingId: Int): MenuItemsResponseDto =
         get("$menuBaseUrl/$date/$menuTypeId/$ageGroupId/$eatingId")
 
     suspend fun getMenuParents(eaterId: Int): MenuParentsResponse =
@@ -105,7 +112,7 @@ class ApiService(
     suspend fun getMenuSchoolAdmin(): MenuSchoolAdminResponse =
         get("$menuV2BaseUrl/school")
 
-    suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int): TablewareResponse =
+    suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int): TablewareResponseDto =
         get("$tablewareBaseUrl/$date/$menuTypeId/$eatingId")
 
     suspend fun getParentsBalance(): ParentsBalanceResponse =
@@ -146,6 +153,14 @@ class ApiService(
 
     private suspend inline fun <reified T> get(url: String): T {
         val response = client.get(url)
+        return handleResponse(response)
+    }
+
+    private suspend inline fun <reified T> get(
+        url: String,
+        crossinline builder: HttpRequestBuilder.() -> Unit
+    ): T {
+        val response = client.get(url, builder)
         return handleResponse(response)
     }
 

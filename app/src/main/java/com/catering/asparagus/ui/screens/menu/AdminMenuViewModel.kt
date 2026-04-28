@@ -11,7 +11,7 @@ import com.catering.asparagus.domain.models.DishType
 import com.catering.asparagus.domain.models.MenuSchoolAdminData
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.domain.models.TablewareItem
-import com.catering.asparagus.domain.models.isServingIncludedInMealNoRadio
+import com.catering.asparagus.domain.models.isServingSelectable
 import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.usecases.GetMenuSchoolAdminUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
@@ -434,7 +434,7 @@ class AdminMenuViewModel @Inject constructor(
         val s = _uiState.value
         if (s.isCurrentEatingOrdered && !s.isAdminEditingPendingOrder) return
         val tw = _uiState.value.tableware.find { it.id == tablewareId } ?: return
-        if (tw.isServingIncludedInMealNoRadio()) return
+        if (!tw.isServingSelectable()) return
         _uiState.update { state ->
             val next = if (tablewareId in state.selectedTablewareIds) {
                 state.selectedTablewareIds - tablewareId

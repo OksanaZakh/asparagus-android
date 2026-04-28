@@ -1,6 +1,7 @@
 package com.catering.asparagus.data.repository
 
 import com.catering.asparagus.data.local.SessionManager
+import com.catering.asparagus.data.mapper.toDomain
 import com.catering.asparagus.data.remote.ApiException
 import com.catering.asparagus.data.remote.ApiService
 import com.catering.asparagus.di.BearerTokenClearer
@@ -11,6 +12,7 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
+import timber.log.Timber
 
 class AsparagusRepositoryImpl(
     private val apiService: ApiService,
@@ -24,30 +26,22 @@ class AsparagusRepositoryImpl(
 
     override suspend fun login(request: LoginRequest): Result<AuthResponse> = safeApiCall {
         val response = apiService.login(request)
-        val token = response.data?.token
-        val role = response.data?.role
+        val authData = response.data
+        val token = authData?.token
+        val role = authData?.role
         
         if (!response.success || token.isNullOrBlank()) {
             val message = response.message ?: response.data?.message ?: "Login failed"
             return@safeApiCall Result.failure(IllegalStateException(message))
         }
-        
-        // Clear previous session data before setting new token to avoid state mix-up
-        // sessionManager.clear() - Removing this to avoid race conditions. updateSession overwrites token anyway.
-        
-        // If we have the role, we can determine if we need to check for onboarding
-        var needsOnboarding: Boolean? = null
-        if (role == UserRole.parent.raw) {
-            // Temporarily save token AND role to make the next call authenticated
-            // and to let NavGraph know we are a parent (so it can wait for onboarding check)
-            sessionManager.updateSession(token = token, policy = role)
-            bearerTokenClearer.clearBearerToken()
 
+        // Build complete session payload first, then persist once to avoid partial session states.
+        var needsOnboarding: Boolean? = null
+        if (UserRole.fromRaw(role) == UserRole.parent) {
             needsOnboarding = try {
-                val eaters = apiService.getEatersList()
+                val eaters = apiService.getEatersListWithToken(token)
                 eaters.data.isEmpty()
             } catch (e: Exception) {
-                // If fetching eaters fails, assume we might need onboarding
                 true
             }
         }
@@ -84,7 +78,7 @@ class AsparagusRepositoryImpl(
         val policy = school.orderPolicy
 
         var needsOnboarding: Boolean? = null
-        if (policy == UserRole.parent.raw) {
+        if (UserRole.fromRaw(policy) == UserRole.parent) {
             needsOnboarding = try {
                 val eaters = apiService.getEatersList()
                 eaters.data.isEmpty()
@@ -107,10 +101,11 @@ class AsparagusRepositoryImpl(
             result.exceptionOrNull()?.let { invalidateSessionIfAuthError(it) }
             result
         } catch (e: kotlinx.serialization.SerializationException) {
-            println("Serialization Error: ${e.message}")
+            Timber.e(e, "Serialization error in safeApiCall")
             Result.failure(e)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
+            Timber.e(e, "Unhandled exception in safeApiCall")
             invalidateSessionIfAuthError(e)
             Result.failure(e)
         }
@@ -200,7 +195,6 @@ class AsparagusRepositoryImpl(
     override suspend fun getEatersList() = safeApiCall {
         val response = apiService.getEatersList()
         if (response.success) {
-            sessionManager.updateSession(onboarding = response.data.isEmpty())
             Result.success(response)
         } else {
             Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get eaters list")))
@@ -210,6 +204,7 @@ class AsparagusRepositoryImpl(
     override suspend fun createEater(request: CreateEaterRequest, updateSession: Boolean) = safeApiCall {
         val response = apiService.createEater(request)
         if (response.success) {
+            // Explicit side effect (controlled by caller): onboarding flow may mark completion here.
             if (updateSession) {
                 sessionManager.updateSession(onboarding = response.data.isEmpty())
             }
@@ -292,7 +287,7 @@ class AsparagusRepositoryImpl(
     override suspend fun getMenuItems(date: String, menuTypeId: Int, ageGroupId: Int, eatingId: Int) = safeApiCall {
         val response = apiService.getMenuItems(date, menuTypeId, ageGroupId, eatingId)
         if (response.success) {
-            Result.success(response)
+            Result.success(response.toDomain())
         } else {
             Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get menu items")))
         }
@@ -328,7 +323,7 @@ class AsparagusRepositoryImpl(
     override suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int) = safeApiCall {
         val response = apiService.getTableware(date, menuTypeId, eatingId)
         if (response.success) {
-            Result.success(response)
+            Result.success(response.toDomain())
         } else {
             Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get tableware")))
         }

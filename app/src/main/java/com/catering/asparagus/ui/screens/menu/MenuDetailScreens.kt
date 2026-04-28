@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.dp
 import com.catering.asparagus.R
 import com.catering.asparagus.domain.models.DishGroup
 import com.catering.asparagus.domain.models.TablewareItem
-import com.catering.asparagus.domain.models.isServingIncludedInMealNoRadio
+import com.catering.asparagus.domain.models.isServingSelectable
 import java.time.LocalDate
 import java.time.LocalDateTime
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -766,7 +766,7 @@ private fun MenuMealBody(
                                 tablewareItem.priceT > 0 -> formatMoneyUah(tablewareItem.priceT / 100.0)
                                 else -> stringResource(R.string.menu_tableware_included)
                             }
-                            val twSelectable = !tablewareItem.isServingIncludedInMealNoRadio()
+                            val twSelectable = tablewareItem.isServingSelectable()
                             val twEnabled =
                                 canModify && (!isAdmin || adminMenuControlsEnabled) && twSelectable
                             TablewareCard(

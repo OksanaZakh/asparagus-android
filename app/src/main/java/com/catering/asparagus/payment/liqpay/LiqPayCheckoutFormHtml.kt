@@ -24,6 +24,7 @@ internal object LiqPayCheckoutFormHtml {
     private fun htmlEscapeAttr(value: String): String =
         value.replace("&", "&amp;")
             .replace("\"", "&quot;")
+            .replace("'", "&#39;")
             .replace("<", "&lt;")
             .replace(">", "&gt;")
 }

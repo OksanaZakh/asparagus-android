@@ -92,6 +92,7 @@ dependencies {
     implementation(libs.coil.compose)
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation(libs.webkit)
+    implementation(libs.timber)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

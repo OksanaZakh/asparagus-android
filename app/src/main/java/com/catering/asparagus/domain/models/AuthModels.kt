@@ -99,7 +99,11 @@ data class UserProfileAccountActivityItem(
 
 enum class UserRole(val raw: String) {
     admin("admin"),
-    parent("parent")
+    parent("parent");
+
+    companion object {
+        fun fromRaw(raw: String?): UserRole? = entries.firstOrNull { it.raw == raw }
+    }
 }
 
 @Serializable
@@ -257,46 +261,42 @@ data class DishMeasure(
 
 // --- Menu Items (dishes for a specific date/eater/eating) ---
 
-@Serializable
 data class MenuItemsResponse(
     val success: Boolean,
     val data: List<MenuItem> = emptyList(),
     val message: String? = null
 )
 
-@Serializable
 data class MenuItem(
     val id: Int,
     val name: String,
     val description: String? = null,
-    @SerialName("dish_types_id") val dishTypesId: Int,
-    @SerialName("measures_id") val measuresId: Int,
+    val dishTypesId: Int,
+    val measuresId: Int,
     val cnt: Int,
     /** Price (e.g. in kopiykas or UAH). If non-zero: price per complex (same for all items in the meal). */
-    @SerialName("price_g") val priceG: Double = 0.0,
+    val priceG: Double = 0.0,
     /** Price (e.g. in kopiykas or UAH). If non-zero: price per dish group; meal price = sum of selected groups. */
-    @SerialName("price_t") val priceT: Double = 0.0,
-    @SerialName("img_url") val imgUrl: String? = null,
+    val priceT: Double = 0.0,
+    val imgUrl: String? = null,
     /** Optional weight string from API v2 (e.g. "100 г"). When set, UI can show this instead of cnt + measure. */
     val weight: String? = null
 )
 
 // --- Tableware (packaging / serving for a specific date/eater/eating) ---
 
-@Serializable
 data class TablewareResponse(
     val success: Boolean,
     val data: List<TablewareItem> = emptyList(),
     val message: String? = null
 )
 
-@Serializable
 data class TablewareItem(
     val id: Int,
     val name: String,
-    @SerialName("price_g") val priceG: Double = 0.0,
-    @SerialName("price_t") val priceT: Double = 0.0,
-    @SerialName("included_in_price") val includedInPrice: Boolean = false
+    val priceG: Double = 0.0,
+    val priceT: Double = 0.0,
+    val includedInPrice: Boolean = false
 )
 
 

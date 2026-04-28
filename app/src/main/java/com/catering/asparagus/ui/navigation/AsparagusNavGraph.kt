@@ -8,6 +8,7 @@ import androidx.navigation.toRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import com.catering.asparagus.domain.models.UserRole
 import com.catering.asparagus.domain.repository.SessionState
 import com.catering.asparagus.ui.screens.auth.EmailVerificationScreen
 import com.catering.asparagus.ui.screens.auth.ForgotPasswordScreen
@@ -35,8 +36,8 @@ fun AsparagusNavGraph(
         val destination: Any = when {
             !state.isAuthenticated -> Login
             // If parent but onboarding status is unknown, wait (stay on Login/Loading)
-            state.orderPolicy == "parent" && state.needsChildOnboarding == null -> Login
-            state.orderPolicy == "parent" && state.needsChildOnboarding == true -> Onboarding
+            state.role == UserRole.parent && state.needsChildOnboarding == null -> Login
+            state.role == UserRole.parent && state.needsChildOnboarding == true -> Onboarding
             else -> Home
         }
         

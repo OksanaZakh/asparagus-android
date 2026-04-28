@@ -73,13 +73,13 @@ class ProfileViewModel @Inject constructor(
         get() = context.getString(R.string.profile_liqpay_result_url_prefix)
 
     val isAdmin: Boolean
-        get() = asparagusRepository.sessionFlow.value.orderPolicy == "admin"
+        get() = asparagusRepository.sessionFlow.value.isAdmin
 
     val isInstitutionStaff: Boolean
         get() = eaters.any { it.isInstitutionStaffEater(groups) }
 
     private val isParent: Boolean
-        get() = asparagusRepository.sessionFlow.value.orderPolicy == "parent"
+        get() = asparagusRepository.sessionFlow.value.isParent
 
     fun loadProfile() {
         viewModelScope.launch {

@@ -11,7 +11,7 @@ import com.catering.asparagus.domain.models.DishType
 import com.catering.asparagus.domain.models.Eater
 import com.catering.asparagus.domain.models.isInstitutionStaffEater
 import com.catering.asparagus.domain.models.MenuItem
-import com.catering.asparagus.domain.models.isServingIncludedInMealNoRadio
+import com.catering.asparagus.domain.models.isServingSelectable
 import com.catering.asparagus.domain.models.MenuType
 import com.catering.asparagus.domain.models.ParentsCancelOrderItem
 import com.catering.asparagus.domain.models.ParentsCancelOrderRequest
@@ -351,7 +351,7 @@ class ParentMenuViewModel @Inject constructor(
 
     fun toggleTableware(tablewareId: Int) {
         val item = _uiState.value.tableware.find { it.id == tablewareId } ?: return
-        if (item.isServingIncludedInMealNoRadio()) return
+        if (!item.isServingSelectable()) return
         _uiState.update { state ->
             val next = if (tablewareId in state.selectedTablewareIds) {
                 state.selectedTablewareIds - tablewareId

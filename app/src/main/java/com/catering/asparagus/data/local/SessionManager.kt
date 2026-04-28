@@ -11,6 +11,7 @@ import com.google.crypto.tink.integration.android.AndroidKeysetManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
 import java.util.Base64
 
 private val Context.dataStore by preferencesDataStore(name = "secure_session")
@@ -56,11 +57,26 @@ class SessionManager(
             initialValue = SessionState()
         )
 
+    init {
+        scope.launch {
+            sessionState
+                .map { it.token }
+                .distinctUntilChanged()
+                .collect { latestToken ->
+                    _tokenCache.value = latestToken
+                }
+        }
+    }
+
     suspend fun getToken(): String? {
-        _tokenCache.value?.let { return it }
-        return context.dataStore.data.map { prefs ->
-            prefs[Keys.TOKEN]?.decrypt()
-        }.firstOrNull()?.also { _tokenCache.value = it }
+        val cachedToken = _tokenCache.value
+        if (cachedToken != null) return cachedToken
+
+        val sessionToken = sessionState.value.token
+        if (sessionToken != null) {
+            _tokenCache.value = sessionToken
+        }
+        return sessionToken
     }
 
     suspend fun updateSession(

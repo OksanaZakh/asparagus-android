@@ -11,3 +11,6 @@ fun TablewareItem.showsIncludedInPriceLabel(): Boolean =
  */
 fun TablewareItem.isServingIncludedInMealNoRadio(): Boolean =
     includedInPrice || showsIncludedInPriceLabel()
+
+fun TablewareItem.isServingSelectable(): Boolean =
+    !isServingIncludedInMealNoRadio()
