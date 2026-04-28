@@ -188,7 +188,7 @@ class ApiService(
             return response.body()
         }
         val error = runCatching { response.body<ErrorResponse>() }.getOrNull()
-        val message = error?.error?.message ?: error?.message ?: context.getString(R.string.error_server, response.status.value)
+        val message = error?.error?.message ?: error?.message ?: context.getString(R.string.error_server_with_code, response.status.value)
         throw ApiException(response.status, message, error)
     }
 }

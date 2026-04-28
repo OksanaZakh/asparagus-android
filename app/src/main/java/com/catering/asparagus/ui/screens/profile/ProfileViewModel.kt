@@ -21,6 +21,8 @@ import com.catering.asparagus.domain.usecases.GetProfileUseCase
 import com.catering.asparagus.domain.usecases.InitLiqPayPaymentUseCase
 import com.catering.asparagus.domain.usecases.LogoutUseCase
 import com.catering.asparagus.domain.usecases.UnregisterUseCase
+import com.catering.asparagus.ui.util.UiText
+import com.catering.asparagus.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.delay
@@ -60,7 +62,7 @@ class ProfileViewModel @Inject constructor(
     var isLoading by mutableStateOf(false)
     var isLogoutLoading by mutableStateOf(false)
     var isUnregisterLoading by mutableStateOf(false)
-    var errorMessage by mutableStateOf<String?>(null)
+    var errorMessage by mutableStateOf<UiText?>(null)
     var unreadMessagesCount by mutableStateOf(2)
     var transactions by mutableStateOf<List<Transaction>>(emptyList())
 
@@ -108,14 +110,14 @@ class ProfileViewModel @Inject constructor(
                     launch {
                         getEaterGroupsUseCase()
                             .onSuccess { groupsResponse -> groups = groupsResponse.data }
-                            .onFailure { error -> errorMessage = error.message }
+                            .onFailure { error -> errorMessage = error.toUiText() }
                         getEatersListUseCase()
                             .onSuccess { eatersResponse -> eaters = eatersResponse.data }
-                            .onFailure { error -> errorMessage = error.message }
+                            .onFailure { error -> errorMessage = error.toUiText() }
                     }
                 }
                 .onFailure { error ->
-                    errorMessage = error.message
+                    errorMessage = error.toUiText()
                 }
 
             isLoading = false
@@ -224,7 +226,7 @@ class ProfileViewModel @Inject constructor(
             isLogoutLoading = true
             errorMessage = null
             logoutUseCase()
-                .onFailure { error -> errorMessage = error.message }
+                .onFailure { error -> errorMessage = error.toUiText() }
             isLogoutLoading = false
         }
     }
@@ -235,7 +237,7 @@ class ProfileViewModel @Inject constructor(
             isUnregisterLoading = true
             errorMessage = null
             unregisterUseCase()
-                .onFailure { error -> errorMessage = error.message }
+                .onFailure { error -> errorMessage = error.toUiText() }
             isUnregisterLoading = false
         }
     }

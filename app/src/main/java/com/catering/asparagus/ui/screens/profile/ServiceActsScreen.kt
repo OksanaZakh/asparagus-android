@@ -170,7 +170,7 @@ fun ServiceActsScreen(
             viewModel.errorMessage?.let { error ->
                 item {
                     Text(
-                        text = error,
+                        text = error.asString(),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.error
                     )

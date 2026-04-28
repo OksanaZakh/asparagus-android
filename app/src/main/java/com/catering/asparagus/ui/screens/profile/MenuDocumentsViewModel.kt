@@ -8,6 +8,8 @@ import androidx.lifecycle.viewModelScope
 import com.catering.asparagus.domain.models.MenuDocumentItem
 import com.catering.asparagus.domain.usecases.GetMenuDocumentsUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
+import com.catering.asparagus.ui.util.UiText
+import com.catering.asparagus.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -26,7 +28,7 @@ class MenuDocumentsViewModel @Inject constructor(
         private set
     var hasMore by mutableStateOf(false)
         private set
-    var errorMessage by mutableStateOf<String?>(null)
+    var errorMessage by mutableStateOf<UiText?>(null)
         private set
 
     private var schoolId: Int? = null
@@ -68,7 +70,7 @@ class MenuDocumentsViewModel @Inject constructor(
                 schoolId = response.data?.schoolId
             }
             .onFailure { error ->
-                errorMessage = error.message
+                errorMessage = error.toUiText()
             }
         return schoolId
     }
@@ -83,7 +85,7 @@ class MenuDocumentsViewModel @Inject constructor(
                 hasMore = pageData.pagination.hasMore
             }
             .onFailure { error ->
-                errorMessage = error.message
+                errorMessage = error.toUiText()
             }
     }
 }

@@ -7,6 +7,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.catering.asparagus.domain.usecases.GetAccountActionsUseCase
 import com.catering.asparagus.domain.usecases.GetParentsBalanceUseCase
+import com.catering.asparagus.ui.util.UiText
+import com.catering.asparagus.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import java.time.LocalDateTime
@@ -29,7 +31,7 @@ class TransactionHistoryViewModel @Inject constructor(
         private set
     var hasMore by mutableStateOf(false)
         private set
-    var errorMessage by mutableStateOf<String?>(null)
+    var errorMessage by mutableStateOf<UiText?>(null)
         private set
 
     private var currentPage = 1
@@ -66,7 +68,7 @@ class TransactionHistoryViewModel @Inject constructor(
                 balanceKopiykas = bal.toLong()
             }
             .onFailure { error ->
-                errorMessage = error.message
+                errorMessage = error.toUiText()
             }
     }
 
@@ -88,7 +90,7 @@ class TransactionHistoryViewModel @Inject constructor(
                 hasMore = pageData.pagination.hasMore
             }
             .onFailure { error ->
-                errorMessage = error.message
+                errorMessage = error.toUiText()
             }
     }
 }

@@ -312,7 +312,14 @@
     <string name="profile_add_child_content_description">Додати дитину</string>
 
     <!-- Fallback / errors (data layer) -->
+    <string name="error_network">Відсутній зв\'язок із сервером. Перевірте інтернет-з\'єднання.</string>
+    <string name="error_unauthorized">Сесія вичерпана. Будь ласка, увійдіть знову.</string>
+    <string name="error_forbidden">У вас немає доступу до цього розділу.</string>
+    <string name="error_not_found">Запитувані дані не знайдено.</string>
+    <string name="error_timeout">Перевищено час очікування. Спробуйте ще раз.</string>
+    <string name="error_unknown">Щось пішло не так. Спробуйте пізніше.</string>
+    <string name="error_server">На сервері сталася помилка. Ми вже працюємо над її виправленням.</string>
+    <string name="error_server_with_code">Помилка сервера: %1$d</string>
     <string name="error_unknown_dish_type">Невідомий тип страви</string>
     <string name="error_unknown_dish_type_id">Невідомий тип страви (%1$d)</string>
-    <string name="error_server">Помилка сервера: %1$d</string>
 </resources>

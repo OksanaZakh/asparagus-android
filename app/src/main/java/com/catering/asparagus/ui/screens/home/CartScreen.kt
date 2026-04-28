@@ -107,7 +107,7 @@ fun CartScreen(
 
             uiState.errorMessage?.let { error ->
                 Text(
-                    text = error,
+                    text = error.asString(),
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(16.dp)
                 )

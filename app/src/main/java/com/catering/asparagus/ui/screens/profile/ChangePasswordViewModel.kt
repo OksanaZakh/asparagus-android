@@ -7,6 +7,7 @@ import com.catering.asparagus.domain.models.ChangePasswordRequest
 import com.catering.asparagus.domain.usecases.ChangePasswordUseCase
 import com.catering.asparagus.ui.util.UiText
 import com.catering.asparagus.ui.util.Validator
+import com.catering.asparagus.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -79,7 +80,7 @@ class ChangePasswordViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = UiText.DynamicString(error.message ?: "")
+                            errorMessage = error.toUiText()
                         )
                     }
                 }

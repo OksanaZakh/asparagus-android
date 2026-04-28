@@ -2,6 +2,7 @@ package com.catering.asparagus.ui.screens.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.catering.asparagus.R
 import com.catering.asparagus.domain.models.OrderRequest
 import com.catering.asparagus.domain.models.OrderRequestItem
 import com.catering.asparagus.domain.models.SchoolOrderItem
@@ -9,6 +10,8 @@ import com.catering.asparagus.domain.usecases.CreateOrderUseCase
 import com.catering.asparagus.domain.usecases.CreateSchoolOrderUseCase
 import com.catering.asparagus.domain.usecases.GetParentsBalanceUseCase
 import com.catering.asparagus.ui.util.MenuLocaleFormatter
+import com.catering.asparagus.ui.util.UiText
+import com.catering.asparagus.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +23,7 @@ import javax.inject.Inject
 data class CartUiState(
     val isLoading: Boolean = false,
     val balanceKopiykas: Long = 0L,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val orderSuccess: Boolean = false
 )
 
@@ -58,7 +61,7 @@ class CartViewModel @Inject constructor(
                 .onFailure { error ->
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        errorMessage = error.message
+                        errorMessage = error.toUiText()
                     )
                 }
         }
@@ -81,7 +84,8 @@ class CartViewModel @Inject constructor(
                 if (result.isFailure) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        errorMessage = result.exceptionOrNull()?.message ?: "Failed to place order"
+                        errorMessage = result.exceptionOrNull()?.toUiText()
+                            ?: UiText.StringResource(R.string.error_unknown)
                     )
                     return@launch
                 }
@@ -105,7 +109,8 @@ class CartViewModel @Inject constructor(
                     hasError = true
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        errorMessage = result.exceptionOrNull()?.message ?: "Failed to place order"
+                        errorMessage = result.exceptionOrNull()?.toUiText()
+                            ?: UiText.StringResource(R.string.error_unknown)
                     )
                     break
                 }

@@ -3,12 +3,15 @@ package com.catering.asparagus.ui.screens.auth
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.catering.asparagus.R
+import com.catering.asparagus.data.remote.ApiException
 import com.catering.asparagus.domain.models.LoginRequest
 import com.catering.asparagus.domain.usecases.GetSchoolInfoUseCase
 import com.catering.asparagus.domain.usecases.LoginUseCase
 import com.catering.asparagus.ui.util.UiText
 import com.catering.asparagus.ui.util.Validator
+import com.catering.asparagus.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,16 +69,20 @@ class LoginViewModel @Inject constructor(
                             _uiState.update {
                                 it.copy(
                                     isLoading = false,
-                                    errorMessage = UiText.DynamicString(error.message ?: "")
+                                    errorMessage = error.toUiText()
                                 )
                             }
                         }
                 }
-                .onFailure {
+                .onFailure { error ->
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            errorMessage = UiText.StringResource(R.string.auth_error_invalid_credentials)
+                            errorMessage = if (error is ApiException && error.status == HttpStatusCode.Unauthorized) {
+                                UiText.StringResource(R.string.auth_error_invalid_credentials)
+                            } else {
+                                error.toUiText()
+                            }
                         )
                     }
                 }

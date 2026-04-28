@@ -13,6 +13,7 @@ import com.catering.asparagus.domain.usecases.CreateEaterUseCase
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetMenuTypesUseCase
 import com.catering.asparagus.ui.util.UiText
+import com.catering.asparagus.ui.util.toUiText
 import android.content.Context
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -70,7 +71,7 @@ class ChildOnboardingViewModel @Inject constructor(
                     }
                 }
                 .onFailure { error ->
-                    errorMessage = UiText.DynamicString(error.message ?: "")
+                    errorMessage = error.toUiText()
                 }
 
             getMenuTypesUseCase()
@@ -78,7 +79,7 @@ class ChildOnboardingViewModel @Inject constructor(
                     menuTypes = response.data
                 }
                 .onFailure { error ->
-                    errorMessage = UiText.DynamicString(error.message ?: "")
+                    errorMessage = error.toUiText()
                 }
 
             isLoading = false

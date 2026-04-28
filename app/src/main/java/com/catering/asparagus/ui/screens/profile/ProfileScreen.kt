@@ -101,7 +101,7 @@ fun ProfileScreen(
 
         item {
             viewModel.errorMessage?.let {
-                Text(it, color = MaterialTheme.colorScheme.error)
+                Text(it.asString(), color = MaterialTheme.colorScheme.error)
             }
         }
 

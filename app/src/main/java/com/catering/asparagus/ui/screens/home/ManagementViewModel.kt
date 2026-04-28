@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.catering.asparagus.domain.models.StatOrdersData
 import com.catering.asparagus.domain.usecases.GetStatOrdersUseCase
+import com.catering.asparagus.ui.util.UiText
+import com.catering.asparagus.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +24,7 @@ enum class ManagementPeriodPreset {
 
 data class ManagementUiState(
     val isLoading: Boolean = false,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val startDate: LocalDate = LocalDate.now().minusWeeks(1),
     val endDate: LocalDate = LocalDate.now(),
     val selectedAgeGroupId: Int? = null,
@@ -122,7 +124,7 @@ class ManagementViewModel @Inject constructor(
             }.onFailure { error ->
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
-                    errorMessage = error.message
+                    errorMessage = error.toUiText()
                 )
             }
         }
