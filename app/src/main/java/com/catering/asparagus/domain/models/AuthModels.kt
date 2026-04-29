@@ -692,3 +692,40 @@ data class MenuDocumentItem(
     @SerialName("created_at") val createdAt: String,
     @SerialName("file_url") val fileUrl: String
 )
+
+/** GET /api/v1/notifications/{page}/{per_page} */
+@Serializable
+data class NotificationItem(
+    val id: String,
+    val datetime: String,
+    val title: String,
+    val body: String,
+    val read: Boolean,
+    @SerialName("event_code") val eventCode: String = "",
+    @SerialName("event_id") val eventId: Int = 0
+)
+
+@Serializable
+data class NotificationsResponse(
+    val success: Boolean,
+    val data: PagedData<NotificationItem>? = null,
+    val message: String? = null
+)
+
+/** POST /api/v1/notifications/read */
+@Serializable
+data class NotificationsReadRequest(
+    val ids: List<String>
+)
+
+@Serializable
+data class NotificationsReadData(
+    val updated: Int
+)
+
+@Serializable
+data class NotificationsReadResponse(
+    val success: Boolean,
+    val data: NotificationsReadData? = null,
+    val message: String? = null
+)

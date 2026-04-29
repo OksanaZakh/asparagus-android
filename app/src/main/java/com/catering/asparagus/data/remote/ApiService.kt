@@ -32,6 +32,7 @@ class ApiService(
     private val actsBaseUrl = "$baseUrl/acts"
     private val invoicesBaseUrl = "$baseUrl/invoices"
     private val menuDocumentsBaseUrl = "$baseUrl/menu_documents"
+    private val notificationsBaseUrl = "$baseUrl/notifications"
 
     suspend fun register(request: RegisterRequest): AuthResponse =
         post("$authBaseUrl/register", request)
@@ -138,6 +139,12 @@ class ApiService(
 
     suspend fun getMenuDocuments(schoolId: Int, page: Int, perPage: Int): MenuDocumentsResponse =
         get("$menuDocumentsBaseUrl/$schoolId/$page/$perPage")
+
+    suspend fun getNotifications(page: Int, perPage: Int): NotificationsResponse =
+        get("$notificationsBaseUrl/$page/$perPage")
+
+    suspend fun markNotificationsRead(request: NotificationsReadRequest): NotificationsReadResponse =
+        post("$notificationsBaseUrl/read", request)
 
     /** Parent order: POST /api/v1/order/parents with eater_id + menu_point_id items. */
     suspend fun createOrder(request: OrderRequest): OrderResponse =

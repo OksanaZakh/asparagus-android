@@ -28,10 +28,11 @@ class ManagementStatsMapperTest {
         )
 
         assertEquals(5, content.summary.totalOrdered)
-        assertEquals(3_500L, content.summary.totalPriceCents)
+        // 2000 kop × 3 orders + 1500 kop × 2 orders
+        assertEquals(9_000L, content.summary.totalPriceCents)
         assertEquals(1, content.sections.size)
         assertEquals(5, content.sections.first().orderedTotal)
-        assertEquals(3_500L, content.sections.first().priceTotalCents)
+        assertEquals(9_000L, content.sections.first().priceTotalCents)
     }
 
     @Test

@@ -24,6 +24,7 @@
     <string name="common_loading">Завантаження...</string>
     <string name="common_error">Помилка</string>
     <string name="common_unknown_error">Невідома помилка</string>
+    <string name="common_retry">Повторити</string>
 
     <!-- Auth -->
     <string name="auth_login">Увійти</string>
@@ -189,7 +190,7 @@
     <string name="management_period_custom">Власний</string>
     <string name="management_filter_all_age">Всі вікові групи</string>
     <string name="management_filter_all_menu_types">Всі типи меню</string>
-    <string name="management_total_orders">Загальна кількість порцій</string>
+    <string name="management_total_orders">Загальна кількість страв</string>
     <string name="management_total_cost">Загальна вартість</string>
     <string name="management_show_chart">Показати графік</string>
     <string name="management_hide_chart">Сховати графік</string>
@@ -299,6 +300,12 @@
     <!-- Welcome / Home -->
     <string name="welcome_greeting">Вітаю, %1$s</string>
     <string name="welcome_balance">Баланс: %1$s</string>
+
+    <!-- Messages -->
+    <string name="messages_mark_all_read">Позначити все як прочитане</string>
+    <string name="messages_empty">Немає повідомлень</string>
+    <string name="messages_load_failed">Не вдалося завантажити повідомлення</string>
+    <string name="messages_mark_all_failed">Не вдалося позначити повідомлення прочитаними</string>
 
     <!-- Messages (sample / list) -->
     <string name="messages_sample_new_menu_title">Нове меню</string>

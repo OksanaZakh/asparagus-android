@@ -51,6 +51,8 @@ interface AsparagusRepository {
     suspend fun getActs(schoolId: Int, page: Int, perPage: Int): Result<ActDocumentsResponse>
     suspend fun getInvoices(schoolId: Int, page: Int, perPage: Int): Result<InvoiceDocumentsResponse>
     suspend fun getMenuDocuments(schoolId: Int, page: Int, perPage: Int): Result<MenuDocumentsResponse>
+    suspend fun getNotifications(page: Int, perPage: Int): Result<NotificationsResponse>
+    suspend fun markNotificationsRead(ids: List<String>): Result<NotificationsReadResponse>
     suspend fun initLiqPayPayment(request: LiqPayInitRequest): Result<LiqPayInitResponse>
     suspend fun getLiqPayPayment(id: Int): Result<LiqPayPaymentStatusResponse>
     suspend fun createOrder(request: OrderRequest): Result<OrderResponse>

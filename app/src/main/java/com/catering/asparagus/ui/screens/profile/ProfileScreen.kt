@@ -36,6 +36,10 @@ import com.catering.asparagus.ui.screens.auth.PRIVACY_POLICY_TEXT
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.compose.runtime.DisposableEffect
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -43,8 +47,8 @@ import java.util.Locale
 import com.catering.asparagus.ui.components.LiqPayCheckoutDialog
 import com.catering.asparagus.ui.util.MenuLocaleFormatter
 
-/** Тимчасово вимкнено: «Повідомлення» та «Налаштування сповіщень». Поставте true, щоб знову показати. */
-private const val SHOW_PROFILE_MESSAGES_AND_NOTIFICATION_SETTINGS = false
+/** Тимчасово вимкнено лише «Налаштування сповіщень». */
+private const val SHOW_PROFILE_NOTIFICATION_SETTINGS = false
 
 @Composable
 fun ProfileScreen(
@@ -60,6 +64,20 @@ fun ProfileScreen(
     onChangePasswordClick: () -> Unit
 ) {
     val viewModel: ProfileViewModel = hiltViewModel()
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshNotificationBadge()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            viewModel.refreshNotificationBadge()
+        }
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     LaunchedEffect(Unit) {
         viewModel.loadProfile()
@@ -185,14 +203,12 @@ fun ProfileScreen(
                 shape = MaterialTheme.shapes.medium
             ) {
                 Column {
-                    if (SHOW_PROFILE_MESSAGES_AND_NOTIFICATION_SETTINGS) {
-                        ProfileMenuItem(
-                            title = stringResource(R.string.profile_messages),
-                            textColor = MaterialTheme.colorScheme.onSurface,
-                            badgeCount = viewModel.unreadMessagesCount
-                        ) { onMessagesClick() }
-                        HorizontalDivider(color = Color(0xFFEEEEEE))
-                    }
+                    ProfileMenuItem(
+                        title = stringResource(R.string.profile_messages),
+                        textColor = MaterialTheme.colorScheme.onSurface,
+                        showUnreadDot = viewModel.hasUnreadNotifications
+                    ) { onMessagesClick() }
+                    HorizontalDivider(color = Color(0xFFEEEEEE))
                     ProfileMenuItem(
                         title = stringResource(R.string.profile_contact_us),
                         textColor = MaterialTheme.colorScheme.onSurface
@@ -224,7 +240,7 @@ fun ProfileScreen(
                         title = stringResource(R.string.auth_policy_title),
                         textColor = MaterialTheme.colorScheme.onSurface
                     ) { showPolicy = true }
-                    if (SHOW_PROFILE_MESSAGES_AND_NOTIFICATION_SETTINGS) {
+                    if (SHOW_PROFILE_NOTIFICATION_SETTINGS) {
                         HorizontalDivider(color = Color(0xFFEEEEEE))
                         ProfileMenuItem(
                             title = stringResource(R.string.profile_notifications),

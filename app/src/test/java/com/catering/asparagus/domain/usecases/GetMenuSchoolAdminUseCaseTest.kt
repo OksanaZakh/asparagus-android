@@ -74,6 +74,8 @@ private class FakeAsparagusRepository(
         notImplemented()
     override suspend fun getMenuDocuments(schoolId: Int, page: Int, perPage: Int): Result<MenuDocumentsResponse> =
         notImplemented()
+    override suspend fun getNotifications(page: Int, perPage: Int): Result<NotificationsResponse> = notImplemented()
+    override suspend fun markNotificationsRead(ids: List<String>): Result<NotificationsReadResponse> = notImplemented()
     override suspend fun initLiqPayPayment(request: LiqPayInitRequest): Result<LiqPayInitResponse> = notImplemented()
     override suspend fun getLiqPayPayment(id: Int): Result<LiqPayPaymentStatusResponse> = notImplemented()
     override suspend fun createOrder(request: OrderRequest): Result<OrderResponse> = notImplemented()

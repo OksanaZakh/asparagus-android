@@ -16,6 +16,7 @@ import com.catering.asparagus.domain.repository.AsparagusRepository
 import com.catering.asparagus.domain.usecases.GetEaterGroupsUseCase
 import com.catering.asparagus.domain.usecases.GetEatersListUseCase
 import com.catering.asparagus.domain.usecases.GetLiqPayPaymentStatusUseCase
+import com.catering.asparagus.domain.usecases.GetNotificationsUseCase
 import com.catering.asparagus.domain.usecases.GetParentsBalanceUseCase
 import com.catering.asparagus.domain.usecases.GetProfileUseCase
 import com.catering.asparagus.domain.usecases.InitLiqPayPaymentUseCase
@@ -46,6 +47,7 @@ class ProfileViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val asparagusRepository: AsparagusRepository,
     private val getProfileUseCase: GetProfileUseCase,
+    private val getNotificationsUseCase: GetNotificationsUseCase,
     private val getEatersListUseCase: GetEatersListUseCase,
     private val getEaterGroupsUseCase: GetEaterGroupsUseCase,
     private val getParentsBalanceUseCase: GetParentsBalanceUseCase,
@@ -63,7 +65,7 @@ class ProfileViewModel @Inject constructor(
     var isLogoutLoading by mutableStateOf(false)
     var isUnregisterLoading by mutableStateOf(false)
     var errorMessage by mutableStateOf<UiText?>(null)
-    var unreadMessagesCount by mutableStateOf(2)
+    var hasUnreadNotifications by mutableStateOf(false)
     var transactions by mutableStateOf<List<Transaction>>(emptyList())
 
     var showTopUpAmountDialog by mutableStateOf(false)
@@ -84,6 +86,25 @@ class ProfileViewModel @Inject constructor(
 
     private val isParent: Boolean
         get() = asparagusRepository.sessionFlow.value.isParent
+
+    fun refreshNotificationBadge() {
+        viewModelScope.launch {
+            hasUnreadNotifications = computeHasAnyUnreadNotification()
+        }
+    }
+
+    private suspend fun computeHasAnyUnreadNotification(): Boolean {
+        var page = 1
+        val perPage = 50
+        repeat(40) {
+            val response = getNotificationsUseCase(page, perPage).getOrNull() ?: return false
+            val data = response.data ?: return false
+            if (data.items.any { !it.read }) return true
+            if (!data.pagination.hasMore) return false
+            page++
+        }
+        return false
+    }
 
     fun loadProfile() {
         viewModelScope.launch {

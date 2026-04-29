@@ -24,6 +24,7 @@ fun ProfileMenuItem(
     title: String,
     textColor: Color = MaterialTheme.colorScheme.onSurface,
     badgeCount: Int? = null,
+    showUnreadDot: Boolean = false,
     isLoading: Boolean = false,
     onClick: () -> Unit
 ) {
@@ -50,6 +51,15 @@ fun ProfileMenuItem(
                     color = textColor,
                     strokeWidth = 2.dp,
                     modifier = Modifier.size(18.dp)
+                )
+            }
+
+            if (showUnreadDot) {
+                Box(
+                    modifier = Modifier
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(Color.Red)
                 )
             }
 

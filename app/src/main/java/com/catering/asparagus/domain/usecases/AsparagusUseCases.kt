@@ -122,6 +122,14 @@ class GetMenuDocumentsUseCase @Inject constructor(private val repo: AsparagusRep
     suspend operator fun invoke(schoolId: Int, page: Int, perPage: Int) = repo.getMenuDocuments(schoolId, page, perPage)
 }
 
+class GetNotificationsUseCase @Inject constructor(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(page: Int, perPage: Int) = repo.getNotifications(page, perPage)
+}
+
+class MarkNotificationsReadUseCase @Inject constructor(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(ids: List<String>) = repo.markNotificationsRead(ids)
+}
+
 class InitLiqPayPaymentUseCase @Inject constructor(private val repo: AsparagusRepository) {
     suspend operator fun invoke(request: LiqPayInitRequest) = repo.initLiqPayPayment(request)
 }

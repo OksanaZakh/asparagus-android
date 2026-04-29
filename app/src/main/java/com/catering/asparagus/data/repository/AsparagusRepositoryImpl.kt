@@ -383,6 +383,24 @@ class AsparagusRepositoryImpl(
         }
     }
 
+    override suspend fun getNotifications(page: Int, perPage: Int) = safeApiCall {
+        val response = apiService.getNotifications(page, perPage)
+        if (response.success && response.data != null) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get notifications")))
+        }
+    }
+
+    override suspend fun markNotificationsRead(ids: List<String>) = safeApiCall {
+        val response = apiService.markNotificationsRead(NotificationsReadRequest(ids = ids))
+        if (response.success && response.data != null) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to mark notifications read")))
+        }
+    }
+
     override suspend fun initLiqPayPayment(request: LiqPayInitRequest) = safeApiCall {
         val response = apiService.initLiqPayPayment(request)
         if (response.success && response.data != null) {

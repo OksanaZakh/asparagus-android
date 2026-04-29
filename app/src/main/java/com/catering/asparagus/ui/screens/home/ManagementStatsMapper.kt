@@ -66,12 +66,13 @@ fun buildManagementContent(
                     .filter { selectedAgeGroupId == null || it.ageGroupId == selectedAgeGroupId }
                     .forEach { ageGroup ->
                         ageGroup.dishTypes.forEach { dishType ->
-                            priceTotalCents += dishType.price.toLong()
                             val bucketKey = dishType.dishTypeId to menuType.menuTypeId
                             val bucket = groupedRows.getOrPut(bucketKey) { linkedMapOf() }
+                            val unitPrice = dishType.price.toLong()
                             dishType.items.forEach { item ->
                                 if (item.ordered <= 0) return@forEach
                                 orderedTotal += item.ordered
+                                priceTotalCents += unitPrice * item.ordered
                                 val existing = bucket[item.id]
                                 if (existing == null) {
                                     bucket[item.id] = ManagementDishRow(
