@@ -164,6 +164,26 @@ class AsparagusRepositoryImpl(
         Result.success(response)
     }
 
+    override suspend fun forgotPassword(request: ForgotPasswordRequest) = safeApiCall {
+        val response = apiService.forgotPassword(request)
+        if (!response.success) {
+            return@safeApiCall Result.failure(
+                IllegalStateException(apiDetail(response.message, "Failed to request password reset"))
+            )
+        }
+        Result.success(Unit)
+    }
+
+    override suspend fun resetPassword(request: ResetPasswordRequest) = safeApiCall {
+        val response = apiService.resetPassword(request)
+        if (!response.success) {
+            return@safeApiCall Result.failure(
+                IllegalStateException(apiDetail(response.message, "Failed to reset password"))
+            )
+        }
+        Result.success(Unit)
+    }
+
     override suspend fun changePassword(request: ChangePasswordRequest) = safeApiCall {
         val response = apiService.changePassword(request)
         if (!response.success) {

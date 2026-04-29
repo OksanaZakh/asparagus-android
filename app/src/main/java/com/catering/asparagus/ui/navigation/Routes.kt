@@ -18,6 +18,9 @@ data class Verify(val email: String)
 object Forgot
 
 @Serializable
+data class ResetPassword(val email: String)
+
+@Serializable
 object Home
 
 @Serializable

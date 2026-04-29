@@ -28,6 +28,17 @@ data class VerifyRequest(
 )
 
 @Serializable
+data class ForgotPasswordRequest(
+    val email: String
+)
+
+@Serializable
+data class ResetPasswordRequest(
+    val code: String,
+    @SerialName("new_password") val newPassword: String
+)
+
+@Serializable
 data class ChangePasswordRequest(
     val password: String,
     @SerialName("new_password") val newPassword: String

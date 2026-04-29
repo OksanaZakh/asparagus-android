@@ -56,8 +56,12 @@
     <string name="auth_enter_school_code">Введіть код закладу</string>
     <string name="auth_confirm">Підтвердити</string>
     <string name="auth_password_recovery">Відновлення пароля</string>
-    <string name="auth_password_recovery_description">Введіть email, на який ми надішлемо інструкції для відновлення пароля</string>
-    <string name="auth_send_instructions">Надіслати інструкцію</string>
+    <string name="auth_password_recovery_description">Введіть email — надішлемо код для встановлення нового пароля</string>
+    <string name="auth_send_instructions">Надіслати код</string>
+    <string name="auth_reset_password_title">Новий пароль</string>
+    <string name="auth_reset_password_description">Введіть код з електронного листа та новий пароль для</string>
+    <string name="auth_reset_password_code_label">Код з листа</string>
+    <string name="auth_reset_password_submit">Змінити пароль</string>
     <string name="auth_fill_all_fields">Будь ласка, заповніть всі поля</string>
     <string name="auth_enter_name_error">Будь ласка, введіть ім\'я</string>
     <string name="auth_enter_surname_error">Будь ласка, введіть прізвище</string>
@@ -294,8 +298,6 @@
     <string name="auth_hide_password">Приховати пароль</string>
     <string name="auth_show_password">Показати пароль</string>
     <string name="auth_error_invalid_credentials">Пароль чи пошта введені невірно. Спробуйте ще!</string>
-    <string name="auth_info">Інформація</string>
-    <string name="auth_feature_later">Функція відновлення пароля буде реалізована пізніше</string>
 
     <!-- Welcome / Home -->
     <string name="welcome_greeting">Вітаю, %1$s</string>

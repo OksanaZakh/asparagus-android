@@ -78,9 +78,11 @@ object AppModule {
                     }
                     sendWithoutRequest { request ->
                         val path = request.url.pathSegments.joinToString("/")
-                        !path.contains("login") && 
-                        !path.contains("register") && 
-                        !path.contains("verify")
+                        !path.contains("login") &&
+                        !path.contains("register") &&
+                        !path.contains("verify") &&
+                        !path.contains("forgot-password") &&
+                        !path.contains("reset-password")
                     }
                 }
             }

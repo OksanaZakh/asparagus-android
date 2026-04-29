@@ -40,6 +40,8 @@ private class FakeChangePasswordRepository(
     override suspend fun register(request: RegisterRequest): Result<AuthResponse> = notImplemented()
     override suspend fun login(request: LoginRequest): Result<AuthResponse> = notImplemented()
     override suspend fun verifyEmail(request: VerifyRequest): Result<AuthResponse> = notImplemented()
+    override suspend fun forgotPassword(request: ForgotPasswordRequest): Result<Unit> = notImplemented()
+    override suspend fun resetPassword(request: ResetPasswordRequest): Result<Unit> = notImplemented()
     override suspend fun logout(): Result<Unit> = notImplemented()
     override suspend fun getProfile(): Result<UserProfileResponse> = notImplemented()
     override suspend fun getSchoolInfo(): Result<SchoolInfoResponse> = notImplemented()

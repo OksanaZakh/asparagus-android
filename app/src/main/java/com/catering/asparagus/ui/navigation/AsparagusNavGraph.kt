@@ -14,6 +14,7 @@ import com.catering.asparagus.ui.screens.auth.EmailVerificationScreen
 import com.catering.asparagus.ui.screens.auth.ForgotPasswordScreen
 import com.catering.asparagus.ui.screens.auth.LoginScreen
 import com.catering.asparagus.ui.screens.auth.RegistrationScreen
+import com.catering.asparagus.ui.screens.auth.ResetPasswordScreen
 import com.catering.asparagus.ui.screens.home.HomeScreen
 import com.catering.asparagus.ui.screens.onboarding.ChildOnboardingScreen
 import com.catering.asparagus.ui.screens.splash.SplashScreen
@@ -48,9 +49,10 @@ fun AsparagusNavGraph(
         
         val currentDestination = navController.currentDestination
         
-        val isInAuthFlow = currentDestination?.hasRoute<Register>() == true || 
-                           currentDestination?.hasRoute<Verify>() == true || 
-                           currentDestination?.hasRoute<Forgot>() == true
+        val isInAuthFlow = currentDestination?.hasRoute<Register>() == true ||
+                           currentDestination?.hasRoute<Verify>() == true ||
+                           currentDestination?.hasRoute<Forgot>() == true ||
+                           currentDestination?.hasRoute<ResetPassword>() == true
         
         // Only navigate if we're not already on the target destination and not in auth flow
         val isAtDestination = when (destination) {
@@ -119,7 +121,22 @@ fun AsparagusNavGraph(
             )
         }
         composable<Forgot> {
-            ForgotPasswordScreen(onBack = { navController.popBackStack() })
+            ForgotPasswordScreen(
+                onBack = { navController.popBackStack() },
+                onCodeSent = { email -> navController.navigate(ResetPassword(email = email)) }
+            )
+        }
+        composable<ResetPassword> { backStackEntry ->
+            val route: ResetPassword = backStackEntry.toRoute()
+            ResetPasswordScreen(
+                email = route.email,
+                onBack = { navController.popBackStack() },
+                onSuccess = {
+                    navController.navigate(Login) {
+                        popUpTo<Login> { inclusive = true }
+                    }
+                }
+            )
         }
         composable<Onboarding> {
             ChildOnboardingScreen(

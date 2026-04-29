@@ -46,6 +46,12 @@ class ApiService(
     suspend fun changePassword(request: ChangePasswordRequest): ChangePasswordResponse =
         post("$authBaseUrl/change-password", request)
 
+    suspend fun forgotPassword(request: ForgotPasswordRequest): ChangePasswordResponse =
+        post("$authBaseUrl/forgot-password", request)
+
+    suspend fun resetPassword(request: ResetPasswordRequest): ChangePasswordResponse =
+        post("$authBaseUrl/reset-password", request)
+
     suspend fun logout() {
         post<Unit>("$authBaseUrl/logout", body = null)
     }
