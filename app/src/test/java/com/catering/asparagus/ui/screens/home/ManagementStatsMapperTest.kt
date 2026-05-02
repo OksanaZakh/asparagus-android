@@ -48,6 +48,79 @@ class ManagementStatsMapperTest {
         assertTrue(content.sections.first().isDimmed)
     }
 
+    @Test
+    fun buildManagementContent_complexPrice_usesAgeGroupPriceTimesMainPortions() {
+        val data = StatOrdersData(
+            startDate = "2026-01-01",
+            endDate = "2026-01-31",
+            ageGroups = listOf(MenuParentsAgeGroup(id = 1, name = "Школа", staff = 1)),
+            menuTypes = listOf(MenuParentsMenuType(id = 1, name = "Основне")),
+            dishGroups = listOf(MenuParentsDishGroup(id = 1, name = "Сніданок")),
+            dishTypes = listOf(
+                MenuParentsDishType(id = 1, name = "Основна"),
+                MenuParentsDishType(id = 2, name = "Салат")
+            ),
+            measures = listOf(MenuParentsMeasure(id = 1, name = "г")),
+            eatings = listOf(
+                StatOrdersEating(
+                    eatingId = 1,
+                    menuTypes = listOf(
+                        StatOrdersMenuType(
+                            menuTypeId = 1,
+                            ageGroups = listOf(
+                                StatOrdersAgeGroup(
+                                    ageGroupId = 1,
+                                    price = 12_000,
+                                    dishTypes = listOf(
+                                        StatOrdersDishType(
+                                            dishTypeId = 1,
+                                            requiredDishType = 1,
+                                            isMain = 1,
+                                            items = listOf(
+                                                StatOrdersItem(
+                                                    id = 10,
+                                                    name = "Боул",
+                                                    count = 100,
+                                                    measureId = 1,
+                                                    ordered = 4
+                                                )
+                                            ),
+                                            price = 0
+                                        ),
+                                        StatOrdersDishType(
+                                            dishTypeId = 2,
+                                            requiredDishType = 1,
+                                            isMain = 0,
+                                            items = listOf(
+                                                StatOrdersItem(
+                                                    id = 11,
+                                                    name = "Салат",
+                                                    count = 50,
+                                                    measureId = 1,
+                                                    ordered = 4
+                                                )
+                                            ),
+                                            price = 0
+                                        )
+                                    )
+                                )
+                            )
+                        )
+                    )
+                )
+            )
+        )
+
+        val content = buildManagementContent(
+            data = data,
+            selectedAgeGroupId = null,
+            selectedMenuTypeId = null
+        )
+
+        assertEquals(8, content.summary.totalOrdered)
+        assertEquals(48_000L, content.summary.totalPriceCents)
+    }
+
     private fun fakeStatOrdersData(): StatOrdersData {
         return StatOrdersData(
             startDate = "2026-01-01",

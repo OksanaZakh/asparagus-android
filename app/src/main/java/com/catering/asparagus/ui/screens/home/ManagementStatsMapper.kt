@@ -1,6 +1,29 @@
 package com.catering.asparagus.ui.screens.home
 
 import com.catering.asparagus.domain.models.StatOrdersData
+import com.catering.asparagus.domain.models.StatOrdersDishType
+
+private fun resolveMainDishTypeIndices(dishTypes: List<StatOrdersDishType>): Set<Int> {
+    val n = dishTypes.size
+    if (n == 0) return emptySet()
+    if (dishTypes.any { it.isMain != 0 }) {
+        return dishTypes.indices.filter { dishTypes[it].isMain != 0 }.toSet()
+    }
+    if (n >= 2) return setOf(1)
+    return setOf(0)
+}
+
+private fun mainSectionsOrderedSum(dishTypes: List<StatOrdersDishType>): Int {
+    val mainIdx = resolveMainDishTypeIndices(dishTypes)
+    var sum = 0
+    dishTypes.forEachIndexed { idx, dishType ->
+        if (idx !in mainIdx) return@forEachIndexed
+        dishType.items.forEach { item ->
+            if (item.ordered > 0) sum += item.ordered
+        }
+    }
+    return sum
+}
 
 data class ManagementSummary(
     val totalOrdered: Int,
@@ -68,11 +91,9 @@ fun buildManagementContent(
                         ageGroup.dishTypes.forEach { dishType ->
                             val bucketKey = dishType.dishTypeId to menuType.menuTypeId
                             val bucket = groupedRows.getOrPut(bucketKey) { linkedMapOf() }
-                            val unitPrice = dishType.price.toLong()
                             dishType.items.forEach { item ->
                                 if (item.ordered <= 0) return@forEach
                                 orderedTotal += item.ordered
-                                priceTotalCents += unitPrice * item.ordered
                                 val existing = bucket[item.id]
                                 if (existing == null) {
                                     bucket[item.id] = ManagementDishRow(
@@ -88,6 +109,19 @@ fun buildManagementContent(
                                     )
                                 } else {
                                     bucket[item.id] = existing.copy(ordered = existing.ordered + item.ordered)
+                                }
+                            }
+                        }
+                        if (ageGroup.price > 0) {
+                            priceTotalCents += ageGroup.price.toLong() * mainSectionsOrderedSum(ageGroup.dishTypes)
+                        } else {
+                            ageGroup.dishTypes.forEach { dishType ->
+                                val unitPrice = dishType.price.toLong()
+                                if (unitPrice <= 0L) return@forEach
+                                dishType.items.forEach { item ->
+                                    if (item.ordered > 0) {
+                                        priceTotalCents += unitPrice * item.ordered
+                                    }
                                 }
                             }
                         }
