@@ -171,18 +171,29 @@ private fun AdminMenuRoute(
 
         uiState.adminMenuData != null &&
             uiState.adminSetupPhase != AdminMenuSetupPhase.READY -> {
-            val adminData = uiState.adminMenuData!!
+            val ageId = uiState.selectedAdminAgeGroupId
+            val menuTypesForPhase = when (uiState.adminSetupPhase) {
+                AdminMenuSetupPhase.PICK_MENU_TYPE ->
+                    if (ageId != null) {
+                        uiState.menuTypes.filter { mt ->
+                            uiState.populatedAdminMenuPairs.contains(mt.id to ageId)
+                        }
+                    } else {
+                        uiState.menuTypes
+                    }
+                else -> uiState.menuTypes
+            }
             Box(modifier = Modifier.fillMaxSize()) {
                 AdminMenuSetupContent(
                     padding = padding,
                     phase = uiState.adminSetupPhase,
-                    ageGroups = adminData.ageGroups,
-                    menuTypes = uiState.menuTypes,
+                    ageGroups = uiState.adminSetupAgeGroups,
+                    menuTypes = menuTypesForPhase,
                     schoolName = uiState.schoolName,
                     onAgeSelected = viewModel::selectAdminAgeGroup,
                     onMenuTypeSelected = viewModel::selectAdminMenuType,
                     onBackFromMenuType = viewModel::adminSetupBack,
-                    showBackFromMenuType = adminData.ageGroups.size > 1
+                    showBackFromMenuType = uiState.adminSetupAgeGroups.size > 1
                 )
                 SnackbarHost(
                     hostState = snackbarHostState,

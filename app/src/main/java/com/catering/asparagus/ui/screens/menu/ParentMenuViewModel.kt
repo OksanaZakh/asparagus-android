@@ -232,10 +232,14 @@ class ParentMenuViewModel @Inject constructor(
         _uiState.update { state ->
             var selDate = state.selectedDate
             if (selDate == null && activeDates.isNotEmpty()) selDate = activeDates.first()
-            val dishGroups = data.dishGroups.mapIndexed { index, g ->
-                DishGroup(id = g.id, name = g.name, ord = index)
-            }
+            val eatingIdsWithPayload = eatingIdsWithParentsMenuPayload(data.days)
+            val dishGroups = data.dishGroups
+                .filter { it.id in eatingIdsWithPayload }
+                .mapIndexed { index, g ->
+                    DishGroup(id = g.id, name = g.name, ord = index)
+                }
             var selGroup = state.selectedDishGroup
+            if (selGroup != null && dishGroups.none { it.id == selGroup.id }) selGroup = null
             if (selGroup == null && dishGroups.isNotEmpty()) selGroup = dishGroups.first()
             val dishTypes = data.dishTypes.mapIndexed { index, t ->
                 DishType(id = t.id, name = t.name, ord = index, required = 0)

@@ -420,6 +420,8 @@ private fun TransactionsCard(
     val sortedTransactions = remember(transactions) { transactions.sortedByDescending { it.date ?: LocalDateTime.MIN } }
     val latestTransactions = remember(sortedTransactions) { sortedTransactions.take(2) }
     val showHistoryShortcut = sortedTransactions.size > 2
+    val transactionsBottomPadding =
+        if (sortedTransactions.size == 1 || sortedTransactions.size == 2) 16.dp else 0.dp
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = Color.White),
@@ -429,7 +431,12 @@ private fun TransactionsCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 16.dp, start = 16.dp, end = 16.dp)
+                .padding(
+                    top = 16.dp,
+                    start = 16.dp,
+                    end = 16.dp,
+                    bottom = transactionsBottomPadding
+                )
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),

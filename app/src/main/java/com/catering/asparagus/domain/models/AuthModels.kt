@@ -93,7 +93,8 @@ data class UserProfile(
     val surname: String,
     val patronymic: String,
     val phone: String,
-    @SerialName("email_code") val emailCode: String,
+    /** May be null after password change or when the server clears pending email verification. */
+    @SerialName("email_code") val emailCode: String? = null,
     val email: String,
     @SerialName("school_id") val schoolId: Int,
     val active: Int = 1,
@@ -598,7 +599,8 @@ data class StatOrdersDishType(
     @SerialName("dish_type_id") val dishTypeId: Int,
     @SerialName("required_dish_type") val requiredDishType: Int = 0,
     val items: List<StatOrdersItem> = emptyList(),
-    val price: Int = 0
+    val price: Int = 0,
+    @SerialName("is_main") val isMain: Int = 0
 )
 
 @Serializable

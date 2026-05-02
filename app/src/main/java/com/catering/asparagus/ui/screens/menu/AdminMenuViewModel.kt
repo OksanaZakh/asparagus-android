@@ -70,7 +70,10 @@ class AdminMenuViewModel @Inject constructor(
         get() {
             val data = _uiState.value.adminMenuData ?: return false
             if (_uiState.value.adminSetupPhase != AdminMenuSetupPhase.READY) return false
-            return initialAdminSetupPhase(data.ageGroups.size, data.menuTypes.size) != AdminMenuSetupPhase.READY
+            val pairs = computePopulatedAdminMenuPairs(data)
+            val ageN = data.ageGroups.count { ag -> pairs.any { it.second == ag.id } }
+            val menuN = data.menuTypes.count { mt -> pairs.any { it.first == mt.id } }
+            return initialAdminSetupPhase(ageN, menuN) != AdminMenuSetupPhase.READY
         }
 
     val isDeadlinePassed: Boolean
@@ -119,7 +122,14 @@ class AdminMenuViewModel @Inject constructor(
     fun loadAll() {
         viewModelScope.launch {
             if (_uiState.value.isLoading) return@launch
-            _uiState.update { it.copy(isLoading = true, adminMenuData = null) }
+            _uiState.update {
+                it.copy(
+                    isLoading = true,
+                    adminMenuData = null,
+                    adminSetupAgeGroups = emptyList(),
+                    populatedAdminMenuPairs = emptySet()
+                )
+            }
 
             if (asparagusRepository.sessionFlow.value.orderPolicy == null) {
                 getSchoolInfoUseCase()
@@ -156,7 +166,9 @@ class AdminMenuViewModel @Inject constructor(
                         menuSections = emptyList(),
                         tableware = emptyList(),
                         adminSetupPhase = AdminMenuSetupPhase.READY,
-                        adminAgeGroupPriceKopiykas = 0
+                        adminAgeGroupPriceKopiykas = 0,
+                        adminSetupAgeGroups = emptyList(),
+                        populatedAdminMenuPairs = emptySet()
                     )
                 }
             }
@@ -182,18 +194,25 @@ class AdminMenuViewModel @Inject constructor(
         _uiState.update { state ->
             var selDate = state.selectedDate
             if (selDate == null && activeDates.isNotEmpty()) selDate = activeDates.first()
-            val dishGroups = data.dishGroups.mapIndexed { index, g ->
-                DishGroup(id = g.id, name = g.name, ord = index)
-            }
+            val eatingIdsWithPayload = eatingIdsWithSchoolMenuPayload(data)
+            val dishGroups = data.dishGroups
+                .filter { it.id in eatingIdsWithPayload }
+                .mapIndexed { index, g ->
+                    DishGroup(id = g.id, name = g.name, ord = index)
+                }
             var selGroup = state.selectedDishGroup
+            if (selGroup != null && dishGroups.none { it.id == selGroup.id }) selGroup = null
             if (selGroup == null && dishGroups.isNotEmpty()) selGroup = dishGroups.first()
             val dishTypes = data.dishTypes.mapIndexed { index, t ->
                 DishType(id = t.id, name = t.name, ord = index, required = 0)
             }
             val dishMeasures = data.measures.map { DishMeasure(id = it.id, name = it.name) }
-            val menuTypes = data.menuTypes.mapIndexed { index, m ->
+            val pairs = computePopulatedAdminMenuPairs(data)
+            val filteredMetaMenuTypes = data.menuTypes.filter { mt -> pairs.any { it.first == mt.id } }
+            val menuTypes = filteredMetaMenuTypes.mapIndexed { index, m ->
                 MenuType(id = m.id, name = m.name, ord = index)
             }
+            val adminSetupAgeGroups = data.ageGroups.filter { ag -> pairs.any { it.second == ag.id } }
             state.copy(
                 activeDates = activeDates,
                 displayDates = menuScrollStripDates(activeDates),
@@ -202,17 +221,30 @@ class AdminMenuViewModel @Inject constructor(
                 selectedDishGroup = selGroup,
                 dishTypes = dishTypes,
                 dishMeasures = dishMeasures,
-                menuTypes = menuTypes
+                menuTypes = menuTypes,
+                populatedAdminMenuPairs = pairs,
+                adminSetupAgeGroups = adminSetupAgeGroups
             )
         }
     }
 
     private fun applyAdminSelectionFromLoadedData(data: MenuSchoolAdminData) {
-        val ageCount = data.ageGroups.size
-        val menuTypeCount = data.menuTypes.size
+        val pairs = computePopulatedAdminMenuPairs(data)
+        val selectableAges = data.ageGroups.filter { ag -> pairs.any { it.second == ag.id } }
+        val selectableMenuTypes = data.menuTypes.filter { mt -> pairs.any { it.first == mt.id } }
+        val ageCount = selectableAges.size
+        val menuTypeCount = selectableMenuTypes.size
         val phase = initialAdminSetupPhase(ageCount, menuTypeCount)
-        val ageId = if (ageCount <= 1) data.ageGroups.firstOrNull()?.id else null
-        val menuTypeId = if (menuTypeCount <= 1) data.menuTypes.firstOrNull()?.id else null
+        val ageId = if (ageCount <= 1) selectableAges.firstOrNull()?.id else null
+        val menuTypeId = if (menuTypeCount <= 1) {
+            when {
+                ageId != null ->
+                    selectableMenuTypes.firstOrNull { pairs.contains(it.id to ageId) }?.id
+                else -> selectableMenuTypes.firstOrNull()?.id
+            }
+        } else {
+            null
+        }
         _uiState.update {
             it.copy(
                 adminSetupPhase = phase,
@@ -224,11 +256,14 @@ class AdminMenuViewModel @Inject constructor(
 
     fun selectAdminAgeGroup(ageGroupId: Int) {
         _uiState.update { state ->
-            val menuTypeCount = state.adminMenuData?.menuTypes?.size ?: 0
-            val newPhase = phaseAfterAgeSelected(menuTypeCount)
+            val data = state.adminMenuData
+            val pairs = data?.let(::computePopulatedAdminMenuPairs) ?: emptySet()
+            val menuTypeIdsForAge = pairs.filter { it.second == ageGroupId }.map { it.first }.toSet()
+            val newPhase = phaseAfterAgeSelected(menuTypeIdsForAge.size)
             val newMenuTypeId =
                 if (newPhase == AdminMenuSetupPhase.READY) {
-                    state.adminMenuData?.menuTypes?.firstOrNull()?.id
+                    state.menuTypes.firstOrNull { it.id in menuTypeIdsForAge }?.id
+                        ?: state.menuTypes.firstOrNull()?.id
                 } else {
                     state.selectedAdminMenuTypeId
                 }
@@ -259,13 +294,13 @@ class AdminMenuViewModel @Inject constructor(
     fun adminSetupBack() {
         val data = _uiState.value.adminMenuData ?: return
         if (_uiState.value.adminSetupPhase != AdminMenuSetupPhase.PICK_MENU_TYPE) return
-        if (data.ageGroups.size <= 1) return
-        _uiState.update {
-            it.copy(
+        if (_uiState.value.adminSetupAgeGroups.size <= 1) return
+        _uiState.update { state ->
+            state.copy(
                 adminSetupPhase = AdminMenuSetupPhase.PICK_AGE,
                 selectedAdminAgeGroupId = null,
                 selectedAdminMenuTypeId =
-                    if (data.menuTypes.size <= 1) data.menuTypes.firstOrNull()?.id else null
+                    if (state.menuTypes.size <= 1) state.menuTypes.firstOrNull()?.id else null
             )
         }
         viewModelScope.launch {
