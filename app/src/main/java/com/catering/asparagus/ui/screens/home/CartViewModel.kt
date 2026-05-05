@@ -73,14 +73,35 @@ class CartViewModel @Inject constructor(
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
 
             if (isAdmin) {
-                val schoolOrderItems = cartEntries
-                    .flatMap { it.menuPointIds }
-                    .groupingBy { it }
-                    .eachCount()
-                    .map { (menuPointId, count) ->
-                        SchoolOrderItem(menuPointId = menuPointId, count = count)
+                for (entry in cartEntries) {
+                    val schoolOrderItems = entry.menuPointIds
+                        .groupingBy { it }
+                        .eachCount()
+                        .map { (menuPointId, count) ->
+                            SchoolOrderItem(menuPointId = menuPointId, count = count)
+                        }
+                    val result = createSchoolOrderUseCase(schoolOrderItems)
+                    if (result.isFailure) {
+                        _uiState.value = _uiState.value.copy(
+                            isLoading = false,
+                            errorMessage = result.exceptionOrNull()?.toUiText()
+                                ?: UiText.StringResource(R.string.error_unknown)
+                        )
+                        return@launch
                     }
-                val result = createSchoolOrderUseCase(schoolOrderItems)
+                }
+                _uiState.value = _uiState.value.copy(isLoading = false, orderSuccess = true)
+                cartRepository.clear()
+                onOrderSuccess()
+                return@launch
+            }
+
+            for (entry in cartEntries) {
+                val request = OrderRequest(
+                    eaterId = entry.eaterId,
+                    items = entry.menuPointIds.map { OrderRequestItem(menuPointId = it) }
+                )
+                val result = createOrderUseCase(request)
                 if (result.isFailure) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
@@ -89,37 +110,10 @@ class CartViewModel @Inject constructor(
                     )
                     return@launch
                 }
-                _uiState.value = _uiState.value.copy(isLoading = false, orderSuccess = true)
-                cartRepository.clear()
-                onOrderSuccess()
-                return@launch
             }
-
-            // Parent flow: unchanged
-            val entriesByEater = cartEntries.groupBy { it.eaterId }
-            var hasError = false
-            for ((eaterId, entries) in entriesByEater) {
-                val menuPointIds = entries.flatMap { it.menuPointIds }
-                val request = OrderRequest(
-                    eaterId = eaterId,
-                    items = menuPointIds.map { OrderRequestItem(menuPointId = it) }
-                )
-                val result = createOrderUseCase(request)
-                if (result.isFailure) {
-                    hasError = true
-                    _uiState.value = _uiState.value.copy(
-                        isLoading = false,
-                        errorMessage = result.exceptionOrNull()?.toUiText()
-                            ?: UiText.StringResource(R.string.error_unknown)
-                    )
-                    break
-                }
-            }
-            if (!hasError) {
-                _uiState.value = _uiState.value.copy(isLoading = false, orderSuccess = true)
-                cartRepository.clear()
-                onOrderSuccess()
-            }
+            _uiState.value = _uiState.value.copy(isLoading = false, orderSuccess = true)
+            cartRepository.clear()
+            onOrderSuccess()
         }
     }
     
