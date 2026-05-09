@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -7,12 +9,29 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+val signingProperties = Properties().apply {
+    val signingPropertiesFile = rootProject.file("signing.properties")
+    if (signingPropertiesFile.exists()) {
+        signingPropertiesFile.inputStream().use(::load)
+    }
+}
+
+fun signingProperty(name: String): String? = signingProperties.getProperty(name)
+
+val releaseSigningKeys = listOf(
+    "ASPARAGUS_UPLOAD_STORE_FILE",
+    "ASPARAGUS_UPLOAD_STORE_PASSWORD",
+    "ASPARAGUS_UPLOAD_KEY_ALIAS",
+    "ASPARAGUS_UPLOAD_KEY_PASSWORD",
+)
+val hasReleaseSigning = releaseSigningKeys.all { !signingProperty(it).isNullOrBlank() }
+
 android {
-    namespace = "com.catering.asparagus"
+    namespace = "com.catering.asparagus.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.catering.asparagus"
+        applicationId = "com.catering.asparagus.app"
         minSdk = 31
         targetSdk = 36
         versionCode = 1
@@ -24,8 +43,22 @@ android {
         buildConfigField("String", "BASE_URL", "\"https://app.asparagus-food.com/api/v1\"")
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(signingProperty("ASPARAGUS_UPLOAD_STORE_FILE")!!)
+                storePassword = signingProperty("ASPARAGUS_UPLOAD_STORE_PASSWORD")
+                keyAlias = signingProperty("ASPARAGUS_UPLOAD_KEY_ALIAS")
+                keyPassword = signingProperty("ASPARAGUS_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),

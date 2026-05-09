@@ -81,8 +81,6 @@
     <string name="auth_privacy_agreement_policy_text">Політикою конфіденційності</string>
     <string name="auth_terms_title">Умови надання послуг</string>
     <string name="auth_policy_title">Політика конфіденційності</string>
-    <string name="auth_privacy_rules_url">https://www.google.com</string>
-    <string name="auth_privacy_policy_url">https://www.facebook.com</string>
 
     <!-- Onboarding -->
     <string name="onboarding_title">Онбордінг</string>
