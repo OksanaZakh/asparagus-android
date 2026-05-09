@@ -73,7 +73,10 @@ fun AsparagusNavGraph(
 
         if (!isInAuthFlow && !isAtDestination) {
             navController.navigate(destination) {
-                popUpTo(navController.graph.startDestinationId) { inclusive = true }
+                // Clear the entire nav graph back stack (not only Splash). After Splash → Login,
+                // startDestinationId is no longer on the stack, so popUpTo(Splash) would not pop Login
+                // and Back from Home would incorrectly return to Login.
+                popUpTo(navController.graph.id) { inclusive = true }
             }
         }
     }
