@@ -11,7 +11,9 @@ import com.catering.asparagus.app.domain.models.MenuType
 import com.catering.asparagus.app.domain.models.CreateEaterRequest
 import com.catering.asparagus.app.domain.usecases.CreateEaterUseCase
 import com.catering.asparagus.app.domain.usecases.GetEaterGroupsUseCase
+import com.catering.asparagus.app.domain.usecases.GetEatersListUseCase
 import com.catering.asparagus.app.domain.usecases.GetMenuTypesUseCase
+import com.catering.asparagus.app.domain.usecases.RefreshChildOnboardingStatusUseCase
 import com.catering.asparagus.app.ui.util.UiText
 import com.catering.asparagus.app.ui.util.toUiText
 import android.content.Context
@@ -25,6 +27,8 @@ class ChildOnboardingViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val getEaterGroupsUseCase: GetEaterGroupsUseCase,
     private val getMenuTypesUseCase: GetMenuTypesUseCase,
+    private val getEatersListUseCase: GetEatersListUseCase,
+    private val refreshChildOnboardingStatusUseCase: RefreshChildOnboardingStatusUseCase,
     private val createEaterUseCase: CreateEaterUseCase
 ) : ViewModel() {
 
@@ -51,6 +55,8 @@ class ChildOnboardingViewModel @Inject constructor(
     var isSubmitting by mutableStateOf(false)
     var errorMessage by mutableStateOf<UiText?>(null)
     var showSuccessPrompt by mutableStateOf(false)
+    var existingChildrenCount by mutableStateOf(0)
+    var shouldFinishOnboarding by mutableStateOf(false)
 
     var nameError by mutableStateOf<UiText?>(null)
     var surnameError by mutableStateOf<UiText?>(null)
@@ -61,6 +67,15 @@ class ChildOnboardingViewModel @Inject constructor(
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
+
+            getEatersListUseCase()
+                .onSuccess { response ->
+                    existingChildrenCount = response.data.size
+                    if (response.data.isNotEmpty()) {
+                        refreshChildOnboardingStatusUseCase()
+                        shouldFinishOnboarding = true
+                    }
+                }
 
             getEaterGroupsUseCase()
                 .onSuccess { response ->
@@ -83,6 +98,13 @@ class ChildOnboardingViewModel @Inject constructor(
                 }
 
             isLoading = false
+        }
+    }
+
+    fun onContinueWithExistingChildren() {
+        viewModelScope.launch {
+            refreshChildOnboardingStatusUseCase()
+            shouldFinishOnboarding = true
         }
     }
 

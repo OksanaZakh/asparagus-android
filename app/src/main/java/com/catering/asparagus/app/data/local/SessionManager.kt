@@ -3,6 +3,7 @@ package com.catering.asparagus.app.data.local
 import android.content.Context
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
+import com.catering.asparagus.app.domain.models.UserRole
 import com.catering.asparagus.app.domain.repository.SessionState
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
@@ -37,6 +38,7 @@ class SessionManager(
 
     private object Keys {
         val TOKEN = stringPreferencesKey("auth_token")
+        val USER_ROLE = stringPreferencesKey("user_role")
         val POLICY = stringPreferencesKey("order_policy")
         val SCHOOL = stringPreferencesKey("school_name")
         val ONBOARDING = booleanPreferencesKey("needs_onboarding")
@@ -44,9 +46,18 @@ class SessionManager(
 
     val sessionState: StateFlow<SessionState> = context.dataStore.data
         .map { prefs ->
+            val policyValue = prefs[Keys.POLICY]?.decrypt()
+            val storedUserRole = prefs[Keys.USER_ROLE]?.decrypt()
+            val userRole = storedUserRole ?: policyValue?.takeIf { UserRole.fromRaw(it) != null }
+            val orderPolicy = when {
+                storedUserRole != null -> policyValue
+                UserRole.fromRaw(policyValue) != null -> null
+                else -> policyValue
+            }
             SessionState(
                 token = prefs[Keys.TOKEN]?.decrypt(),
-                orderPolicy = prefs[Keys.POLICY]?.decrypt(),
+                userRole = userRole,
+                orderPolicy = orderPolicy,
                 schoolName = prefs[Keys.SCHOOL]?.decrypt(),
                 needsChildOnboarding = prefs[Keys.ONBOARDING]
             )
@@ -81,6 +92,7 @@ class SessionManager(
 
     suspend fun updateSession(
         token: String? = null,
+        userRole: String? = null,
         policy: String? = null,
         school: String? = null,
         onboarding: Boolean? = null
@@ -88,6 +100,7 @@ class SessionManager(
         if (token != null) _tokenCache.value = token
         context.dataStore.edit { prefs ->
             if (token != null) prefs[Keys.TOKEN] = token.encrypt()
+            if (userRole != null) prefs[Keys.USER_ROLE] = userRole.encrypt()
             if (policy != null) prefs[Keys.POLICY] = policy.encrypt()
             if (school != null) prefs[Keys.SCHOOL] = school.encrypt()
             if (onboarding != null) prefs[Keys.ONBOARDING] = onboarding

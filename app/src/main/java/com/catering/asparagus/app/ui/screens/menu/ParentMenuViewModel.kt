@@ -137,7 +137,7 @@ class ParentMenuViewModel @Inject constructor(
                 it.copy(isLoading = true, parentsMenuData = null)
             }
 
-            if (asparagusRepository.sessionFlow.value.orderPolicy == null) {
+            if (asparagusRepository.sessionFlow.value.schoolName.isNullOrBlank()) {
                 getSchoolInfoUseCase()
             }
 

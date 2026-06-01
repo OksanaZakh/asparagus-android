@@ -107,6 +107,8 @@
     <string name="onboarding_success_message">Бажаєте додати ще одну дитину?</string>
     <string name="onboarding_add_another">Додати ще</string>
     <string name="onboarding_go_home">На головну</string>
+    <string name="onboarding_continue">Продовжити</string>
+    <string name="onboarding_existing_children_message">У вас уже є додані діти. Натисніть «Продовжити», щоб перейти до застосунку.</string>
     <string name="onboarding_error_message">Щось пішло не так! Будь ласка, спробуйте пізніше!</string>
 
     <!-- Navigation -->

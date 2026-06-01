@@ -42,13 +42,13 @@ class AsparagusRepositoryImpl(
                 val eaters = apiService.getEatersListWithToken(token)
                 eaters.data.isEmpty()
             } catch (e: Exception) {
-                true
+                sessionManager.sessionState.value.needsChildOnboarding ?: true
             }
         }
 
         sessionManager.updateSession(
             token = token,
-            policy = role,
+            userRole = role,
             onboarding = needsOnboarding
         )
         bearerTokenClearer.clearBearerToken()
@@ -75,24 +75,35 @@ class AsparagusRepositoryImpl(
             )
         }
 
-        val policy = school.orderPolicy
-
-        var needsOnboarding: Boolean? = null
-        if (UserRole.fromRaw(policy) == UserRole.parent) {
-            needsOnboarding = try {
-                val eaters = apiService.getEatersList()
-                eaters.data.isEmpty()
-            } catch (e: Exception) {
-                true
-            }
-        }
+        val needsOnboarding = resolveChildOnboardingNeeded()
 
         sessionManager.updateSession(
-            policy = policy,
+            policy = school.orderPolicy,
             school = school.name,
             onboarding = needsOnboarding
         )
         Result.success(response)
+    }
+
+    override suspend fun refreshChildOnboardingStatus(): Result<Boolean> = safeApiCall {
+        if (sessionManager.sessionState.value.role != UserRole.parent) {
+            return@safeApiCall Result.success(false)
+        }
+        val needsOnboarding = resolveChildOnboardingNeeded()
+        if (needsOnboarding != null) {
+            sessionManager.updateSession(onboarding = needsOnboarding)
+        }
+        Result.success(needsOnboarding ?: false)
+    }
+
+    /** Returns null when the eaters list cannot be fetched and the persisted flag should be kept. */
+    private suspend fun resolveChildOnboardingNeeded(): Boolean? {
+        if (sessionManager.sessionState.value.role != UserRole.parent) return null
+        return try {
+            apiService.getEatersList().data.isEmpty()
+        } catch (e: Exception) {
+            sessionManager.sessionState.value.needsChildOnboarding
+        }
     }
 
     private suspend fun <T> safeApiCall(block: suspend () -> Result<T>): Result<T> = withContext(ioDispatcher) {
@@ -224,9 +235,8 @@ class AsparagusRepositoryImpl(
     override suspend fun createEater(request: CreateEaterRequest, updateSession: Boolean) = safeApiCall {
         val response = apiService.createEater(request)
         if (response.success) {
-            // Explicit side effect (controlled by caller): onboarding flow may mark completion here.
             if (updateSession) {
-                sessionManager.updateSession(onboarding = response.data.isEmpty())
+                sessionManager.updateSession(onboarding = false)
             }
             Result.success(response)
         } else {

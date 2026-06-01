@@ -131,7 +131,7 @@ class AdminMenuViewModel @Inject constructor(
                 )
             }
 
-            if (asparagusRepository.sessionFlow.value.orderPolicy == null) {
+            if (asparagusRepository.sessionFlow.value.schoolName.isNullOrBlank()) {
                 getSchoolInfoUseCase()
             }
 

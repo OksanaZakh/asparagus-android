@@ -82,7 +82,7 @@ fun AsparagusNavGraph(
     }
 
     // On Splash: wait for session to be read from storage, then navigate. Otherwise navigate when session changes.
-    LaunchedEffect(sessionState.isAuthenticated, sessionState.orderPolicy, sessionState.needsChildOnboarding) {
+    LaunchedEffect(sessionState.isAuthenticated, sessionState.userRole, sessionState.needsChildOnboarding) {
         val onSplash = navController.currentDestination?.hasRoute<Splash>() == true
         if (onSplash) {
             delay(500)

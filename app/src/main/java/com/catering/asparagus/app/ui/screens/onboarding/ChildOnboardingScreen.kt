@@ -38,6 +38,12 @@ fun ChildOnboardingScreen(
         viewModel.loadGroups()
     }
 
+    LaunchedEffect(viewModel.shouldFinishOnboarding) {
+        if (viewModel.shouldFinishOnboarding) {
+            onFinish()
+        }
+    }
+
     Scaffold(
         topBar = {
             if (onBack != null) {
@@ -77,6 +83,9 @@ fun ChildOnboardingScreen(
             selectedMenuTypeId = viewModel.selectedMenuTypeId,
             onOptionalMenuTypeClick = viewModel::onOptionalMenuTypeClick,
             isSubmitting = viewModel.isSubmitting,
+            isLoading = viewModel.isLoading,
+            existingChildrenCount = viewModel.existingChildrenCount,
+            onContinueWithExistingChildren = viewModel::onContinueWithExistingChildren,
             errorMessage = viewModel.errorMessage?.asString(),
             onCreateClick = { viewModel.createEater(updateSession = (onBack == null)) },
             showSuccessPrompt = viewModel.showSuccessPrompt,
@@ -115,6 +124,9 @@ private fun ChildOnboardingContent(
     selectedMenuTypeId: Int?,
     onOptionalMenuTypeClick: (Int) -> Unit,
     isSubmitting: Boolean,
+    isLoading: Boolean,
+    existingChildrenCount: Int,
+    onContinueWithExistingChildren: () -> Unit,
     errorMessage: String?,
     onCreateClick: () -> Unit,
     showSuccessPrompt: Boolean,
@@ -146,6 +158,35 @@ private fun ChildOnboardingContent(
         }
 
         Spacer(modifier = Modifier.height(24.dp))
+
+        if (isLoading && existingChildrenCount == 0) {
+            CircularProgressIndicator()
+            Spacer(modifier = Modifier.height(24.dp))
+        }
+
+        if (existingChildrenCount > 0) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                shape = MaterialTheme.shapes.medium
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = stringResource(R.string.onboarding_existing_children_message),
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Button(onClick = onContinueWithExistingChildren) {
+                        Text(stringResource(R.string.onboarding_continue))
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
         
         // Icon
         Icon(
@@ -404,6 +445,9 @@ private fun ChildOnboardingScreenPreview() {
             selectedMenuTypeId = null,
             onOptionalMenuTypeClick = {},
             isSubmitting = false,
+            isLoading = false,
+            existingChildrenCount = 0,
+            onContinueWithExistingChildren = {},
             errorMessage = null,
             onCreateClick = {},
             showSuccessPrompt = false,

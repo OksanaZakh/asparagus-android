@@ -5,12 +5,15 @@ import kotlinx.coroutines.flow.StateFlow
 
 data class SessionState(
     val token: String? = null,
+    /** User role from auth (`parent` / `admin`). Separate from school [orderPolicy]. */
+    val userRole: String? = null,
+    /** School order policy from `GET /school/info`. */
     val orderPolicy: String? = null,
     val schoolName: String? = null,
     val needsChildOnboarding: Boolean? = null
 ) {
     val isAuthenticated: Boolean = token != null
-    val role: UserRole? = UserRole.fromRaw(orderPolicy)
+    val role: UserRole? = UserRole.fromRaw(userRole) ?: UserRole.fromRaw(orderPolicy)
     val isAdmin: Boolean = role == UserRole.admin
     val isParent: Boolean = role == UserRole.parent
 }
@@ -27,6 +30,8 @@ interface AsparagusRepository {
     suspend fun logout(): Result<Unit>
     suspend fun getProfile(): Result<UserProfileResponse>
     suspend fun getSchoolInfo(): Result<SchoolInfoResponse>
+    /** Syncs [SessionState.needsChildOnboarding] with the server eaters list for parent users. */
+    suspend fun refreshChildOnboardingStatus(): Result<Boolean>
     suspend fun getEatersList(): Result<EatersListResponse>
     suspend fun getEaterGroups(): Result<EaterGroupsResponse>
     /**

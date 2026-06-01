@@ -44,6 +44,7 @@ private class FakeAsparagusRepository(
     override suspend fun logout(): Result<Unit> = notImplemented()
     override suspend fun getProfile(): Result<UserProfileResponse> = notImplemented()
     override suspend fun getSchoolInfo(): Result<SchoolInfoResponse> = notImplemented()
+    override suspend fun refreshChildOnboardingStatus(): Result<Boolean> = notImplemented()
     override suspend fun getEatersList(): Result<EatersListResponse> = notImplemented()
     override suspend fun getEaterGroups(): Result<EaterGroupsResponse> = notImplemented()
     override suspend fun createEater(

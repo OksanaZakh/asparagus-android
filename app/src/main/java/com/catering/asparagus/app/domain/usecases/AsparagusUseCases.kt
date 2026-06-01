@@ -40,6 +40,10 @@ class GetSchoolInfoUseCase @Inject constructor(private val repo: AsparagusReposi
     suspend operator fun invoke() = repo.getSchoolInfo()
 }
 
+class RefreshChildOnboardingStatusUseCase @Inject constructor(private val repo: AsparagusRepository) {
+    suspend operator fun invoke() = repo.refreshChildOnboardingStatus()
+}
+
 class GetEatersListUseCase @Inject constructor(private val repo: AsparagusRepository) {
     suspend operator fun invoke() = repo.getEatersList()
 }
