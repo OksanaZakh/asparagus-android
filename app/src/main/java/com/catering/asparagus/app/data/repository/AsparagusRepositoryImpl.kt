@@ -235,9 +235,6 @@ class AsparagusRepositoryImpl(
     override suspend fun createEater(request: CreateEaterRequest, updateSession: Boolean) = safeApiCall {
         val response = apiService.createEater(request)
         if (response.success) {
-            if (updateSession) {
-                sessionManager.updateSession(onboarding = false)
-            }
             Result.success(response)
         } else {
             Result.failure(IllegalStateException(apiDetail(response.message, "Failed to create eater")))

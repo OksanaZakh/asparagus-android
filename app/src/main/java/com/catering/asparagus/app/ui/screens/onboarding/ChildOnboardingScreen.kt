@@ -33,13 +33,14 @@ fun ChildOnboardingScreen(
     onBack: (() -> Unit)? = null
 ) {
     val viewModel: ChildOnboardingViewModel = hiltViewModel()
+    val isMandatoryOnboarding = onBack == null
 
-    LaunchedEffect(Unit) {
-        viewModel.loadGroups()
+    LaunchedEffect(isMandatoryOnboarding) {
+        viewModel.loadGroups(isMandatoryOnboarding = isMandatoryOnboarding)
     }
 
-    LaunchedEffect(viewModel.shouldFinishOnboarding) {
-        if (viewModel.shouldFinishOnboarding) {
+    LaunchedEffect(viewModel.shouldFinishOnboarding, isMandatoryOnboarding) {
+        if (isMandatoryOnboarding && viewModel.shouldFinishOnboarding) {
             onFinish()
         }
     }
@@ -84,10 +85,12 @@ fun ChildOnboardingScreen(
             onOptionalMenuTypeClick = viewModel::onOptionalMenuTypeClick,
             isSubmitting = viewModel.isSubmitting,
             isLoading = viewModel.isLoading,
-            existingChildrenCount = viewModel.existingChildrenCount,
-            onContinueWithExistingChildren = viewModel::onContinueWithExistingChildren,
+            showExistingChildrenPrompt = isMandatoryOnboarding && viewModel.existingChildrenCount > 0,
+            onContinueWithExistingChildren = {
+                viewModel.onContinueWithExistingChildren(onFinish)
+            },
             errorMessage = viewModel.errorMessage?.asString(),
-            onCreateClick = { viewModel.createEater(updateSession = (onBack == null)) },
+            onCreateClick = viewModel::createEater,
             showSuccessPrompt = viewModel.showSuccessPrompt,
             onSuccessDismiss = { viewModel.showSuccessPrompt = false },
             onAddAnother = {
@@ -96,7 +99,11 @@ fun ChildOnboardingScreen(
             },
             onGoHome = {
                 viewModel.showSuccessPrompt = false
-                onFinish()
+                if (isMandatoryOnboarding) {
+                    viewModel.finishMandatoryOnboarding(onFinish)
+                } else {
+                    onFinish()
+                }
             },
             onErrorDismiss = { viewModel.errorMessage = null }
         )
@@ -125,7 +132,7 @@ private fun ChildOnboardingContent(
     onOptionalMenuTypeClick: (Int) -> Unit,
     isSubmitting: Boolean,
     isLoading: Boolean,
-    existingChildrenCount: Int,
+    showExistingChildrenPrompt: Boolean,
     onContinueWithExistingChildren: () -> Unit,
     errorMessage: String?,
     onCreateClick: () -> Unit,
@@ -159,12 +166,12 @@ private fun ChildOnboardingContent(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        if (isLoading && existingChildrenCount == 0) {
+        if (isLoading && !showExistingChildrenPrompt) {
             CircularProgressIndicator()
             Spacer(modifier = Modifier.height(24.dp))
         }
 
-        if (existingChildrenCount > 0) {
+        if (showExistingChildrenPrompt) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
@@ -446,7 +453,7 @@ private fun ChildOnboardingScreenPreview() {
             onOptionalMenuTypeClick = {},
             isSubmitting = false,
             isLoading = false,
-            existingChildrenCount = 0,
+            showExistingChildrenPrompt = false,
             onContinueWithExistingChildren = {},
             errorMessage = null,
             onCreateClick = {},

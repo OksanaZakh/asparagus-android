@@ -63,19 +63,21 @@ class ChildOnboardingViewModel @Inject constructor(
     var patronymicError by mutableStateOf<UiText?>(null)
     var groupError by mutableStateOf<UiText?>(null)
 
-    fun loadGroups() {
+    fun loadGroups(isMandatoryOnboarding: Boolean) {
         viewModelScope.launch {
             isLoading = true
             errorMessage = null
 
-            getEatersListUseCase()
-                .onSuccess { response ->
-                    existingChildrenCount = response.data.size
-                    if (response.data.isNotEmpty()) {
-                        refreshChildOnboardingStatusUseCase()
-                        shouldFinishOnboarding = true
+            if (isMandatoryOnboarding) {
+                getEatersListUseCase()
+                    .onSuccess { response ->
+                        existingChildrenCount = response.data.size
+                        if (response.data.isNotEmpty()) {
+                            refreshChildOnboardingStatusUseCase()
+                            shouldFinishOnboarding = true
+                        }
                     }
-                }
+            }
 
             getEaterGroupsUseCase()
                 .onSuccess { response ->
@@ -101,14 +103,21 @@ class ChildOnboardingViewModel @Inject constructor(
         }
     }
 
-    fun onContinueWithExistingChildren() {
+    fun onContinueWithExistingChildren(onFinished: () -> Unit) {
         viewModelScope.launch {
             refreshChildOnboardingStatusUseCase()
-            shouldFinishOnboarding = true
+            onFinished()
         }
     }
 
-    fun createEater(updateSession: Boolean = true) {
+    fun finishMandatoryOnboarding(onFinished: () -> Unit) {
+        viewModelScope.launch {
+            refreshChildOnboardingStatusUseCase()
+            onFinished()
+        }
+    }
+
+    fun createEater() {
         viewModelScope.launch {
             isSubmitting = true
             errorMessage = null
@@ -128,7 +137,7 @@ class ChildOnboardingViewModel @Inject constructor(
                 menuTypesId = menuTypeId
             )
 
-            createEaterUseCase(request, updateSession = updateSession)
+            createEaterUseCase(request, updateSession = false)
                 .onSuccess {
                     showSuccessPrompt = true
                 }
