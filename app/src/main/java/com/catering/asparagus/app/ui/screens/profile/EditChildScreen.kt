@@ -160,17 +160,17 @@ private fun EditChildContent(
                     ) {
                         Spacer(modifier = Modifier.height(12.dp))
                         OutlinedTextField(
-                            value = name,
-                            onValueChange = onNameChange,
-                            label = { Text(stringResource(R.string.onboarding_name)) },
+                            value = surname,
+                            onValueChange = onSurnameChange,
+                            label = { Text(stringResource(R.string.onboarding_surname)) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         OutlinedTextField(
-                            value = surname,
-                            onValueChange = onSurnameChange,
-                            label = { Text(stringResource(R.string.onboarding_surname)) },
+                            value = name,
+                            onValueChange = onNameChange,
+                            label = { Text(stringResource(R.string.onboarding_name)) },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )

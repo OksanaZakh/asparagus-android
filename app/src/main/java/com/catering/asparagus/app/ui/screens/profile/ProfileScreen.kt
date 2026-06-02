@@ -26,7 +26,9 @@ import androidx.compose.foundation.layout.size
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.catering.asparagus.app.R
 import com.catering.asparagus.app.domain.models.Eater
+import com.catering.asparagus.app.domain.models.EaterGroup
 import com.catering.asparagus.app.domain.models.UserProfile
+import com.catering.asparagus.app.domain.models.isInstitutionStaffEater
 import com.catering.asparagus.app.ui.components.ProfileMenuItem
 import com.catering.asparagus.app.ui.theme.AsparagusTheme
 import com.catering.asparagus.app.ui.theme.GreenPrimary
@@ -145,6 +147,7 @@ fun ProfileScreen(
             item {
                 EatersCard(
                     eaters = viewModel.eaters,
+                    eaterGroups = viewModel.groups,
                     groupNameProvider = { viewModel.groupName(it) },
                     showAddChild = !viewModel.isInstitutionStaff,
                     onAddChild = onAddChild,
@@ -542,6 +545,7 @@ private fun TransactionRow(
 @Composable
 private fun EatersCard(
     eaters: List<Eater>,
+    eaterGroups: List<EaterGroup>,
     groupNameProvider: (Int) -> String,
     showAddChild: Boolean,
     onAddChild: () -> Unit,
@@ -620,13 +624,15 @@ private fun EatersCard(
                         )
                     }
                     
-                    IconButton(onClick = { onEditChild(eater.id) }) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = stringResource(R.string.common_edit),
-                            tint = GreenPrimary,
-                            modifier = Modifier.size(20.dp)
-                        )
+                    if (!eater.isInstitutionStaffEater(eaterGroups)) {
+                        IconButton(onClick = { onEditChild(eater.id) }) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = stringResource(R.string.common_edit),
+                                tint = GreenPrimary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
                     }
                 }
                 
