@@ -31,6 +31,7 @@ fun EmailVerificationScreen(
         email = email,
         onVerificationCodeChange = viewModel::onVerificationCodeChange,
         onVerifyClick = { viewModel.onVerifyClick(email, onSuccess) },
+        onResendCodeClick = { viewModel.onResendCodeClick(email) },
         onBack = onBack
     )
 }
@@ -42,6 +43,7 @@ private fun EmailVerificationContent(
     email: String,
     onVerificationCodeChange: (String) -> Unit,
     onVerifyClick: () -> Unit,
+    onResendCodeClick: () -> Unit,
     onBack: () -> Unit
 ) {
     Scaffold(
@@ -93,6 +95,35 @@ private fun EmailVerificationContent(
                 }
             }
 
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(
+                onClick = onResendCodeClick,
+                enabled = !state.isLoading &&
+                    !state.isResending &&
+                    state.resendCooldownSeconds == 0,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                if (state.isResending) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp))
+                } else {
+                    Text(
+                        text = if (state.resendCooldownSeconds > 0) {
+                            stringResource(
+                                R.string.auth_resend_verification_code_cooldown,
+                                state.resendCooldownSeconds
+                            )
+                        } else {
+                            stringResource(R.string.auth_resend_verification_code)
+                        }
+                    )
+                }
+            }
+
+            state.resendMessage?.let {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(it.asString(), color = MaterialTheme.colorScheme.primary)
+            }
+
             state.errorMessage?.let {
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(it.asString(), color = MaterialTheme.colorScheme.error)
@@ -110,6 +141,7 @@ private fun EmailVerificationScreenPreview() {
             email = "user@example.com",
             onVerificationCodeChange = {},
             onVerifyClick = {},
+            onResendCodeClick = {},
             onBack = {}
         )
     }

@@ -55,6 +55,9 @@
     <string name="auth_enter_code">Введіть код</string>
     <string name="auth_enter_school_code">Введіть код закладу</string>
     <string name="auth_confirm">Підтвердити</string>
+    <string name="auth_resend_verification_code">Надіслати код ще раз</string>
+    <string name="auth_resend_verification_code_cooldown">Надіслати код ще раз (%1$d с)</string>
+    <string name="auth_resend_verification_code_sent">Код підтвердження надіслано повторно</string>
     <string name="auth_password_recovery">Відновлення пароля</string>
     <string name="auth_password_recovery_description">Введіть email — надішлемо код для встановлення нового пароля</string>
     <string name="auth_send_instructions">Надіслати код</string>

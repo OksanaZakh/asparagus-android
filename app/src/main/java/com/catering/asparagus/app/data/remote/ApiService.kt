@@ -43,6 +43,9 @@ class ApiService(
     suspend fun verifyEmail(request: VerifyRequest): AuthResponse =
         post("$authBaseUrl/verify", request)
 
+    suspend fun resendVerificationCode(request: ResendCodeRequest): AuthResponse =
+        post("$authBaseUrl/resend-code", request)
+
     suspend fun changePassword(request: ChangePasswordRequest): ChangePasswordResponse =
         post("$authBaseUrl/change-password", request)
 

@@ -81,6 +81,7 @@ object AppModule {
                         !path.contains("login") &&
                         !path.contains("register") &&
                         !path.contains("verify") &&
+                        !path.contains("resend-code") &&
                         !path.contains("forgot-password") &&
                         !path.contains("reset-password")
                     }

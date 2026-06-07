@@ -72,6 +72,7 @@ private class FakeNotificationsRepo(
     override suspend fun register(request: RegisterRequest): Result<AuthResponse> = notImplemented()
     override suspend fun login(request: LoginRequest): Result<AuthResponse> = notImplemented()
     override suspend fun verifyEmail(request: VerifyRequest): Result<AuthResponse> = notImplemented()
+    override suspend fun resendVerificationCode(request: ResendCodeRequest): Result<Unit> = notImplemented()
     override suspend fun forgotPassword(request: ForgotPasswordRequest): Result<Unit> = notImplemented()
     override suspend fun resetPassword(request: ResetPasswordRequest): Result<Unit> = notImplemented()
     override suspend fun changePassword(request: ChangePasswordRequest): Result<Unit> = notImplemented()

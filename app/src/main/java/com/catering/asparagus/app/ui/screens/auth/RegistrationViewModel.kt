@@ -7,6 +7,7 @@ import com.catering.asparagus.app.domain.models.RegisterRequest
 import com.catering.asparagus.app.domain.usecases.RegisterUseCase
 import com.catering.asparagus.app.ui.util.UiText
 import com.catering.asparagus.app.ui.util.Validator
+import com.catering.asparagus.app.ui.util.shouldNavigateToEmailVerification
 import com.catering.asparagus.app.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -75,11 +76,15 @@ class RegistrationViewModel @Inject constructor(
                     _uiState.update { it.copy(isLoading = false, showVerification = true) }
                 }
                 .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            errorMessage = error.toUiText()
-                        )
+                    if (error.shouldNavigateToEmailVerification()) {
+                        _uiState.update { it.copy(isLoading = false, showVerification = true) }
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                errorMessage = error.toUiText()
+                            )
+                        }
                     }
                 }
         }

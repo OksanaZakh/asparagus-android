@@ -10,10 +10,9 @@ import java.net.UnknownHostException
 
 fun Throwable.toUiText(): UiText {
     if (this is ApiException) {
-        val backendMessage = errorBody?.message ?: errorBody?.error?.message
-        val normalizedBackendMessage = backendMessage?.trim()
-        if (!normalizedBackendMessage.isNullOrEmpty() && !normalizedBackendMessage.isLikelyTechnicalError()) {
-            return UiText.DynamicString(normalizedBackendMessage)
+        val backendMessage = userFacingApiMessage()
+        if (!backendMessage.isNullOrEmpty()) {
+            return UiText.DynamicString(backendMessage)
         }
 
         return when (status) {
@@ -45,6 +44,21 @@ fun Throwable.toUiText(): UiText {
     }
 }
 
+private fun ApiException.userFacingApiMessage(): String? {
+    val detailMessages = errorBody?.error?.details
+        ?.values
+        ?.flatten()
+        ?.map { it.trim() }
+        ?.filter { it.isNotEmpty() && !it.isLikelyTechnicalError() }
+        .orEmpty()
+    if (detailMessages.isNotEmpty()) {
+        return detailMessages.distinct().joinToString("\n")
+    }
+
+    val backendMessage = (errorBody?.message ?: errorBody?.error?.message)?.trim()
+    return backendMessage?.takeUnless { it.isLikelyTechnicalError() }
+}
+
 private fun String.isLikelyTechnicalError(): Boolean {
     val normalized = lowercase()
     return normalized.contains("exception") ||
@@ -54,5 +68,8 @@ private fun String.isLikelyTechnicalError(): Boolean {
         normalized.contains("http") ||
         normalized.contains("socket") ||
         normalized.contains("timeout") ||
-        normalized.contains("serialization")
+        normalized.contains("serialization") ||
+        normalized.contains("sqlstate") ||
+        normalized.contains("duplicate entry") ||
+        normalized.contains("integrity constraint")
 }

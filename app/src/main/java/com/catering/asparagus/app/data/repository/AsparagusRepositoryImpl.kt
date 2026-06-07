@@ -175,6 +175,16 @@ class AsparagusRepositoryImpl(
         Result.success(response)
     }
 
+    override suspend fun resendVerificationCode(request: ResendCodeRequest) = safeApiCall {
+        val response = apiService.resendVerificationCode(request)
+        if (!response.success) {
+            return@safeApiCall Result.failure(
+                IllegalStateException(apiDetail(response.message ?: response.data?.message, "Failed to resend verification code"))
+            )
+        }
+        Result.success(Unit)
+    }
+
     override suspend fun forgotPassword(request: ForgotPasswordRequest) = safeApiCall {
         val response = apiService.forgotPassword(request)
         if (!response.success) {

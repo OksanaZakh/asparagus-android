@@ -28,6 +28,11 @@ data class VerifyRequest(
 )
 
 @Serializable
+data class ResendCodeRequest(
+    val email: String
+)
+
+@Serializable
 data class ForgotPasswordRequest(
     val email: String
 )
@@ -76,7 +81,8 @@ data class ErrorResponse(
 @Serializable
 data class ErrorDetail(
     val code: String? = null,
-    val message: String? = null
+    val message: String? = null,
+    val details: Map<String, List<String>>? = null
 )
 
 @Serializable

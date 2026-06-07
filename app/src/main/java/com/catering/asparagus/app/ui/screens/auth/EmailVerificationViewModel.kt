@@ -2,12 +2,17 @@ package com.catering.asparagus.app.ui.screens.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.catering.asparagus.app.R
+import com.catering.asparagus.app.domain.models.ResendCodeRequest
 import com.catering.asparagus.app.domain.models.VerifyRequest
+import com.catering.asparagus.app.domain.usecases.ResendVerificationCodeUseCase
 import com.catering.asparagus.app.domain.usecases.VerifyEmailUseCase
 import com.catering.asparagus.app.ui.util.UiText
 import com.catering.asparagus.app.ui.util.Validator
 import com.catering.asparagus.app.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,17 +23,23 @@ import javax.inject.Inject
 data class EmailVerificationUiState(
     val verificationCode: String = "",
     val isLoading: Boolean = false,
+    val isResending: Boolean = false,
+    val resendCooldownSeconds: Int = 0,
     val errorMessage: UiText? = null,
+    val resendMessage: UiText? = null,
     val verificationCodeError: UiText? = null
 )
 
 @HiltViewModel
 class EmailVerificationViewModel @Inject constructor(
-    private val verifyEmailUseCase: VerifyEmailUseCase
+    private val verifyEmailUseCase: VerifyEmailUseCase,
+    private val resendVerificationCodeUseCase: ResendVerificationCodeUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(EmailVerificationUiState())
     val uiState: StateFlow<EmailVerificationUiState> = _uiState.asStateFlow()
+
+    private var resendCooldownJob: Job? = null
 
     fun onVerificationCodeChange(code: String) {
         _uiState.update { it.copy(verificationCode = code, verificationCodeError = null) }
@@ -61,5 +72,54 @@ class EmailVerificationViewModel @Inject constructor(
                     }
                 }
         }
+    }
+
+    fun onResendCodeClick(email: String) {
+        val state = _uiState.value
+        if (state.isResending || state.resendCooldownSeconds > 0 || state.isLoading) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isResending = true, errorMessage = null, resendMessage = null) }
+
+            resendVerificationCodeUseCase(ResendCodeRequest(email = email))
+                .onSuccess {
+                    _uiState.update {
+                        it.copy(
+                            isResending = false,
+                            resendMessage = UiText.StringResource(R.string.auth_resend_verification_code_sent)
+                        )
+                    }
+                    startResendCooldown(RESEND_COOLDOWN_SECONDS)
+                }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(
+                            isResending = false,
+                            errorMessage = error.toUiText()
+                        )
+                    }
+                }
+        }
+    }
+
+    private fun startResendCooldown(seconds: Int) {
+        resendCooldownJob?.cancel()
+        resendCooldownJob = viewModelScope.launch {
+            for (remaining in seconds downTo 1) {
+                _uiState.update { it.copy(resendCooldownSeconds = remaining) }
+                delay(ONE_SECOND_MS)
+            }
+            _uiState.update { it.copy(resendCooldownSeconds = 0) }
+        }
+    }
+
+    override fun onCleared() {
+        resendCooldownJob?.cancel()
+        super.onCleared()
+    }
+
+    private companion object {
+        const val RESEND_COOLDOWN_SECONDS = 30
+        const val ONE_SECOND_MS = 1_000L
     }
 }

@@ -16,6 +16,10 @@ class VerifyEmailUseCase @Inject constructor(private val repo: AsparagusReposito
     suspend operator fun invoke(request: VerifyRequest) = repo.verifyEmail(request)
 }
 
+class ResendVerificationCodeUseCase @Inject constructor(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(request: ResendCodeRequest) = repo.resendVerificationCode(request)
+}
+
 class ForgotPasswordUseCase @Inject constructor(private val repo: AsparagusRepository) {
     suspend operator fun invoke(request: ForgotPasswordRequest) = repo.forgotPassword(request)
 }

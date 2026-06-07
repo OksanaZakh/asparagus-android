@@ -100,6 +100,9 @@ fun AsparagusNavGraph(
                 onForgotPassword = { navController.navigate(Forgot) },
                 onLoggedIn = {
                     // Do nothing here, navigation is handled by LaunchedEffect observing sessionState
+                },
+                onVerifyEmail = { email ->
+                    navController.navigate(Verify(email = email))
                 }
             )
         }

@@ -9,6 +9,7 @@ import com.catering.asparagus.app.domain.usecases.GetSchoolInfoUseCase
 import com.catering.asparagus.app.domain.usecases.LoginUseCase
 import com.catering.asparagus.app.ui.util.UiText
 import com.catering.asparagus.app.ui.util.Validator
+import com.catering.asparagus.app.ui.util.shouldNavigateToEmailVerificationFromLogin
 import com.catering.asparagus.app.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.ktor.http.HttpStatusCode
@@ -25,7 +26,8 @@ data class LoginUiState(
     val isLoading: Boolean = false,
     val errorMessage: UiText? = null,
     val emailError: UiText? = null,
-    val passwordError: UiText? = null
+    val passwordError: UiText? = null,
+    val showEmailVerification: Boolean = false
 )
 
 @HiltViewModel
@@ -75,15 +77,19 @@ class LoginViewModel @Inject constructor(
                         }
                 }
                 .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            isLoading = false,
-                            errorMessage = if (error is ApiException && error.status == HttpStatusCode.Unauthorized) {
-                                UiText.StringResource(R.string.auth_error_invalid_credentials)
-                            } else {
-                                error.toUiText()
-                            }
-                        )
+                    if (error.shouldNavigateToEmailVerificationFromLogin()) {
+                        _uiState.update { it.copy(isLoading = false, showEmailVerification = true) }
+                    } else {
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                errorMessage = if (error is ApiException && error.status == HttpStatusCode.Unauthorized) {
+                                    UiText.StringResource(R.string.auth_error_invalid_credentials)
+                                } else {
+                                    error.toUiText()
+                                }
+                            )
+                        }
                     }
                 }
         }
@@ -91,5 +97,9 @@ class LoginViewModel @Inject constructor(
 
     fun onClearError() {
         _uiState.update { it.copy(errorMessage = null) }
+    }
+
+    fun onEmailVerificationShown() {
+        _uiState.update { it.copy(showEmailVerification = false) }
     }
 }
