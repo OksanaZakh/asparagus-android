@@ -122,6 +122,10 @@ class GetStatOrdersUseCase @Inject constructor(private val repo: AsparagusReposi
     suspend operator fun invoke(startDate: String, endDate: String) = repo.getStatOrders(startDate, endDate)
 }
 
+class GetParentAllOrdersUseCase @Inject constructor(private val repo: AsparagusRepository) {
+    suspend operator fun invoke(date: String, eatingId: Int) = repo.getParentAllOrders(date, eatingId)
+}
+
 class GetAccountActionsUseCase @Inject constructor(private val repo: AsparagusRepository) {
     suspend operator fun invoke(page: Int, perPage: Int) = repo.getAccountActions(page, perPage)
 }

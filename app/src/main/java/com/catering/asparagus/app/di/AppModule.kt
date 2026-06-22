@@ -83,7 +83,8 @@ object AppModule {
                         !path.contains("verify") &&
                         !path.contains("resend-code") &&
                         !path.contains("forgot-password") &&
-                        !path.contains("reset-password")
+                        !path.contains("reset-password") &&
+                        !path.contains("version")
                     }
                 }
             }

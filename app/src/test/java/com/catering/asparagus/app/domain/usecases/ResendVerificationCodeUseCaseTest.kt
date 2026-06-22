@@ -71,6 +71,7 @@ private class FakeResendVerificationCodeRepository(
         notImplemented()
     override suspend fun getParentsBalance(): Result<ParentsBalanceResponse> = notImplemented()
     override suspend fun getStatOrders(startDate: String, endDate: String): Result<StatOrdersResponse> = notImplemented()
+    override suspend fun getParentAllOrders(date: String, eatingId: Int): Result<ParentAllOrdersResponse> = notImplemented()
     override suspend fun getAccountActions(page: Int, perPage: Int): Result<AccountActionResponse> = notImplemented()
     override suspend fun getActs(schoolId: Int, page: Int, perPage: Int): Result<ActDocumentsResponse> = notImplemented()
     override suspend fun getInvoices(schoolId: Int, page: Int, perPage: Int): Result<InvoiceDocumentsResponse> =

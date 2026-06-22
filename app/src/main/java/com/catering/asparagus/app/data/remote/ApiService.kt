@@ -59,6 +59,9 @@ class ApiService(
         post<Unit>("$authBaseUrl/logout", body = null)
     }
 
+    suspend fun getAppVersion(): AppVersionResponse =
+        get("$baseUrl/version")
+
     suspend fun getProfile(): UserProfileResponse =
         get("$authBaseUrl/profile")
 
@@ -136,6 +139,9 @@ class ApiService(
 
     suspend fun getStatOrders(startDate: String, endDate: String): StatOrdersResponse =
         get("$statV2BaseUrl/orders/$startDate/$endDate")
+
+    suspend fun getParentAllOrders(date: String, eatingId: Int): ParentAllOrdersResponse =
+        get("$orderBaseUrl/get/parents/$date/all/$eatingId")
 
     suspend fun getAccountActions(page: Int, perPage: Int): AccountActionResponse =
         get("$accountBaseUrl/actions/$page/$perPage")

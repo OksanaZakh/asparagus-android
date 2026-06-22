@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.catering.asparagus.app.R
 import com.catering.asparagus.app.data.remote.ApiException
 import com.catering.asparagus.app.domain.models.LoginRequest
+import com.catering.asparagus.app.domain.usecases.GetProfileUseCase
 import com.catering.asparagus.app.domain.usecases.GetSchoolInfoUseCase
 import com.catering.asparagus.app.domain.usecases.LoginUseCase
 import com.catering.asparagus.app.ui.util.UiText
@@ -33,7 +34,8 @@ data class LoginUiState(
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val loginUseCase: LoginUseCase,
-    private val getSchoolInfoUseCase: GetSchoolInfoUseCase
+    private val getSchoolInfoUseCase: GetSchoolInfoUseCase,
+    private val getProfileUseCase: GetProfileUseCase
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(LoginUiState())
@@ -64,6 +66,7 @@ class LoginViewModel @Inject constructor(
                 .onSuccess {
                     getSchoolInfoUseCase()
                         .onSuccess {
+                            getProfileUseCase()
                             _uiState.update { it.copy(isLoading = false) }
                             onLoggedIn()
                         }

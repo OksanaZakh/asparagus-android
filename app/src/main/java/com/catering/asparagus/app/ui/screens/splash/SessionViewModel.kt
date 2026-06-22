@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.catering.asparagus.app.domain.models.UserRole
 import com.catering.asparagus.app.domain.repository.AsparagusRepository
 import com.catering.asparagus.app.domain.repository.SessionState
+import com.catering.asparagus.app.domain.usecases.GetProfileUseCase
+import com.catering.asparagus.app.domain.usecases.GetSchoolInfoUseCase
 import com.catering.asparagus.app.domain.usecases.RefreshChildOnboardingStatusUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,8 +19,10 @@ import javax.inject.Inject
 
 @HiltViewModel
 class SessionViewModel @Inject constructor(
-    asparagusRepository: AsparagusRepository,
-    private val refreshChildOnboardingStatusUseCase: RefreshChildOnboardingStatusUseCase
+    private val asparagusRepository: AsparagusRepository,
+    private val refreshChildOnboardingStatusUseCase: RefreshChildOnboardingStatusUseCase,
+    private val getSchoolInfoUseCase: GetSchoolInfoUseCase,
+    private val getProfileUseCase: GetProfileUseCase
 ) : ViewModel() {
     val sessionState: StateFlow<SessionState> = asparagusRepository.sessionFlow
         .stateIn(viewModelScope, SharingStarted.Companion.WhileSubscribed(5_000), SessionState())
@@ -28,6 +32,8 @@ class SessionViewModel @Inject constructor(
             val state = asparagusRepository.sessionFlow
                 .filter { it.isAuthenticated && it.role != null }
                 .first()
+            getSchoolInfoUseCase()
+            getProfileUseCase()
             if (state.role == UserRole.parent) {
                 refreshChildOnboardingStatusUseCase()
             }

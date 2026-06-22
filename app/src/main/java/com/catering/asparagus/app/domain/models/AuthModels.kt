@@ -1,5 +1,6 @@
 package com.catering.asparagus.app.domain.models
 
+import com.catering.asparagus.app.domain.serialization.FlexibleBooleanSerializer
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -105,7 +106,9 @@ data class UserProfile(
     @SerialName("school_id") val schoolId: Int,
     val active: Int = 1,
     @SerialName("account_activity") val accountActivity: List<UserProfileAccountActivityItem> = emptyList(),
-    val balance: Int = 0
+    val balance: Int = 0,
+    @Serializable(with = FlexibleBooleanSerializer::class)
+    @SerialName("view_orders") val viewOrders: Boolean? = null
 )
 
 @Serializable

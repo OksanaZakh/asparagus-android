@@ -2,6 +2,11 @@
 <resources>
     <string name="app_name">Asparagus</string>
 
+    <!-- Force update -->
+    <string name="force_update_title">Потрібне оновлення</string>
+    <string name="force_update_message">Для коректної роботи сервісу необхідно завантажити останнє оновлення. Будь ласка, встановіть версію %1$s або новішу.</string>
+    <string name="force_update_button">Оновити</string>
+
     <!-- Common -->
     <string name="common_ok">OK</string>
     <string name="common_cancel">Скасувати</string>
@@ -149,6 +154,8 @@
     <string name="menu_composition">Склад: %1$s</string>
     <string name="menu_dish_image">Фото страви</string>
     <string name="menu_dish_image_a11y">Фото страви: %1$s</string>
+    <string name="menu_dish_image_enlarge_hint_a11y">Натисніть, щоб переглянути фото у повному розмірі</string>
+    <string name="menu_dish_image_close_a11y">Закрити фото страви</string>
     <string name="menu_loading_dishes">Завантаження страв…</string>
     <string name="menu_tableware_title">Пакування та сервірування</string>
     <string name="menu_order_summary_selected">Обрано страв: %d</string>
@@ -210,6 +217,24 @@
     <string name="management_toggle_section_content_description">Розгорнути або згорнути секцію</string>
     <string name="management_no_chart_data">Немає даних для побудови графіка</string>
     <string name="management_chart_row">%1$.1f%% • %2$d</string>
+    <string name="parent_management_title">Замовлення</string>
+    <string name="parent_management_filter_all_groups">Всі групи</string>
+    <string name="parent_management_total_eaters">Їдоків із замовленнями</string>
+    <string name="parent_management_total_items">Позицій у замовленнях</string>
+    <string name="parent_management_no_orders">На обрану дату немає замовлень.</string>
+    <string name="parent_management_tableware_group">Прибори та упаковка</string>
+    <string name="parent_management_dish_fallback">Страви</string>
+    <string name="parent_management_group_fallback">Група №%d</string>
+    <string name="parent_management_export_print">Друк / експорт</string>
+    <string name="parent_management_export_print_content_description">Експортувати та надіслати замовлення</string>
+    <string name="parent_management_print_job_name">Замовлення %1$s — %2$s</string>
+    <string name="parent_management_print_eaters_count">Їдоків: %1$d</string>
+    <string name="parent_management_print_items_count">Позицій: %1$d</string>
+    <string name="parent_management_print_no_data">Немає даних для друку</string>
+    <string name="parent_management_print_failed">Не вдалося створити файл для надсилання</string>
+    <string name="parent_management_share_export">Надіслати замовлення</string>
+    <string name="parent_management_export_preparing">Готуємо документ…</string>
+    <string name="parent_management_export_saving">Зберігаємо файл…</string>
     <string name="cart_coming_soon">Кошик (скоро)</string>
     <string name="cart_added_success">Замовлення додано до кошика</string>
     <string name="cart_empty">Кошик порожній. \nОберіть страви в меню.</string>

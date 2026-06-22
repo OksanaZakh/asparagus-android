@@ -42,6 +42,7 @@ class SessionManager(
         val POLICY = stringPreferencesKey("order_policy")
         val SCHOOL = stringPreferencesKey("school_name")
         val ONBOARDING = booleanPreferencesKey("needs_onboarding")
+        val VIEW_ORDERS = booleanPreferencesKey("view_orders")
     }
 
     val sessionState: StateFlow<SessionState> = context.dataStore.data
@@ -59,7 +60,8 @@ class SessionManager(
                 userRole = userRole,
                 orderPolicy = orderPolicy,
                 schoolName = prefs[Keys.SCHOOL]?.decrypt(),
-                needsChildOnboarding = prefs[Keys.ONBOARDING]
+                needsChildOnboarding = prefs[Keys.ONBOARDING],
+                viewOrders = prefs[Keys.VIEW_ORDERS] ?: false
             )
         }
         .stateIn(
@@ -95,7 +97,8 @@ class SessionManager(
         userRole: String? = null,
         policy: String? = null,
         school: String? = null,
-        onboarding: Boolean? = null
+        onboarding: Boolean? = null,
+        viewOrders: Boolean? = null
     ) {
         if (token != null) _tokenCache.value = token
         context.dataStore.edit { prefs ->
@@ -104,6 +107,7 @@ class SessionManager(
             if (policy != null) prefs[Keys.POLICY] = policy.encrypt()
             if (school != null) prefs[Keys.SCHOOL] = school.encrypt()
             if (onboarding != null) prefs[Keys.ONBOARDING] = onboarding
+            if (viewOrders != null) prefs[Keys.VIEW_ORDERS] = viewOrders
         }
     }
 

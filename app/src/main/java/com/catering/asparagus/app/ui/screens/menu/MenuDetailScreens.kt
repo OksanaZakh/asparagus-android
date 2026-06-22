@@ -49,6 +49,7 @@ fun ParentDetailedMenuContent(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var showCancelOrderDialog by remember { mutableStateOf(false) }
+    var enlargedDishImage by remember { mutableStateOf<EnlargedDishImage?>(null) }
 
     val activeDates = state.activeDates
     val activeDateSet = remember(activeDates) { activeDates.toSet() }
@@ -145,61 +146,71 @@ fun ParentDetailedMenuContent(
         )
     }
 
-    MenuMealScaffold(
-        title = { Text(text = title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
-        showBackButton = showBackButton,
-        onBack = onBack,
-        snackbarHostState = snackbarHostState,
-        bottomBar = {
-            if (state.menuSections.isNotEmpty() && !isEaterInactive) {
-                Box(modifier = Modifier.padding(bottom = bottomPadding / 2).padding(bottom = 4.dp)) {
-                    OrderSummaryBar(
-                        totalAmountText = viewModel.formatMoneyUah(totalSumKopiykas),
-                        selectedItemsCount = selectedCount,
-                        canConfirm = canConfirm,
-                        isOrdered = isCurrentOrdered,
-                        canModifyOrder = canModify,
-                        canPlaceOrder = canPlaceOrder,
-                        isMealAlreadyInCart = isMealAlreadyInCart,
-                        canEditOrder = canEditOrder,
-                        isCancellingOrder = state.isCancellingOrder,
-                        onEditOrder = { showCancelOrderDialog = true },
-                        onConfirm = onParentAddToCart,
-                        onSkip = onParentAddToCart
-                    )
+    Box(modifier = Modifier.fillMaxSize()) {
+        MenuMealScaffold(
+            title = { Text(text = title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold) },
+            showBackButton = showBackButton,
+            onBack = onBack,
+            snackbarHostState = snackbarHostState,
+            bottomBar = {
+                if (state.menuSections.isNotEmpty() && !isEaterInactive) {
+                    Box(modifier = Modifier.padding(bottom = bottomPadding / 2).padding(bottom = 4.dp)) {
+                        OrderSummaryBar(
+                            totalAmountText = viewModel.formatMoneyUah(totalSumKopiykas),
+                            selectedItemsCount = selectedCount,
+                            canConfirm = canConfirm,
+                            isOrdered = isCurrentOrdered,
+                            canModifyOrder = canModify,
+                            canPlaceOrder = canPlaceOrder,
+                            isMealAlreadyInCart = isMealAlreadyInCart,
+                            canEditOrder = canEditOrder,
+                            isCancellingOrder = state.isCancellingOrder,
+                            onEditOrder = { showCancelOrderDialog = true },
+                            onConfirm = onParentAddToCart,
+                            onSkip = onParentAddToCart
+                        )
+                    }
                 }
             }
+        ) { innerPadding ->
+            MenuMealBody(
+                innerPadding = innerPadding,
+                bottomPadding = bottomPadding,
+                displayDates = displayDates,
+                activeDateSet = activeDateSet,
+                ukLocale = ukLocale,
+                dateScrollState = dateScrollState,
+                selectedDate = state.selectedDate,
+                onDateSelected = viewModel::onSelectedDate,
+                dishGroups = state.dishGroups,
+                selectedDishGroup = state.selectedDishGroup,
+                onDishGroupSelected = viewModel::onSelectedDishGroup,
+                orderedEatingIds = orderedEatingIds,
+                isEaterInactive = isEaterInactive,
+                isCurrentOrdered = isCurrentOrdered,
+                isDeadlinePassed = isDeadlinePassed,
+                deadlineAt = state.currentEatingDeadline,
+                isMenuLoading = state.isMenuLoading,
+                menuSections = state.menuSections,
+                selectedDateForEmpty = state.selectedDate,
+                tableware = state.tableware,
+                selectedTablewareIds = state.selectedTablewareIds,
+                isAdmin = false,
+                canModify = canModify,
+                parentVm = viewModel,
+                adminVm = null,
+                formatMoneyUah = viewModel::formatMoneyUah,
+                adminMenuControlsEnabled = true,
+                adminItemQuantities = emptyMap(),
+                onDishImageClick = { imgUrl, dishName ->
+                    enlargedDishImage = EnlargedDishImage(imgUrl = imgUrl, dishName = dishName)
+                },
+            )
         }
-    ) { innerPadding ->
-        MenuMealBody(
-            innerPadding = innerPadding,
-            bottomPadding = bottomPadding,
-            displayDates = displayDates,
-            activeDateSet = activeDateSet,
-            ukLocale = ukLocale,
-            dateScrollState = dateScrollState,
-            selectedDate = state.selectedDate,
-            onDateSelected = viewModel::onSelectedDate,
-            dishGroups = state.dishGroups,
-            selectedDishGroup = state.selectedDishGroup,
-            onDishGroupSelected = viewModel::onSelectedDishGroup,
-            orderedEatingIds = orderedEatingIds,
-            isEaterInactive = isEaterInactive,
-            isCurrentOrdered = isCurrentOrdered,
-            isDeadlinePassed = isDeadlinePassed,
-            deadlineAt = state.currentEatingDeadline,
-            isMenuLoading = state.isMenuLoading,
-            menuSections = state.menuSections,
-            selectedDateForEmpty = state.selectedDate,
-            tableware = state.tableware,
-            selectedTablewareIds = state.selectedTablewareIds,
-            isAdmin = false,
-            canModify = canModify,
-            parentVm = viewModel,
-            adminVm = null,
-            formatMoneyUah = viewModel::formatMoneyUah,
-            adminMenuControlsEnabled = true,
-            adminItemQuantities = emptyMap()
+
+        DishImagePreviewOverlay(
+            enlargedImage = enlargedDishImage,
+            onDismiss = { enlargedDishImage = null },
         )
     }
 }
@@ -603,6 +614,7 @@ private fun MenuMealBody(
     adminMenuControlsEnabled: Boolean = true,
     /** Passed from [AdminMenuUiState.adminItemQuantities] so +/- updates recompose the dish list. */
     adminItemQuantities: Map<Int, Int> = emptyMap(),
+    onDishImageClick: ((imgUrl: String?, dishName: String) -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -743,7 +755,12 @@ private fun MenuMealBody(
                                     if (isSelectable) {
                                         parentVm?.selectDish(section.dishType.id, menuItem.id)
                                     }
-                                }
+                                },
+                                onDishImageClick = onDishImageClick?.let { callback ->
+                                    {
+                                        callback(menuItem.imgUrl, menuItem.name)
+                                    }
+                                },
                             )
                         }
                     }

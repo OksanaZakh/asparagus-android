@@ -38,10 +38,10 @@ fun HomeScreen(
     val sessionState by sessionViewModel.sessionState.collectAsState()
     val context = LocalContext.current
 
-    val tabs = remember(sessionState.isAdmin) {
+    val tabs = remember(sessionState.showsManagementTab) {
         buildList {
             add(HomeTab.Menu)
-            if (sessionState.isAdmin) {
+            if (sessionState.showsManagementTab) {
                 add(HomeTab.Management)
             }
             add(HomeTab.Cart)
@@ -50,6 +50,12 @@ fun HomeScreen(
     }
 
     var selectedTab by rememberSaveable { mutableStateOf(HomeTab.Menu) }
+
+    LaunchedEffect(tabs) {
+        if (selectedTab == HomeTab.Management && HomeTab.Management !in tabs) {
+            selectedTab = HomeTab.Menu
+        }
+    }
 
     val onTopUpBalance: () -> Unit = {
         val url = context.getString(R.string.balance_top_up_url).trim()
@@ -116,7 +122,13 @@ fun HomeScreen(
                 onAddChild = onAddChild,
                 onTopUpBalance = onTopUpBalance
             )
-            HomeTab.Management -> ManagementScreen(padding)
+            HomeTab.Management -> {
+                if (sessionState.isAdmin) {
+                    ManagementScreen(padding)
+                } else {
+                    ParentManagementScreen(padding)
+                }
+            }
             HomeTab.Cart -> CartScreen(
                 padding = padding,
                 onTopUpBalance = onTopUpBalance

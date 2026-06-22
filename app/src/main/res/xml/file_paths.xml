@@ -3,4 +3,7 @@
     <cache-path
         name="email_attachments"
         path="email_attachments/" />
+    <cache-path
+        name="print_exports"
+        path="print_exports/" />
 </paths>

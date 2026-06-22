@@ -1,6 +1,7 @@
 package com.catering.asparagus.app.data.repository
 
 import com.catering.asparagus.app.data.local.SessionManager
+import com.catering.asparagus.app.domain.serialization.isEnabledFlag
 import com.catering.asparagus.app.data.mapper.toDomain
 import com.catering.asparagus.app.data.remote.ApiException
 import com.catering.asparagus.app.data.remote.ApiService
@@ -218,6 +219,7 @@ class AsparagusRepositoryImpl(
     override suspend fun getProfile() = safeApiCall {
         val response = apiService.getProfile()
         if (response.success && response.data != null) {
+            sessionManager.updateSession(viewOrders = response.data.viewOrders.isEnabledFlag())
             Result.success(response)
         } else {
             Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get profile")))
@@ -381,6 +383,15 @@ class AsparagusRepositoryImpl(
             Result.success(response)
         } else {
             Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get orders statistics")))
+        }
+    }
+
+    override suspend fun getParentAllOrders(date: String, eatingId: Int) = safeApiCall {
+        val response = apiService.getParentAllOrders(date, eatingId)
+        if (response.success && response.data != null) {
+            Result.success(response)
+        } else {
+            Result.failure(IllegalStateException(apiDetail(response.message, "Failed to get parent orders")))
         }
     }
 

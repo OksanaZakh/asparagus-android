@@ -10,12 +10,15 @@ data class SessionState(
     /** School order policy from `GET /school/info`. */
     val orderPolicy: String? = null,
     val schoolName: String? = null,
-    val needsChildOnboarding: Boolean? = null
+    val needsChildOnboarding: Boolean? = null,
+    /** From `GET /auth/profile` — parent users may view all school orders when true. */
+    val viewOrders: Boolean = false
 ) {
     val isAuthenticated: Boolean = token != null
     val role: UserRole? = UserRole.fromRaw(userRole) ?: UserRole.fromRaw(orderPolicy)
     val isAdmin: Boolean = role == UserRole.admin
     val isParent: Boolean = role == UserRole.parent
+    val showsManagementTab: Boolean = isAdmin || viewOrders
 }
 
 interface AsparagusRepository {
@@ -55,6 +58,7 @@ interface AsparagusRepository {
     suspend fun getTableware(date: String, menuTypeId: Int, eatingId: Int): Result<TablewareResponse>
     suspend fun getParentsBalance(): Result<ParentsBalanceResponse>
     suspend fun getStatOrders(startDate: String, endDate: String): Result<StatOrdersResponse>
+    suspend fun getParentAllOrders(date: String, eatingId: Int): Result<ParentAllOrdersResponse>
     suspend fun getAccountActions(page: Int, perPage: Int): Result<AccountActionResponse>
     suspend fun getActs(schoolId: Int, page: Int, perPage: Int): Result<ActDocumentsResponse>
     suspend fun getInvoices(schoolId: Int, page: Int, perPage: Int): Result<InvoiceDocumentsResponse>

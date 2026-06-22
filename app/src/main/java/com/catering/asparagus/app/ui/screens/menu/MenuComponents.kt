@@ -351,7 +351,8 @@ fun DishCard(
     adminQuantityControlsEnabled: Boolean = true,
     onIncreaseAdminQuantity: () -> Unit = {},
     onDecreaseAdminQuantity: () -> Unit = {},
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    onDishImageClick: (() -> Unit)? = null,
 ) {
     val isRequiredFixed = !isSelectable && isSelected
     
@@ -387,11 +388,22 @@ fun DishCard(
         ) {
             Box(modifier = Modifier.size(80.dp)) {
                 val imageUrl = remember(menuItem.imgUrl) { dishImageAbsoluteUrl(menuItem.imgUrl) }
+                val enlargeHint = stringResource(R.string.menu_dish_image_enlarge_hint_a11y)
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Color(0xFFF5F5F5)),
+                        .background(Color(0xFFF5F5F5))
+                        .then(
+                            if (imageUrl != null && onDishImageClick != null) {
+                                Modifier.clickable(
+                                    onClickLabel = enlargeHint,
+                                    onClick = onDishImageClick,
+                                )
+                            } else {
+                                Modifier
+                            },
+                        ),
                     contentAlignment = Alignment.Center
                 ) {
                     if (imageUrl != null) {
