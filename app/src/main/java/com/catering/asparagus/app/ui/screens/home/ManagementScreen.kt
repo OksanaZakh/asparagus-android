@@ -29,13 +29,16 @@ import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.ArrowRight
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.PieChart
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -53,6 +56,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -63,6 +67,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.catering.asparagus.app.R
 import com.catering.asparagus.app.ui.theme.AsparagusTheme
 import com.catering.asparagus.app.ui.theme.LightBackground
+import com.catering.asparagus.app.ui.util.HtmlPrintManager
+import com.catering.asparagus.app.ui.util.HtmlShareCallbacks
+import android.widget.Toast
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
@@ -75,6 +82,11 @@ private val ManagementPrimaryGreen = Color(0xFF2D7A32)
 private val ManagementChipActiveBg = Color(0xFFDDF3DD)
 private val ManagementSectionHeaderAccent = Color(0xFFA24D4D)
 
+private enum class ManagementExportStatus {
+    Preparing,
+    Saving,
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManagementScreen(
@@ -83,6 +95,8 @@ fun ManagementScreen(
 ) {
     val viewModel: ManagementViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var exportStatus by remember { mutableStateOf<ManagementExportStatus?>(null) }
     val data = uiState.statsData
     val content = remember(data, uiState.selectedAgeGroupId, uiState.selectedMenuTypeId) {
         data?.let {
@@ -92,6 +106,30 @@ fun ManagementScreen(
                 selectedMenuTypeId = uiState.selectedMenuTypeId
             )
         }
+    }
+
+    val preparingMessage = stringResource(R.string.management_export_preparing)
+    val savingMessage = stringResource(R.string.management_export_saving)
+    val exportFailedMessage = stringResource(R.string.management_print_failed)
+    val ordersUnitLabel = stringResource(R.string.management_orders_unit_pieces)
+    val noOrdersInSectionLabel = stringResource(R.string.management_no_orders_in_section)
+
+    fun exportAndShare(html: String, jobName: String) {
+        exportStatus = ManagementExportStatus.Preparing
+        HtmlPrintManager.shareHtmlDocument(
+            context = context,
+            html = html,
+            fileName = jobName,
+            subject = jobName,
+            callbacks = HtmlShareCallbacks(
+                onSaving = { exportStatus = ManagementExportStatus.Saving },
+                onReady = { exportStatus = null },
+                onFailed = {
+                    exportStatus = null
+                    Toast.makeText(context, exportFailedMessage, Toast.LENGTH_LONG).show()
+                },
+            ),
+        )
     }
 
     var selectingStartDate by remember { mutableStateOf(true) }
@@ -131,12 +169,15 @@ fun ManagementScreen(
         }
     }
 
-    Scaffold(
+    Box(
         modifier = modifier
             .fillMaxSize()
             .padding(bottom = padding.calculateBottomPadding()),
-        containerColor = LightBackground,
-        topBar = {
+    ) {
+        Scaffold(
+            modifier = Modifier.fillMaxSize(),
+            containerColor = LightBackground,
+            topBar = {
             CenterAlignedTopAppBar(
                 title = {
                     Text(
@@ -144,6 +185,55 @@ fun ManagementScreen(
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            val printableContent = content
+                            if (printableContent == null || printableContent.summary.totalOrdered == 0) {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.management_print_no_data),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                                return@IconButton
+                            }
+                            val periodLabel = context.getString(
+                                R.string.management_period_range,
+                                uiState.startDate.format(displayDateFormatter()),
+                                uiState.endDate.format(displayDateFormatter()),
+                            )
+                            val document = buildManagementPrintDocument(
+                                title = context.getString(R.string.management_title),
+                                periodLabel = periodLabel,
+                                totalOrdersLabel = context.getString(
+                                    R.string.management_print_total_orders,
+                                    printableContent.summary.totalOrdered,
+                                ),
+                                totalCostLabel = context.getString(
+                                    R.string.management_print_total_cost,
+                                    formatMoney(printableContent.summary.totalPriceCents),
+                                ),
+                                content = printableContent,
+                                ordersUnitLabel = ordersUnitLabel,
+                                noOrdersInSectionLabel = noOrdersInSectionLabel,
+                            )
+                            val jobName = context.getString(
+                                R.string.management_print_job_name,
+                                periodLabel,
+                            )
+                            exportAndShare(buildManagementPrintHtml(document), jobName)
+                        },
+                        enabled = !uiState.isLoading && exportStatus == null,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Share,
+                            contentDescription = stringResource(
+                                R.string.management_export_print_content_description
+                            ),
+                            tint = ManagementPrimaryGreen
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = Color.Transparent
@@ -367,6 +457,46 @@ fun ManagementScreen(
                         onToggle = { viewModel.onToggleEating(section.eatingId) }
                     )
                 }
+            }
+        }
+        }
+
+        exportStatus?.let { status ->
+            ManagementExportStatusOverlay(
+                message = when (status) {
+                    ManagementExportStatus.Preparing -> preparingMessage
+                    ManagementExportStatus.Saving -> savingMessage
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ManagementExportStatusOverlay(
+    message: String,
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.35f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = Color.White),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 24.dp, vertical = 20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                CircularProgressIndicator(color = ManagementPrimaryGreen)
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
             }
         }
     }
