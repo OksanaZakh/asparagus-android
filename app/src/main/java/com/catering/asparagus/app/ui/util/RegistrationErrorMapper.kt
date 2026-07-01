@@ -12,6 +12,30 @@ fun Throwable.shouldNavigateToEmailVerification(): Boolean {
     return apiException.isEmailAlreadyTakenConflict() || apiException.isDuplicateEmailServerError()
 }
 
+/**
+ * Schools with admin policy may reject staff registration when no staff eater group exists.
+ * Retry once as a regular parent when the API signals this configuration gap.
+ */
+fun Throwable.shouldRetryRegistrationAsNonStaff(): Boolean =
+    registrationErrorMessages().any { it.indicatesStaffEaterGroupNotConfigured() }
+
+private fun Throwable.registrationErrorMessages(): Sequence<String> {
+    if (this is ApiException) {
+        val detailMessages = errorBody?.error?.details?.values?.flatten().orEmpty()
+        return sequenceOf(
+            errorBody?.error?.message,
+            errorBody?.message,
+            message
+        ).plus(detailMessages).filterNotNull()
+    }
+    return sequenceOf(message).filterNotNull()
+}
+
+private fun String.indicatesStaffEaterGroupNotConfigured(): Boolean {
+    val normalized = lowercase()
+    return normalized.contains("staff eater group") && normalized.contains("not configured")
+}
+
 private fun ApiException.isEmailAlreadyTakenConflict(): Boolean {
     if (status != HttpStatusCode.UnprocessableEntity) return false
     val emailErrors = errorBody?.error?.details?.get("email").orEmpty()

@@ -12,7 +12,10 @@ object Login
 object Register
 
 @Serializable
-data class Verify(val email: String)
+data class Verify(
+    val email: String,
+    val checkRegistrationStatus: Boolean = false
+)
 
 @Serializable
 object Forgot

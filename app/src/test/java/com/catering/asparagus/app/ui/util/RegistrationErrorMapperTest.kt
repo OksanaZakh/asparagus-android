@@ -61,6 +61,48 @@ class RegistrationErrorMapperTest {
         assertFalse(error.shouldNavigateToEmailVerification())
     }
 
+    @Test
+    fun shouldRetryRegistrationAsNonStaff_whenStaffEaterGroupNotConfigured_returnsTrue() {
+        val error = apiException(
+            status = HttpStatusCode.UnprocessableEntity,
+            error = ErrorDetail(
+                code = "VALIDATION_ERROR",
+                message = "Staff eater group is not configured for this school"
+            )
+        )
+
+        assertTrue(error.shouldRetryRegistrationAsNonStaff())
+    }
+
+    @Test
+    fun shouldRetryRegistrationAsNonStaff_whenMessageInDetails_returnsTrue() {
+        val error = apiException(
+            status = HttpStatusCode.UnprocessableEntity,
+            error = ErrorDetail(
+                code = "VALIDATION_ERROR",
+                message = "Invalid request data",
+                details = mapOf(
+                    "code" to listOf("Staff eater group is not configured for this school")
+                )
+            )
+        )
+
+        assertTrue(error.shouldRetryRegistrationAsNonStaff())
+    }
+
+    @Test
+    fun shouldRetryRegistrationAsNonStaff_whenUnrelatedError_returnsFalse() {
+        val error = apiException(
+            status = HttpStatusCode.UnprocessableEntity,
+            error = ErrorDetail(
+                code = "VALIDATION_ERROR",
+                message = "Invalid school code"
+            )
+        )
+
+        assertFalse(error.shouldRetryRegistrationAsNonStaff())
+    }
+
     private fun apiException(status: HttpStatusCode, error: ErrorDetail): ApiException =
         ApiException(
             status = status,

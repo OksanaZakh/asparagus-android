@@ -109,8 +109,10 @@ fun AsparagusNavGraph(
         composable<Register> {
             RegistrationScreen(
                 onBack = { navController.popBackStack() },
-                onVerify = { email ->
-                    navController.navigate(Verify(email = email))
+                onVerify = { email, checkRegistrationStatus ->
+                    navController.navigate(
+                        Verify(email = email, checkRegistrationStatus = checkRegistrationStatus)
+                    )
                 }
             )
         }
@@ -118,6 +120,7 @@ fun AsparagusNavGraph(
             val verify: Verify = backStackEntry.toRoute()
             EmailVerificationScreen(
                 email = verify.email,
+                checkRegistrationStatus = verify.checkRegistrationStatus,
                 onBack = { navController.popBackStack() },
                 onSuccess = {
                     navController.navigate(Login) {

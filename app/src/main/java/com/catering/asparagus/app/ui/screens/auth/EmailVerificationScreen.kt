@@ -5,6 +5,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -20,11 +21,18 @@ import com.catering.asparagus.app.ui.theme.AsparagusTheme
 @Composable
 fun EmailVerificationScreen(
     email: String,
+    checkRegistrationStatus: Boolean = false,
     onBack: () -> Unit,
     onSuccess: () -> Unit,
     viewModel: EmailVerificationViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(email, checkRegistrationStatus) {
+        if (checkRegistrationStatus) {
+            viewModel.onCheckDuplicateRegistrationStatus(email)
+        }
+    }
 
     EmailVerificationContent(
         state = state,
@@ -100,6 +108,7 @@ private fun EmailVerificationContent(
                 onClick = onResendCodeClick,
                 enabled = !state.isLoading &&
                     !state.isResending &&
+                    !state.isResendBlocked &&
                     state.resendCooldownSeconds == 0,
                 modifier = Modifier.fillMaxWidth()
             ) {

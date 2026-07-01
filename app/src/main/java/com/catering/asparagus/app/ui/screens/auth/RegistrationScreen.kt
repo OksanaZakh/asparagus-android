@@ -31,14 +31,14 @@ import com.catering.asparagus.app.ui.theme.AsparagusTheme
 @Composable
 fun RegistrationScreen(
     onBack: () -> Unit,
-    onVerify: (String) -> Unit,
+    onVerify: (email: String, checkRegistrationStatus: Boolean) -> Unit,
     viewModel: RegistrationViewModel = hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(state.showVerification) {
         if (state.showVerification) {
-            onVerify(state.email)
+            onVerify(state.email, state.pendingDuplicateVerification)
             viewModel.onVerificationShown()
         }
     }

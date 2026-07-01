@@ -9,6 +9,8 @@ import com.catering.asparagus.app.domain.usecases.ResendVerificationCodeUseCase
 import com.catering.asparagus.app.domain.usecases.VerifyEmailUseCase
 import com.catering.asparagus.app.ui.util.UiText
 import com.catering.asparagus.app.ui.util.Validator
+import com.catering.asparagus.app.ui.util.isAlreadyVerifiedAccountError
+import com.catering.asparagus.app.ui.util.toResendVerificationUiText
 import com.catering.asparagus.app.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -27,7 +29,8 @@ data class EmailVerificationUiState(
     val resendCooldownSeconds: Int = 0,
     val errorMessage: UiText? = null,
     val resendMessage: UiText? = null,
-    val verificationCodeError: UiText? = null
+    val verificationCodeError: UiText? = null,
+    val isResendBlocked: Boolean = false
 )
 
 @HiltViewModel
@@ -74,32 +77,47 @@ class EmailVerificationViewModel @Inject constructor(
         }
     }
 
-    fun onResendCodeClick(email: String) {
+    fun onCheckDuplicateRegistrationStatus(email: String) {
         val state = _uiState.value
-        if (state.isResending || state.resendCooldownSeconds > 0 || state.isLoading) return
+        if (state.isResending || state.isLoading || state.isResendBlocked) return
 
         viewModelScope.launch {
             _uiState.update { it.copy(isResending = true, errorMessage = null, resendMessage = null) }
-
-            resendVerificationCodeUseCase(ResendCodeRequest(email = email))
-                .onSuccess {
-                    _uiState.update {
-                        it.copy(
-                            isResending = false,
-                            resendMessage = UiText.StringResource(R.string.auth_resend_verification_code_sent)
-                        )
-                    }
-                    startResendCooldown(RESEND_COOLDOWN_SECONDS)
-                }
-                .onFailure { error ->
-                    _uiState.update {
-                        it.copy(
-                            isResending = false,
-                            errorMessage = error.toUiText()
-                        )
-                    }
-                }
+            handleResendResult(resendVerificationCodeUseCase(ResendCodeRequest(email = email)))
         }
+    }
+
+    fun onResendCodeClick(email: String) {
+        val state = _uiState.value
+        if (state.isResending || state.resendCooldownSeconds > 0 || state.isLoading || state.isResendBlocked) return
+
+        viewModelScope.launch {
+            _uiState.update { it.copy(isResending = true, errorMessage = null, resendMessage = null) }
+            handleResendResult(resendVerificationCodeUseCase(ResendCodeRequest(email = email)))
+        }
+    }
+
+    private fun handleResendResult(result: Result<Unit>) {
+        result
+            .onSuccess {
+                _uiState.update {
+                    it.copy(
+                        isResending = false,
+                        resendMessage = UiText.StringResource(R.string.auth_resend_verification_code_sent)
+                    )
+                }
+                startResendCooldown(RESEND_COOLDOWN_SECONDS)
+            }
+            .onFailure { error ->
+                val alreadyVerified = error.isAlreadyVerifiedAccountError()
+                _uiState.update {
+                    it.copy(
+                        isResending = false,
+                        isResendBlocked = alreadyVerified,
+                        errorMessage = error.toResendVerificationUiText()
+                    )
+                }
+            }
     }
 
     private fun startResendCooldown(seconds: Int) {

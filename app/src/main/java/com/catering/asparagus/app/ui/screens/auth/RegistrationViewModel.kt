@@ -8,6 +8,7 @@ import com.catering.asparagus.app.domain.usecases.RegisterUseCase
 import com.catering.asparagus.app.ui.util.UiText
 import com.catering.asparagus.app.ui.util.Validator
 import com.catering.asparagus.app.ui.util.shouldNavigateToEmailVerification
+import com.catering.asparagus.app.ui.util.shouldRetryRegistrationAsNonStaff
 import com.catering.asparagus.app.ui.util.toUiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -32,7 +33,8 @@ data class RegistrationUiState(
     val emailError: UiText? = null,
     val passwordError: UiText? = null,
     val phoneError: UiText? = null,
-    val showVerification: Boolean = false
+    val showVerification: Boolean = false,
+    val pendingDuplicateVerification: Boolean = false
 )
 
 @HiltViewModel
@@ -60,38 +62,67 @@ class RegistrationViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.update { it.copy(isLoading = true, errorMessage = null) }
 
-            val request = RegisterRequest(
-                name = state.name,
-                surname = state.surname,
-                patronymic = state.patronymic,
-                phone = state.phone,
-                code = state.code,
-                isStaff = if (state.isInstitutionStaff) 1 else 0,
-                email = state.email,
-                password = state.password
-            )
+            val request = buildRegisterRequest(state)
+            val result = registerUseCase(request)
+            val finalResult = if (
+                result.isFailure &&
+                state.isInstitutionStaff &&
+                result.exceptionOrNull()?.shouldRetryRegistrationAsNonStaff() == true
+            ) {
+                registerUseCase(request.copy(isStaff = 0))
+            } else {
+                result
+            }
 
-            registerUseCase(request)
-                .onSuccess {
-                    _uiState.update { it.copy(isLoading = false, showVerification = true) }
-                }
-                .onFailure { error ->
-                    if (error.shouldNavigateToEmailVerification()) {
-                        _uiState.update { it.copy(isLoading = false, showVerification = true) }
-                    } else {
-                        _uiState.update {
-                            it.copy(
-                                isLoading = false,
-                                errorMessage = error.toUiText()
-                            )
-                        }
-                    }
-                }
+            handleRegistrationResult(finalResult)
         }
     }
 
+    private fun buildRegisterRequest(state: RegistrationUiState): RegisterRequest =
+        RegisterRequest(
+            name = state.name,
+            surname = state.surname,
+            patronymic = state.patronymic,
+            phone = state.phone,
+            code = state.code,
+            isStaff = if (state.isInstitutionStaff) 1 else 0,
+            email = state.email,
+            password = state.password
+        )
+
+    private fun handleRegistrationResult(result: Result<*>) {
+        result
+            .onSuccess {
+                _uiState.update {
+                    it.copy(
+                        isLoading = false,
+                        showVerification = true,
+                        pendingDuplicateVerification = false
+                    )
+                }
+            }
+            .onFailure { error ->
+                if (error.shouldNavigateToEmailVerification()) {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            showVerification = true,
+                            pendingDuplicateVerification = true
+                        )
+                    }
+                } else {
+                    _uiState.update {
+                        it.copy(
+                            isLoading = false,
+                            errorMessage = error.toUiText()
+                        )
+                    }
+                }
+            }
+    }
+
     fun onVerificationShown() {
-        _uiState.update { it.copy(showVerification = false) }
+        _uiState.update { it.copy(showVerification = false, pendingDuplicateVerification = false) }
     }
 
     fun onClearError() {

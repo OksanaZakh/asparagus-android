@@ -63,6 +63,7 @@
     <string name="auth_resend_verification_code">Надіслати код ще раз</string>
     <string name="auth_resend_verification_code_cooldown">Надіслати код ще раз (%1$d с)</string>
     <string name="auth_resend_verification_code_sent">Код підтвердження надіслано повторно</string>
+    <string name="auth_resend_verification_already_registered">Не вдалося надіслати код підтвердження. Можливо Ви вже були зареєстровані раніше. Спробуйте увійти або відновити пароль через «Забули пароль?»</string>
     <string name="auth_password_recovery">Відновлення пароля</string>
     <string name="auth_password_recovery_description">Введіть email — надішлемо код для встановлення нового пароля</string>
     <string name="auth_send_instructions">Надіслати код</string>
