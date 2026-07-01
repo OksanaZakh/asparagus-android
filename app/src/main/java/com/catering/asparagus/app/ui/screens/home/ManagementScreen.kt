@@ -479,7 +479,38 @@ private fun EatingSectionCard(
             }
 
             if (expanded) {
-                if (section.groups.isEmpty()) {
+                if (section.dayBreakdown.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    section.dayBreakdown.forEach { day ->
+                        Text(
+                            text = day.dateLabel,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                        Text(
+                            text = stringResource(
+                                R.string.management_day_stats,
+                                day.orderedTotal,
+                                formatMoney(day.priceTotalCents),
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 6.dp),
+                        )
+                        if (day.groups.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.management_no_orders_in_section),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(bottom = 8.dp),
+                            )
+                        } else {
+                            ManagementDishGroupsList(groups = day.groups)
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                    }
+                } else if (section.groups.isEmpty()) {
                     Text(
                         text = stringResource(R.string.management_no_orders_in_section),
                         style = MaterialTheme.typography.bodyMedium,
@@ -488,54 +519,61 @@ private fun EatingSectionCard(
                     )
                 } else {
                     Spacer(modifier = Modifier.height(8.dp))
-                    section.groups.forEach { group ->
-                        Text(
-                            text = group.dishTypeName,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ManagementSectionHeaderAccent
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        group.items.forEach { row ->
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                MenuTypeColorMarker(menuTypeId = row.menuTypeId)
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = row.name,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color.Black
-                                    )
-                                    if (row.portionOutput.isNotBlank()) {
-                                        Text(
-                                            text = row.portionOutput,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                }
-                                Text(
-                                    text = stringResource(
-                                        R.string.management_item_ordered_value,
-                                        row.ordered,
-                                        stringResource(R.string.management_orders_unit_pieces)
-                                    ),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                    }
+                    ManagementDishGroupsList(groups = section.groups)
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ManagementDishGroupsList(
+    groups: List<ManagementDishTypeGroup>,
+) {
+    groups.forEach { group ->
+        Text(
+            text = group.dishTypeName,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = ManagementSectionHeaderAccent
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        group.items.forEach { row ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                MenuTypeColorMarker(menuTypeId = row.menuTypeId)
+                Spacer(modifier = Modifier.width(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = row.name,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.Black
+                    )
+                    if (row.portionOutput.isNotBlank()) {
+                        Text(
+                            text = row.portionOutput,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(
+                        R.string.management_item_ordered_value,
+                        row.ordered,
+                        stringResource(R.string.management_orders_unit_pieces)
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+        Spacer(modifier = Modifier.height(8.dp))
     }
 }
 

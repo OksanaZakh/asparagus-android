@@ -580,7 +580,14 @@ data class StatOrdersData(
     @SerialName("dish_groups") val dishGroups: List<MenuParentsDishGroup> = emptyList(),
     @SerialName("dish_types") val dishTypes: List<MenuParentsDishType> = emptyList(),
     val measures: List<MenuParentsMeasure> = emptyList(),
-    val eatings: List<StatOrdersEating> = emptyList()
+    val eatings: List<StatOrdersEating> = emptyList(),
+    val days: List<StatOrdersDay> = emptyList(),
+)
+
+@Serializable
+data class StatOrdersDay(
+    val date: String,
+    val eatings: List<StatOrdersEating> = emptyList(),
 )
 
 @Serializable

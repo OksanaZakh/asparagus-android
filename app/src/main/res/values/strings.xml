@@ -218,6 +218,16 @@
     <string name="management_toggle_section_content_description">Розгорнути або згорнути секцію</string>
     <string name="management_no_chart_data">Немає даних для побудови графіка</string>
     <string name="management_chart_row">%1$.1f%% • %2$d</string>
+    <string name="management_day_stats">%1$d замовлень • %2$s</string>
+    <string name="management_export_print_content_description">Експортувати статистику</string>
+    <string name="management_print_job_name">Статистика %1$s</string>
+    <string name="management_print_no_data">Немає даних для експорту</string>
+    <string name="management_print_failed">Не вдалося створити файл для надсилання</string>
+    <string name="management_export_preparing">Готуємо документ…</string>
+    <string name="management_export_saving">Зберігаємо файл…</string>
+    <string name="management_share_export">Надіслати статистику</string>
+    <string name="management_print_total_orders">Страв: %1$d</string>
+    <string name="management_print_total_cost">Вартість: %1$s</string>
     <string name="parent_management_title">Замовлення</string>
     <string name="parent_management_filter_all_groups">Всі групи</string>
     <string name="parent_management_total_eaters">Їдоків із замовленнями</string>
