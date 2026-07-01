@@ -230,6 +230,7 @@ fun AdminDetailedMenuContent(
     val bottomPadding = padding.calculateBottomPadding()
     var showModifyOrderDialog by remember { mutableStateOf(false) }
     var showPortionMismatchDialog by remember { mutableStateOf(false) }
+    var enlargedDishImage by remember { mutableStateOf<EnlargedDishImage?>(null) }
 
     val activeDates = state.activeDates
     val activeDateSet = remember(activeDates) { activeDates.toSet() }
@@ -350,7 +351,8 @@ fun AdminDetailedMenuContent(
         )
     }
 
-    MenuMealScaffold(
+    Box(modifier = Modifier.fillMaxSize()) {
+        MenuMealScaffold(
         title = {
             if (state.adminSetupPhase == AdminMenuSetupPhase.READY) {
                 val ageName = state.adminMenuData?.ageGroups
@@ -446,7 +448,16 @@ fun AdminDetailedMenuContent(
             adminVm = viewModel,
             formatMoneyUah = viewModel::formatMoneyUah,
             adminMenuControlsEnabled = canModify && (!isCurrentOrdered || state.isAdminEditingPendingOrder),
-            adminItemQuantities = state.adminItemQuantities
+            adminItemQuantities = state.adminItemQuantities,
+            onDishImageClick = { imgUrl, dishName ->
+                enlargedDishImage = EnlargedDishImage(imgUrl = imgUrl, dishName = dishName)
+            },
+        )
+    }
+
+        DishImagePreviewOverlay(
+            enlargedImage = enlargedDishImage,
+            onDismiss = { enlargedDishImage = null },
         )
     }
 }
