@@ -230,6 +230,12 @@ fun ProfileScreen(
             ) {
                 Column {
                     ProfileMenuItem(
+                        title = stringResource(R.string.profile_delete_account),
+                        textColor = MaterialTheme.colorScheme.onSurface,
+                        isLoading = viewModel.isUnregisterLoading
+                    ) { showUnregisterConfirm = true }
+                    HorizontalDivider(color = Color(0xFFEEEEEE))
+                    ProfileMenuItem(
                         title = stringResource(R.string.profile_change_password),
                         textColor = MaterialTheme.colorScheme.onSurface
                     ) { onChangePasswordClick() }
@@ -256,12 +262,6 @@ fun ProfileScreen(
                         textColor = MaterialTheme.colorScheme.error,
                         isLoading = viewModel.isLogoutLoading
                     ) { viewModel.logout() }
-                    HorizontalDivider(color = Color(0xFFEEEEEE))
-                    ProfileMenuItem(
-                        title = stringResource(R.string.profile_delete_account),
-                        textColor = MaterialTheme.colorScheme.error,
-                        isLoading = viewModel.isUnregisterLoading
-                    ) { showUnregisterConfirm = true }
                 }
             }
         }
