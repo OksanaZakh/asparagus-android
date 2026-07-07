@@ -74,12 +74,13 @@ class CartViewModel @Inject constructor(
 
             if (isAdmin) {
                 for (entry in cartEntries) {
-                    val schoolOrderItems = entry.menuPointIds
-                        .groupingBy { it }
-                        .eachCount()
-                        .map { (menuPointId, count) ->
-                            SchoolOrderItem(menuPointId = menuPointId, count = count)
-                        }
+                    val schoolOrderItems = entry.schoolOrderItems
+                        ?: entry.menuPointIds
+                            .groupingBy { it }
+                            .eachCount()
+                            .map { (menuPointId, count) ->
+                                SchoolOrderItem(menuPointId = menuPointId, count = count)
+                            }
                     val result = createSchoolOrderUseCase(schoolOrderItems)
                     if (result.isFailure) {
                         _uiState.value = _uiState.value.copy(

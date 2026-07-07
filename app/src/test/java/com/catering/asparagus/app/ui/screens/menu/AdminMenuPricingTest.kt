@@ -3,6 +3,8 @@ package com.catering.asparagus.app.ui.screens.menu
 import com.catering.asparagus.app.domain.models.DishType
 import com.catering.asparagus.app.domain.models.MenuItem
 import com.catering.asparagus.app.domain.models.MenuSchoolAdminDishType
+import com.catering.asparagus.app.domain.models.SchoolOrderItem
+import com.catering.asparagus.app.domain.models.TablewareItem
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -195,6 +197,38 @@ class AdminMenuPricingTest {
         )
         val q = mapOf(1 to 10, 2 to 10, 3 to 11)
         assertFalse(adminDishPortionsValidPerDishPolicy(sections) { id -> q[id] ?: 0 })
+    }
+
+    @Test
+    fun buildAdminSchoolOrderItems_includesZeroCountDishesAndDeselectedTableware() {
+        val sections = listOf(
+            DishTypeSection(
+                dishType = DishType(1, "Main", 0, 1),
+                items = listOf(menuItem(11582, 1), menuItem(11585, 1))
+            )
+        )
+        val tableware = listOf(
+            TablewareItem(id = 200, name = "Fork", priceG = 0.0, priceT = 0.0, includedInPrice = true),
+            TablewareItem(id = 201, name = "Spoon", priceG = 0.0, priceT = 0.0, includedInPrice = true)
+        )
+        val quantities = mapOf(11582 to 0, 11585 to 7)
+
+        val items = buildAdminSchoolOrderItems(
+            menuSections = sections,
+            tableware = tableware,
+            selectedTablewareIds = setOf(200),
+            getQuantity = { id -> quantities[id] ?: 0 }
+        )
+
+        assertEquals(
+            listOf(
+                SchoolOrderItem(menuPointId = 11582, count = 0),
+                SchoolOrderItem(menuPointId = 11585, count = 7),
+                SchoolOrderItem(menuPointId = 200, count = 1),
+                SchoolOrderItem(menuPointId = 201, count = 0)
+            ),
+            items
+        )
     }
 
     @Test

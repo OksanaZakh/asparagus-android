@@ -611,6 +611,12 @@ class AdminMenuViewModel @Inject constructor(
             .filter { it.id in s.selectedTablewareIds }
             .map { menuLocaleFormatter.titleCaseWord(it.name) }
         val menuPointIds = dishPointIds + s.selectedTablewareIds.toList()
+        val schoolOrderItems = buildAdminSchoolOrderItems(
+            menuSections = s.menuSections,
+            tableware = s.tableware,
+            selectedTablewareIds = s.selectedTablewareIds,
+            getQuantity = ::getAdminItemQuantity
+        )
         val eaterName = s.schoolName.ifBlank { context.getString(R.string.cart_admin_group_title) }
         val menuTypeLabel = s.menuTypes.find { it.id == s.selectedAdminMenuTypeId }?.name
             ?.takeIf { it.isNotBlank() }
@@ -627,6 +633,7 @@ class AdminMenuViewModel @Inject constructor(
             tablewareNames = tablewareNames,
             totalKopiykas = lineTotalKopiykas,
             menuPointIds = menuPointIds,
+            schoolOrderItems = schoolOrderItems,
             adminMenuTypeLabel = menuTypeLabel,
             adminAgeGroupLabel = ageGroupLabel
         )

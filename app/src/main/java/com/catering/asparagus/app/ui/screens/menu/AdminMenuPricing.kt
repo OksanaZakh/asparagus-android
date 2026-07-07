@@ -1,6 +1,8 @@
 package com.catering.asparagus.app.ui.screens.menu
 
 import com.catering.asparagus.app.domain.models.MenuSchoolAdminDishType
+import com.catering.asparagus.app.domain.models.SchoolOrderItem
+import com.catering.asparagus.app.domain.models.TablewareItem
 import kotlin.math.roundToLong
 
 /**
@@ -41,6 +43,31 @@ internal fun computeAdminMenuDishTotalKopiykas(
         }
     }
     return dishKopiykas
+}
+
+/**
+ * Full school-order payload: every dish and tableware row for the slot, including count = 0.
+ * Required when admin edits an existing order so the API can reconcile portion balances.
+ */
+internal fun buildAdminSchoolOrderItems(
+    menuSections: List<DishTypeSection>,
+    tableware: List<TablewareItem>,
+    selectedTablewareIds: Set<Int>,
+    getQuantity: (Int) -> Int
+): List<SchoolOrderItem> = buildList {
+    menuSections.forEach { section ->
+        section.items.forEach { item ->
+            add(SchoolOrderItem(menuPointId = item.id, count = getQuantity(item.id)))
+        }
+    }
+    tableware.forEach { tw ->
+        add(
+            SchoolOrderItem(
+                menuPointId = tw.id,
+                count = if (tw.id in selectedTablewareIds) 1 else 0
+            )
+        )
+    }
 }
 
 internal fun sectionTotalPortions(
