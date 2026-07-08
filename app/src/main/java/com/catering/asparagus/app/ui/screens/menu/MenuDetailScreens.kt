@@ -267,7 +267,7 @@ fun AdminDetailedMenuContent(
     val selectedCount = remember(state.menuSections, state.adminItemQuantities) {
         viewModel.adminSelectedItemsCount()
     }
-    val canConfirm = remember(state.adminItemQuantities) {
+    val canConfirm = remember(state.adminItemQuantities, state.isAdminEditingPendingOrder) {
         viewModel.adminCanConfirmSelection()
     }
 
