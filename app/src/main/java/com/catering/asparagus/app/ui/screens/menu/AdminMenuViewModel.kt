@@ -546,21 +546,26 @@ class AdminMenuViewModel @Inject constructor(
         }
     }
 
-    fun adminCanConfirmSelection(): Boolean =
-        _uiState.value.adminItemQuantities.values.sum() > 0
+    fun adminCanConfirmSelection(): Boolean {
+        val s = _uiState.value
+        // In order-correction mode an all-zero selection is a valid submission: it cancels
+        // the existing order. Outside edit mode at least one portion must be selected.
+        if (s.isAdminEditingPendingOrder) return true
+        return s.adminItemQuantities.values.sum() > 0
+    }
 
     /**
-     * Complex pricing: all sections same total. Per-dish: N = max portions among required sections;
-     * all required sections must match N; optional sections at most N each. Per-dish with no required
-     * types: no portion balance rules.
+     * Portion balance for placing a school-admin order, in both complex (age-group) and per-dish
+     * pricing: N = max portions among required sections; every required section must total exactly N;
+     * each optional section totals at most N (optional sections at 0 are allowed). No required
+     * dish types → no portion balance rules.
+     *
+     * Note: complex pricing must NOT require optional sections to match the required total — leaving
+     * an optional group (e.g. Хліб) at 0 while required groups are balanced is a valid order.
      */
     fun adminDishPortionsValidForOrder(): Boolean {
         val s = _uiState.value
-        return if (s.adminAgeGroupPriceKopiykas > 0) {
-            adminDishPortionsBalanced(s.menuSections, ::getAdminItemQuantity)
-        } else {
-            adminDishPortionsValidPerDishPolicy(s.menuSections, ::getAdminItemQuantity)
-        }
+        return adminDishPortionsValidPerDishPolicy(s.menuSections, ::getAdminItemQuantity)
     }
 
     fun canPlaceAdminOrder(): Boolean {
