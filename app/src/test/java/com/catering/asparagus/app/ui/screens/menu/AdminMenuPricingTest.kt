@@ -231,6 +231,67 @@ class AdminMenuPricingTest {
         )
     }
 
+    /**
+     * Regression for the school-admin complex-price ordering bug (parity with the iOS
+     * AdminMenuPricing.swift fix): in complex / meal-set mode, required groups balanced at N with
+     * optional groups left at 0 must be a valid order. The old all-sections-equal rule wrongly
+     * blocked this.
+     */
+    @Test
+    fun adminDishPortionsValidPerDishPolicy_complexModeRequiredBalancedOptionalZero_returnsTrue() {
+        val sections = listOf(
+            requiredSection(dishTypeId = 1, itemId = 1),
+            requiredSection(dishTypeId = 2, itemId = 2),
+            requiredSection(dishTypeId = 3, itemId = 3),
+            requiredSection(dishTypeId = 4, itemId = 4),
+            requiredSection(dishTypeId = 5, itemId = 5),
+            optionalSection(dishTypeId = 6, itemId = 6)
+        )
+        // Основна/Перша/Салат/Гарнір/Напій = 2 each, Хліб (optional) = 0 -> [2,2,2,2,2,0]
+        val q = mapOf(1 to 2, 2 to 2, 3 to 2, 4 to 2, 5 to 2, 6 to 0)
+        assertTrue(adminDishPortionsValidPerDishPolicy(sections) { id -> q[id] ?: 0 })
+    }
+
+    @Test
+    fun adminDishPortionsValidPerDishPolicy_complexModeUnbalancedRequired_returnsFalse() {
+        val sections = listOf(
+            requiredSection(dishTypeId = 1, itemId = 1),
+            requiredSection(dishTypeId = 2, itemId = 2),
+            requiredSection(dishTypeId = 3, itemId = 3),
+            requiredSection(dishTypeId = 4, itemId = 4),
+            requiredSection(dishTypeId = 5, itemId = 5),
+            optionalSection(dishTypeId = 6, itemId = 6)
+        )
+        // Напій = 1 while others = 2 -> unbalanced required groups.
+        val q = mapOf(1 to 2, 2 to 2, 3 to 2, 4 to 2, 5 to 1, 6 to 0)
+        assertFalse(adminDishPortionsValidPerDishPolicy(sections) { id -> q[id] ?: 0 })
+    }
+
+    @Test
+    fun adminDishPortionsValidPerDishPolicy_complexModeOptionalExceedsRequiredCount_returnsFalse() {
+        val sections = listOf(
+            requiredSection(dishTypeId = 1, itemId = 1),
+            requiredSection(dishTypeId = 2, itemId = 2),
+            requiredSection(dishTypeId = 3, itemId = 3),
+            requiredSection(dishTypeId = 4, itemId = 4),
+            requiredSection(dishTypeId = 5, itemId = 5),
+            optionalSection(dishTypeId = 6, itemId = 6)
+        )
+        // Optional Хліб = 3 exceeds N = 2 from required groups.
+        val q = mapOf(1 to 2, 2 to 2, 3 to 2, 4 to 2, 5 to 2, 6 to 3)
+        assertFalse(adminDishPortionsValidPerDishPolicy(sections) { id -> q[id] ?: 0 })
+    }
+
+    private fun requiredSection(dishTypeId: Int, itemId: Int) = DishTypeSection(
+        dishType = DishType(id = dishTypeId, name = "req$dishTypeId", ord = dishTypeId, required = 1),
+        items = listOf(menuItem(itemId, dishTypeId))
+    )
+
+    private fun optionalSection(dishTypeId: Int, itemId: Int) = DishTypeSection(
+        dishType = DishType(id = dishTypeId, name = "opt$dishTypeId", ord = dishTypeId, required = 0),
+        items = listOf(menuItem(itemId, dishTypeId))
+    )
+
     @Test
     fun adminDishPortionsValidPerDishPolicy_whenNoRequiredSections_noPortionRestrictions() {
         val sections = listOf(
