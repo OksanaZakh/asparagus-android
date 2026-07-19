@@ -116,7 +116,7 @@ fun ManagementScreen(
 
     fun exportAndShare(html: String, jobName: String) {
         exportStatus = ManagementExportStatus.Preparing
-        HtmlPrintManager.shareHtmlDocument(
+        HtmlPrintManager.sharePdfDocument(
             context = context,
             html = html,
             fileName = jobName,

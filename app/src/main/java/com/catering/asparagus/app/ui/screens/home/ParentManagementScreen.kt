@@ -99,7 +99,7 @@ fun ParentManagementScreen(
 
     fun exportAndShare(html: String, jobName: String) {
         exportStatus = ParentExportStatus.Preparing
-        HtmlPrintManager.shareHtmlDocument(
+        HtmlPrintManager.sharePdfDocument(
             context = context,
             html = html,
             fileName = jobName,
