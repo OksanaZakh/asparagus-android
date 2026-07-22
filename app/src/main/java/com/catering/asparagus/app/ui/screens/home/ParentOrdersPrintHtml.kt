@@ -53,26 +53,43 @@ fun buildParentOrdersPrintHtml(document: ParentOrdersPrintDocument): String {
                 """
                 <section class="group">
                   <header class="group-header">
-                    <span class="group-title">${group.title.uppercase(Locale.getDefault()).htmlEscaped()}</span>
-                    <span class="group-count">${group.eaterCount}</span>
+                    <span class="group-title">${group.title.uppercase(Locale.getDefault()).htmlEscaped()} (${group.eaterCount})</span>
                   </header>
-                  <div class="group-body">
+                  <table class="orders-table">
+                    <colgroup>
+                      <col class="col-eater">
+                      <col class="col-category">
+                      <col class="col-position">
+                    </colgroup>
+                    <thead>
+                      <tr>
+                        <th>Дитина</th>
+                        <th>Категорія</th>
+                        <th>Позиція</th>
+                      </tr>
+                    </thead>
+                    <tbody>
                 """.trimIndent()
             )
             group.eaters.forEach { eater ->
-                append("""<div class="eater">""")
-                append("""<p class="eater-name">${eater.fullName.htmlEscaped()}</p>""")
-                eater.subgroups.forEach { subgroup ->
-                    append("""<p class="subgroup-title">${subgroup.title.htmlEscaped()}</p>""")
-                    append("""<ul class="item-list">""")
-                    subgroup.itemNames.forEach { itemName ->
-                        append("""<li>${itemName.htmlEscaped()}</li>""")
-                    }
-                    append("</ul>")
+                val rows = eater.subgroups.ifEmpty {
+                    listOf(ParentManagementOrderSubgroup(title = "", itemNames = emptyList()))
                 }
-                append("</div>")
+                rows.forEachIndexed { index, subgroup ->
+                    append("<tr>")
+                    if (index == 0) {
+                        append(
+                            """<td class="eater-name-cell" rowspan="${rows.size}">${eater.fullName.htmlEscaped()}</td>"""
+                        )
+                    }
+                    append("""<td class="category-cell">${subgroup.title.htmlEscaped()}</td>""")
+                    append(
+                        """<td class="position-cell">${subgroup.itemNames.joinToString(", ").htmlEscaped()}</td>"""
+                    )
+                    append("</tr>")
+                }
             }
-            append("</div></section>")
+            append("</tbody></table></section>")
         }
     }
 
@@ -97,38 +114,27 @@ fun buildParentOrdersPrintHtml(document: ParentOrdersPrintDocument): String {
             .report-header {
               border-bottom: 2px solid #2D7A32;
               padding-bottom: 10px;
-              margin-bottom: 14px;
+              margin-bottom: 12px;
             }
-            .report-title {
-              font-size: 18pt;
+            .report-date {
+              font-size: 20pt;
               font-weight: 700;
               margin: 0 0 4px;
-              color: #2D7A32;
+              color: #111;
             }
             .report-meta {
               display: flex;
               flex-wrap: wrap;
-              gap: 8px 16px;
+              gap: 8px 20px;
               margin: 0;
-              color: #333;
+              color: #555;
+              font-size: 10pt;
             }
-            .report-meta span { font-weight: 600; }
-            .summary-row {
-              display: flex;
-              gap: 12px;
-              margin-bottom: 16px;
-            }
-            .summary-card {
-              flex: 1;
-              border: 1px solid #d0d0d0;
-              border-radius: 8px;
-              padding: 10px 12px;
-              background: #fafafa;
-            }
-            .summary-value {
+            .meal-title {
               font-size: 14pt;
               font-weight: 700;
-              margin: 0;
+              color: #2D7A32;
+              margin: 0 0 14px;
             }
             .group {
               break-inside: avoid-page;
@@ -138,54 +144,48 @@ fun buildParentOrdersPrintHtml(document: ParentOrdersPrintDocument): String {
               overflow: hidden;
             }
             .group-header {
-              display: flex;
-              justify-content: space-between;
-              align-items: center;
               background: #2D7A32;
               color: #fff;
               padding: 8px 12px;
               font-weight: 700;
             }
-            .group-body { padding: 10px 12px 4px; }
-            .eater {
-              break-inside: avoid-page;
-              margin-bottom: 10px;
-              padding-bottom: 8px;
-              border-bottom: 1px solid #eee;
+            .orders-table {
+              width: 100%;
+              border-collapse: collapse;
+              table-layout: fixed;
             }
-            .eater:last-child { border-bottom: none; margin-bottom: 0; }
-            .eater-name {
+            .col-eater { width: 30%; }
+            .col-category { width: 25%; }
+            .col-position { width: 45%; }
+            .orders-table th {
+              background: #eee;
+              color: #555;
+              text-transform: uppercase;
+              font-size: 8.5pt;
               font-weight: 700;
-              margin: 0 0 6px;
+              text-align: left;
+              padding: 8px 10px;
+              border: 1px solid #ddd;
             }
-            .subgroup-title {
-              color: #A24D4D;
-              font-weight: 600;
+            .orders-table td {
+              padding: 8px 10px;
+              border: 1px solid #ddd;
+              vertical-align: top;
               font-size: 10pt;
-              margin: 0 0 4px;
             }
-            .item-list {
-              margin: 0 0 8px 18px;
-              padding: 0;
-            }
-            .item-list li { margin-bottom: 2px; }
+            .eater-name-cell { font-weight: 600; }
+            .category-cell { color: #A24D4D; font-weight: 600; }
           </style>
         </head>
         <body>
           <header class="report-header">
-            <h1 class="report-title">${document.mealName.htmlEscaped()}</h1>
+            <h1 class="report-date">${document.dateLabel.htmlEscaped()}</h1>
             <p class="report-meta">
-              <span>${document.dateLabel.htmlEscaped()}</span>
+              <span>${document.eatersCountLabel.htmlEscaped()}</span>
+              <span>${document.itemsCountLabel.htmlEscaped()}</span>
             </p>
           </header>
-          <div class="summary-row">
-            <div class="summary-card">
-              <p class="summary-value">${document.eatersCountLabel.htmlEscaped()}</p>
-            </div>
-            <div class="summary-card">
-              <p class="summary-value">${document.itemsCountLabel.htmlEscaped()}</p>
-            </div>
-          </div>
+          <h2 class="meal-title">${document.mealName.htmlEscaped()}</h2>
           $groupsHtml
         </body>
         </html>

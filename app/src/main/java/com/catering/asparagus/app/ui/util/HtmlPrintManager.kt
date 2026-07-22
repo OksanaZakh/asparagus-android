@@ -40,7 +40,7 @@ object HtmlPrintManager {
     private const val PDF_PAGE_WIDTH_POINTS = 595
     private const val PDF_PAGE_HEIGHT_POINTS = 842
     private const val PDF_PAGE_MARGIN_POINTS = 24f
-    private const val RENDER_SCALE = 2f
+    private const val RENDER_SCALE = 2f * 3f
 
     // Finds every element that would look broken if a page cut through it — single lines of
     // text (leaf elements) and flex "rows" (e.g. a dish name + quantity laid out side by side) —
@@ -194,9 +194,10 @@ object HtmlPrintManager {
         val innerHeightPt = PDF_PAGE_HEIGHT_POINTS - 2 * PDF_PAGE_MARGIN_POINTS
         val pageWidthPx = (innerWidthPt * RENDER_SCALE).toInt()
         val pageContentHeightPx = (innerHeightPt * RENDER_SCALE).toInt()
-        // Bounds the one full-page-width, full-content-height capture bitmap below (~120MB at
-        // 15 pages); a report taller than this is truncated rather than risking an OOM.
-        val maxContentHeightPx = pageContentHeightPx * 15
+        // Bounds the one full-page-width, full-content-height capture bitmap below (~100MB at
+        // 135 pages, same budget as before RENDER_SCALE was cut by 3x); a report taller than
+        // this is truncated rather than risking an OOM.
+        val maxContentHeightPx = pageContentHeightPx * 135
 
         // Kept at real on-screen coordinates (index 0, behind the actual content) rather than
         // translated off-screen: Chromium throttles/pauses rendering for WebViews it considers
