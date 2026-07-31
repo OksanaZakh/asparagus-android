@@ -18,6 +18,7 @@ import com.catering.asparagus.app.ui.theme.GreenMid
 @Composable
 fun WelcomeCard(
     userName: String,
+    schoolName: String,
     balanceText: String,
     onTopUp: () -> Unit
 ) {
@@ -26,14 +27,22 @@ fun WelcomeCard(
             .fillMaxWidth()
             .background(GreenMid, MaterialTheme.shapes.medium)
             .padding(16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.welcome_greeting, userName),
                 color = Color.White,
                 style = MaterialTheme.typography.titleMedium
             )
+            if (schoolName.isNotBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = schoolName,
+                    color = Color.White.copy(alpha = 0.92f),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.welcome_balance, balanceText),

@@ -126,7 +126,7 @@ fun ProfileScreen(
         }
 
         viewModel.userProfile?.let { profile ->
-            item { ProfileInfoCard(profile) }
+            item { ProfileInfoCard(profile, viewModel.schoolName) }
         }
 
         if (!viewModel.isAdmin) {
@@ -363,7 +363,7 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun ProfileInfoCard(profile: UserProfile) {
+private fun ProfileInfoCard(profile: UserProfile, schoolName: String = "") {
     val initials = remember(profile) {
         "${profile.name.firstOrNull() ?: ' '}${profile.surname.firstOrNull() ?: ' '}".uppercase()
     }
@@ -404,6 +404,14 @@ private fun ProfileInfoCard(profile: UserProfile) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                if (schoolName.isNotBlank()) {
+                    Text(
+                        schoolName,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
     }

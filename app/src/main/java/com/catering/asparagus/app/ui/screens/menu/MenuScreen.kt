@@ -274,6 +274,7 @@ fun MenuScreenContent(
                 item {
                     WelcomeCard(
                         userName = userName,
+                        schoolName = schoolName,
                         balanceText = formatMoneyUah(balanceKopiykas),
                         onTopUp = onTopUpBalance
                     )

@@ -81,6 +81,9 @@ class ProfileViewModel @Inject constructor(
     val isAdmin: Boolean
         get() = asparagusRepository.sessionFlow.value.isAdmin
 
+    val schoolName: String
+        get() = asparagusRepository.sessionFlow.value.schoolName.orEmpty()
+
     val isInstitutionStaff: Boolean
         get() = eaters.any { it.isInstitutionStaffEater(groups) }
 
