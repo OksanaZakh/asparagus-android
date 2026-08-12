@@ -140,7 +140,7 @@ fun ParentDetailedMenuContent(
                     onClick = { showCancelOrderDialog = false },
                     enabled = !state.isCancellingOrder
                 ) {
-                    Text(stringResource(R.string.common_cancel))
+                    Text(stringResource(R.string.menu_order_cancel_confirm_dismiss))
                 }
             }
         )
