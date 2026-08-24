@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import com.catering.asparagus.app.domain.models.UserRole
 import com.catering.asparagus.app.domain.repository.SessionState
+import android.util.Log
 import com.google.crypto.tink.Aead
 import com.google.crypto.tink.KeyTemplates
 import com.google.crypto.tink.aead.AeadConfig
@@ -24,6 +25,23 @@ class SessionManager(
 
     private val aead: Aead by lazy {
         AeadConfig.register()
+        try {
+            buildAead()
+        } catch (e: Exception) {
+            Log.w("SessionManager", "Tink master key corrupted, resetting", e)
+            try {
+                java.security.KeyStore.getInstance("AndroidKeyStore").apply {
+                    load(null)
+                    deleteEntry("tink_master_key")
+                }
+            } catch (_: Exception) {}
+            context.getSharedPreferences("tink_prefs", Context.MODE_PRIVATE)
+                .edit().clear().commit()
+            buildAead()
+        }
+    }
+
+    private fun buildAead(): Aead =
         AndroidKeysetManager.Builder()
             .withSharedPref(context, "tink_keyset", "tink_prefs")
             .withKeyTemplate(KeyTemplates.get("AES256_GCM"))
@@ -31,7 +49,6 @@ class SessionManager(
             .build()
             .keysetHandle
             .getPrimitive(Aead::class.java)
-    }
 
     /** In-memory token so the next request after login gets the token before DataStore flow emits. */
     private val _tokenCache = MutableStateFlow<String?>(null)
