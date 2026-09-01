@@ -7,6 +7,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
@@ -20,18 +23,26 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.catering.asparagus.app.R
@@ -350,6 +361,12 @@ fun DishTypeSectionHeader(
     }
 }
 
+/** Caps manual quantity input so a long paste can never overflow [Int]. */
+private const val MAX_ADMIN_QUANTITY_DIGITS = 4
+
+/** The field never narrows below two digits, so the stepper does not jump while typing. */
+private const val MIN_ADMIN_QUANTITY_DIGITS = 2
+
 @Composable
 fun DishCard(
     menuItem: MenuItem,
@@ -363,6 +380,8 @@ fun DishCard(
     adminQuantityControlsEnabled: Boolean = true,
     onIncreaseAdminQuantity: () -> Unit = {},
     onDecreaseAdminQuantity: () -> Unit = {},
+    /** Manual quantity typed into the stepper field; already parsed and never negative. */
+    onAdminQuantityChange: (Int) -> Unit = {},
     onClick: () -> Unit,
     onDishImageClick: (() -> Unit)? = null,
 ) {
@@ -492,11 +511,19 @@ fun DishCard(
                             contentDescription = stringResource(R.string.menu_decrease_quantity)
                         )
                     }
-                    Text(
-                        text = adminQuantity.toString(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
+                    if (adminQuantityControlsEnabled) {
+                        AdminQuantityField(
+                            quantity = adminQuantity,
+                            onQuantityChange = onAdminQuantityChange
+                        )
+                    } else {
+                        // Read-only meal (ordered / past deadline): plain text, nothing to edit.
+                        Text(
+                            text = adminQuantity.toString(),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     IconButton(
                         onClick = onIncreaseAdminQuantity,
                         enabled = adminQuantityControlsEnabled
@@ -514,6 +541,82 @@ fun DishCard(
                 )
             }
         }
+    }
+}
+
+/**
+ * Centered numeric input for the dish stepper. Styled like the plain number it replaced:
+ * no Material underline, container or placeholder.
+ *
+ * [quantity] stays the single source of truth — the field holds text only while the user is
+ * actually typing, so +/- taps, reloads and order placement show up in the same composition
+ * instead of a frame later.
+ */
+@Composable
+private fun AdminQuantityField(
+    quantity: Int,
+    onQuantityChange: (Int) -> Unit,
+) {
+    val focusManager = LocalFocusManager.current
+    var typedText by remember { mutableStateOf<String?>(null) }
+    val text = typedText ?: quantity.toString()
+
+    val commitTypedQuantity = {
+        val pending = typedText
+        typedText = null
+        if (pending != null) {
+            // An empty field commits as 0; the text is digits-only, so this never throws.
+            val committed = pending.toIntOrNull() ?: 0
+            if (committed != quantity) onQuantityChange(committed)
+        }
+    }
+
+    val quantityTextStyle = MaterialTheme.typography.titleMedium.copy(
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center
+    )
+
+    Box(contentAlignment = Alignment.Center) {
+        // Invisible sizer: the field is exactly as wide as its digits (plus cursor room), so long
+        // values stay fully visible at any font scale, the way the plain number was.
+        Text(
+            text = text.padStart(MIN_ADMIN_QUANTITY_DIGITS, '0'),
+            style = quantityTextStyle,
+            maxLines = 1,
+            modifier = Modifier
+                .alpha(0f)
+                .padding(horizontal = 4.dp)
+        )
+        BasicTextField(
+            value = text,
+            onValueChange = { input ->
+                val digits = input.filter { it.isDigit() }.take(MAX_ADMIN_QUANTITY_DIGITS)
+                typedText = digits
+                digits.toIntOrNull()?.let { typed ->
+                    if (typed != quantity) onQuantityChange(typed)
+                }
+            },
+            modifier = Modifier
+                .matchParentSize()
+                .onFocusChanged { focusState -> if (!focusState.isFocused) commitTypedQuantity() },
+            textStyle = quantityTextStyle,
+            singleLine = true,
+            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+            keyboardOptions = KeyboardOptions(
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Done
+            ),
+            keyboardActions = KeyboardActions(
+                onDone = {
+                    commitTypedQuantity()
+                    focusManager.clearFocus()
+                }
+            ),
+            decorationBox = { innerTextField ->
+                Box(contentAlignment = Alignment.Center) { innerTextField() }
+            }
+        )
     }
 }
 

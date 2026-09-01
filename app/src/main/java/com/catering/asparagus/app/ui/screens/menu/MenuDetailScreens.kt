@@ -2,6 +2,7 @@ package com.catering.asparagus.app.ui.screens.menu
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -16,8 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -227,7 +230,12 @@ fun AdminDetailedMenuContent(
     snackbarHostState: SnackbarHostState,
 ) {
     val ukLocale = viewModel.menuDisplayLocale
-    val bottomPadding = padding.calculateBottomPadding()
+    val cartEntries by viewModel.cartEntries.collectAsStateWithLifecycle()
+    // The window is edge-to-edge, so the IME overlaps instead of resizing it: the whole screen is
+    // lifted with imePadding() below, and the host bottom bar it hides stops reserving space.
+    val imeBottomInset = WindowInsets.ime.asPaddingValues().calculateBottomPadding()
+    val bottomPadding = (padding.calculateBottomPadding() - imeBottomInset).coerceAtLeast(0.dp)
+    val focusManager = LocalFocusManager.current
     var showModifyOrderDialog by remember { mutableStateOf(false) }
     var showPortionMismatchDialog by remember { mutableStateOf(false) }
     var enlargedDishImage by remember { mutableStateOf<EnlargedDishImage?>(null) }
@@ -278,6 +286,7 @@ fun AdminDetailedMenuContent(
     val orderedEatingIds = state.orderedEatingIds
 
     val canPlaceOrder = remember(
+        cartEntries,
         state.menuSections,
         state.tableware,
         state.selectedTablewareIds,
@@ -288,9 +297,19 @@ fun AdminDetailedMenuContent(
         viewModel.canPlaceAdminOrder()
     }
     val canEditOrder = isCurrentOrdered && canModify && !state.isAdminEditingPendingOrder
-    val isMealAlreadyInCart = false
+    val isMealAlreadyInCart = remember(
+        cartEntries,
+        state.selectedDate,
+        state.selectedDishGroup,
+        state.selectedAdminMenuTypeId,
+        state.selectedAdminAgeGroupId
+    ) {
+        viewModel.isCurrentAdminMealInCart()
+    }
 
     val onAddAdminCart: () -> Unit = {
+        // Commit any in-progress manual quantity input and dismiss the keyboard first.
+        focusManager.clearFocus()
         if (viewModel.canPlaceAdminOrder()) {
             if (!viewModel.adminDishPortionsValidForOrder()) {
                 showPortionMismatchDialog = true
@@ -351,7 +370,14 @@ fun AdminDetailedMenuContent(
         )
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .pointerInput(Unit) {
+                detectTapGestures(onTap = { focusManager.clearFocus() })
+            }
+    ) {
         MenuMealScaffold(
         title = {
             if (state.adminSetupPhase == AdminMenuSetupPhase.READY) {
@@ -761,6 +787,9 @@ private fun MenuMealBody(
                                 },
                                 onDecreaseAdminQuantity = {
                                     adminVm?.decreaseAdminItemQuantity(menuItem.id)
+                                },
+                                onAdminQuantityChange = { quantity ->
+                                    adminVm?.setAdminItemQuantity(menuItem.id, quantity)
                                 },
                                 onClick = {
                                     if (isSelectable) {

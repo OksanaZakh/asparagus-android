@@ -40,6 +40,9 @@ import javax.inject.Inject
 
 private const val TAG = "AdminMenuViewModel"
 
+/** School admin cart lines are not tied to an eater. */
+private const val ADMIN_CART_EATER_ID = 0
+
 @HiltViewModel
 class AdminMenuViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -153,7 +156,10 @@ class AdminMenuViewModel @Inject constructor(
                 val response = adminResult.getOrNull()!!
                 response.data?.let { adminData ->
                     _uiState.update { it.copy(adminMenuData = adminData) }
-                    applyAdminSelectionFromLoadedData(adminData)
+                    applyAdminSelectionFromLoadedData(
+                        data = adminData,
+                        keepSelectionWithPendingWork = true
+                    )
                     applyAdminMenuData()
                     applyMenuSectionsForCurrentSelection()
                 }
@@ -228,8 +234,21 @@ class AdminMenuViewModel @Inject constructor(
         }
     }
 
-    private fun applyAdminSelectionFromLoadedData(data: MenuSchoolAdminData) {
+    private fun applyAdminSelectionFromLoadedData(
+        data: MenuSchoolAdminData,
+        /**
+         * Reload path only: stay on the meal the admin was working on while it still has a cart
+         * line or an order placed on the backend, so those states are visible on return. Once that
+         * date / meal is clear again, the default picker flow restarts. The menu back button passes
+         * false — there the admin asked for the picker.
+         */
+        keepSelectionWithPendingWork: Boolean = false,
+    ) {
         val pairs = computePopulatedAdminMenuPairs(data)
+        if (keepSelectionWithPendingWork && adminSelectionHasPendingWork(data, pairs)) {
+            _uiState.update { it.copy(adminSetupPhase = AdminMenuSetupPhase.READY) }
+            return
+        }
         val selectableAges = data.ageGroups.filter { ag -> pairs.any { it.second == ag.id } }
         val selectableMenuTypes = data.menuTypes.filter { mt -> pairs.any { it.first == mt.id } }
         val ageCount = selectableAges.size
@@ -520,6 +539,35 @@ class AdminMenuViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Direct manual input from the dish quantity field. Applies the same guards and per-dish
+     * headcount cap as [increaseAdminItemQuantity], clamping instead of rejecting the input.
+     */
+    fun setAdminItemQuantity(itemId: Int, quantity: Int) {
+        if (!canModifyOrder) return
+        val s = _uiState.value
+        if (s.isCurrentEatingOrdered && !s.isAdminEditingPendingOrder) return
+        var next = quantity.coerceAtLeast(0)
+        if (s.adminAgeGroupPriceKopiykas == 0) {
+            val section = s.menuSections.find { sec -> sec.items.any { it.id == itemId } } ?: return
+            if (section.dishType.required != 1) {
+                val n = adminPerDishHeadcountN(s.menuSections, ::getAdminItemQuantity)
+                val otherItemsTotal = section.items
+                    .filter { it.id != itemId }
+                    .sumOf { getAdminItemQuantity(it.id) }
+                next = next.coerceAtMost((n - otherItemsTotal).coerceAtLeast(0))
+            }
+        }
+        if (next == (s.adminItemQuantities[itemId] ?: 0)) return
+        _uiState.update { state ->
+            state.copy(
+                adminItemQuantities = state.adminItemQuantities.toMutableMap().apply {
+                    put(itemId, next)
+                }
+            )
+        }
+    }
+
     fun getMeasureName(measuresId: Int): String {
         return _uiState.value.dishMeasures.find { it.id == measuresId }?.name ?: ""
     }
@@ -568,10 +616,83 @@ class AdminMenuViewModel @Inject constructor(
         return adminDishPortionsValidPerDishPolicy(s.menuSections, ::getAdminItemQuantity)
     }
 
+    /**
+     * True when this date / meal / menu type / age group already has a line in the cart — the same
+     * combination [buildAdminCartEntry] writes, so a second identical line cannot be added.
+     */
+    fun isCurrentAdminMealInCart(): Boolean {
+        val s = _uiState.value
+        val data = s.adminMenuData ?: return false
+        val date = s.selectedDate ?: return false
+        val eating = s.selectedDishGroup ?: return false
+        return adminMealInCart(
+            data = data,
+            date = date,
+            eatingId = eating.id,
+            menuTypeId = s.selectedAdminMenuTypeId,
+            ageGroupId = s.selectedAdminAgeGroupId
+        )
+    }
+
+    private fun adminMealInCart(
+        data: MenuSchoolAdminData,
+        date: LocalDate,
+        eatingId: Int,
+        menuTypeId: Int?,
+        ageGroupId: Int?
+    ): Boolean {
+        val menuTypeLabel = data.menuTypes
+            .find { it.id == menuTypeId }?.name?.takeIf { it.isNotBlank() }
+        val ageGroupLabel = data.ageGroups
+            .find { it.id == ageGroupId }?.name?.takeIf { it.isNotBlank() }
+        return cartRepository.snapshot().any { entry ->
+            entry.eaterId == ADMIN_CART_EATER_ID &&
+                entry.date == date &&
+                entry.eatingId == eatingId &&
+                entry.adminMenuTypeLabel == menuTypeLabel &&
+                entry.adminAgeGroupLabel == ageGroupLabel
+        }
+    }
+
+    /**
+     * Ordered flag for one date / meal / menu type / age group read straight from loaded data, so a
+     * selection can be judged before [applyMenuSectionsForCurrentSelection] has run for it.
+     */
+    private fun adminSelectionOrdered(
+        data: MenuSchoolAdminData,
+        date: LocalDate,
+        eatingId: Int,
+        menuTypeId: Int,
+        ageGroupId: Int
+    ): Boolean {
+        val day = data.days.find { it.date == date.format(dateParser) } ?: return false
+        val eating = day.eatings.find { it.eatingId == eatingId } ?: return false
+        val menuType = eating.menuTypes.find { it.menuTypeId == menuTypeId } ?: return false
+        val ageGroup = menuType.ageGroups.find { it.ageGroupId == ageGroupId } ?: return false
+        return ageGroup.dishTypes.any { dt -> dt.items.any { it.ordered != 0 } } ||
+            menuType.tableware.any { it.ordered != 0 }
+    }
+
+    /** True when the current selection still has a cart line or a placed order behind it. */
+    private fun adminSelectionHasPendingWork(
+        data: MenuSchoolAdminData,
+        pairs: Set<Pair<Int, Int>>
+    ): Boolean {
+        val s = _uiState.value
+        val ageGroupId = s.selectedAdminAgeGroupId ?: return false
+        val menuTypeId = s.selectedAdminMenuTypeId ?: return false
+        if (!pairs.contains(menuTypeId to ageGroupId)) return false
+        val date = s.selectedDate ?: return false
+        val eatingId = s.selectedDishGroup?.id ?: return false
+        return adminMealInCart(data, date, eatingId, menuTypeId, ageGroupId) ||
+            adminSelectionOrdered(data, date, eatingId, menuTypeId, ageGroupId)
+    }
+
     fun canPlaceAdminOrder(): Boolean {
         val s = _uiState.value
         return canModifyOrder && adminCanConfirmSelection() &&
-            (!s.isCurrentEatingOrdered || s.isAdminEditingPendingOrder)
+            (!s.isCurrentEatingOrdered || s.isAdminEditingPendingOrder) &&
+            !isCurrentAdminMealInCart()
     }
 
     /** After user confirms the dialog — unlock counters; quantities stay as loaded from API. */
@@ -629,7 +750,7 @@ class AdminMenuViewModel @Inject constructor(
             ?.find { it.id == s.selectedAdminAgeGroupId }?.name
             ?.takeIf { it.isNotBlank() }
         return CartEntry(
-            eaterId = 0,
+            eaterId = ADMIN_CART_EATER_ID,
             eaterName = eaterName,
             eatingId = eating.id,
             date = date,
