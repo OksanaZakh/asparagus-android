@@ -35,6 +35,7 @@ import com.catering.asparagus.app.ui.theme.GreenPrimary
 import com.catering.asparagus.app.ui.components.LegalTextDialog
 import com.catering.asparagus.app.ui.screens.auth.TERMS_OF_SERVICE_TEXT
 import com.catering.asparagus.app.ui.screens.auth.PRIVACY_POLICY_TEXT
+import com.catering.asparagus.app.ui.screens.auth.REFUND_POLICY_TEXT
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -87,6 +88,7 @@ fun ProfileScreen(
 
     var showTerms by remember { mutableStateOf(false) }
     var showPolicy by remember { mutableStateOf(false) }
+    var showRefundPolicy by remember { mutableStateOf(false) }
     var showUnregisterConfirm by remember { mutableStateOf(false) }
 
     if (showTerms) {
@@ -102,6 +104,14 @@ fun ProfileScreen(
             title = stringResource(R.string.auth_policy_title),
             text = PRIVACY_POLICY_TEXT,
             onDismiss = { showPolicy = false }
+        )
+    }
+
+    if (showRefundPolicy) {
+        LegalTextDialog(
+            title = stringResource(R.string.profile_refund_policy),
+            text = REFUND_POLICY_TEXT,
+            onDismiss = { showRefundPolicy = false }
         )
     }
 
@@ -244,6 +254,13 @@ fun ProfileScreen(
                         title = stringResource(R.string.profile_terms_of_service),
                         textColor = MaterialTheme.colorScheme.onSurface
                     ) { showTerms = true }
+                    if (!viewModel.isAdmin) {
+                        HorizontalDivider(color = Color(0xFFEEEEEE))
+                        ProfileMenuItem(
+                            title = stringResource(R.string.profile_refund_policy),
+                            textColor = MaterialTheme.colorScheme.onSurface
+                        ) { showRefundPolicy = true }
+                    }
                     HorizontalDivider(color = Color(0xFFEEEEEE))
                     ProfileMenuItem(
                         title = stringResource(R.string.auth_policy_title),

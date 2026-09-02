@@ -173,7 +173,7 @@
     <string name="menu_deadline_when_today">сьогодні до %1$s</string>
     <string name="menu_deadline_when_tomorrow">завтра до %1$s</string>
     <string name="menu_deadline_when_other">до %2$s %1$s</string>
-    <string name="menu_deadline_ordered_editable">Замовлено • Можна змінити %1$s</string>
+    <string name="menu_deadline_ordered_editable">Замовлено • Можна коригувати %1$s</string>
     <string name="menu_deadline_not_ordered">Оберіть страви %1$s</string>
     <string name="menu_deadline_ordered_locked">Замовлено • Дедлайн минув</string>
     <string name="menu_deadline_not_ordered_locked">Не замовлено • Дедлайн минув</string>
@@ -288,6 +288,7 @@
     <string name="change_password_success_title">Пароль змінено</string>
     <string name="change_password_success_message">Ви можете користуватися новим паролем при наступному вході.</string>
     <string name="profile_terms_of_service">Умови надання послуг</string>
+    <string name="profile_refund_policy">Умови повернення коштів</string>
     <string name="profile_notifications">Налаштування сповіщень</string>
     <string name="profile_logout">Вихід</string>
     <string name="profile_delete_account">Видалити профіль</string>
